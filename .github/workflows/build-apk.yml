@@ -80,13 +80,13 @@ jobs:
           fi
 
       - name: Upload APK Artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: masrouf-el-beit-apk
           path: masrouf-el-beit.apk
 
       - name: Upload AAB Artifact (Google Play)
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: masrouf-el-beit-aab
           path: ${{ env.AAB_FILENAME }}
