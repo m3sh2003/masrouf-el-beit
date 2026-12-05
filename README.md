@@ -61,5 +61,5 @@ cd android && ./gradlew assembleDebug
    - `ANDROID_KEYSTORE_PASSWORD`
    - `ANDROID_KEY_ALIAS` (`masrouf`)
    - `ANDROID_KEY_PASSWORD`
-3. بعد ذلك سيخرج ملف `masrouf-el-beit.aab` موقّعاً تلقائياً مع كل إصدار، ورابط سياسة الخصوصية جاهز على:
+3. بعد ذلك سيخرج ملفا `masrouf-el-beit.apk` و `masrouf-el-beit.aab` موقّعين تلقائياً بنفس المفتاح الثابت مع كل إصدار (مما يسمح بالتحديث فوق النسخة المثبتة بدون حذفها)، ورابط سياسة الخصوصية جاهز على:
    `https://m3sh2003.github.io/masrouf-el-beit/privacy.html`

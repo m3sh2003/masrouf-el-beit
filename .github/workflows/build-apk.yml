@@ -51,7 +51,7 @@ jobs:
             echo "RELEASE_SIGNED=false" >> "$GITHUB_ENV"
           fi
 
-      - name: Build Debug APK & Release AAB
+      - name: Build Android APK & Release AAB
         env:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
@@ -59,11 +59,19 @@ jobs:
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug bundleRelease --no-daemon
+          if [ "$RELEASE_SIGNED" = "true" ]; then
+            ./gradlew assembleRelease bundleRelease --no-daemon
+          else
+            ./gradlew assembleDebug bundleRelease --no-daemon
+          fi
 
       - name: Prepare APK and AAB files
         run: |
-          cp android/app/build/outputs/apk/debug/app-debug.apk masrouf-el-beit.apk
+          if [ "$RELEASE_SIGNED" = "true" ]; then
+            cp android/app/build/outputs/apk/release/app-release.apk masrouf-el-beit.apk
+          else
+            cp android/app/build/outputs/apk/debug/app-debug.apk masrouf-el-beit.apk
+          fi
           cp android/app/build/outputs/bundle/release/app-release.aab masrouf-el-beit.aab
 
       - name: Upload APK Artifact
@@ -86,7 +94,8 @@ jobs:
           body: |
             تطبيق **مصروف البيت** للأندرويد.
             - للتثبيت المباشر على الموبايل: نزّل ملف `masrouf-el-beit.apk`.
-            - للرفع على متجر Google Play: ملف `masrouf-el-beit.aab` (حالة التوقيع التلقائي: `${{ env.RELEASE_SIGNED }}`).
+            - للرفع على متجر Google Play: ملف `masrouf-el-beit.aab`.
+            - التوقيع الثابت (Keystore): `${{ env.RELEASE_SIGNED }}` (عند تفعيله `true` تتحدّث النسخ الجديدة مباشرة فوق القديمة بدون مسح التطبيق).
           files: |
             masrouf-el-beit.apk
             masrouf-el-beit.aab
