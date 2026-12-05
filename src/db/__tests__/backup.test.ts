@@ -1,0 +1,109 @@
+import 'fake-indexeddb/auto';
+import { beforeEach, describe, expect, it } from 'vitest';
+import {
+  addTransaction,
+  db,
+  exportBackupJson,
+  importBackupJson,
+  SETTINGS_KEYS,
+  setSetting,
+} from '../database';
+
+describe('Dexie backup export & strict import validation', () => {
+  beforeEach(async () => {
+    await db.transactions.clear();
+    await db.settings.clear();
+  });
+
+  it('exports and restores transactions with recurringBillId and valid settings', async () => {
+    await addTransaction({
+      type: 'income',
+      amount: 3000,
+      paymentMethod: 'كاش (نقدي)',
+      note: 'بداية الشهر',
+      timestamp: '2026-12-01T09:00:00.000Z',
+    });
+    await addTransaction({
+      type: 'expense',
+      amount: 250,
+      categoryId: 'bills',
+      recurringBillId: 'bill_internet',
+      note: 'نت أرضي',
+      timestamp: '2026-12-02T14:00:00.000Z',
+    });
+    await setSetting(SETTINGS_KEYS.CURRENCY, 'SAR');
+    await setSetting(SETTINGS_KEYS.CARRY_OVER_ENABLED, true);
+
+    const exported = await exportBackupJson();
+
+    await db.transactions.clear();
+    await db.settings.clear();
+
+    const result = await importBackupJson(exported);
+    expect(result).toEqual({ transactionsCount: 2, skippedCount: 0 });
+
+    const txs = await db.transactions.toArray();
+    expect(txs).toHaveLength(2);
+    expect(txs.find((t) => t.type === 'expense')?.recurringBillId).toBe(
+      'bill_internet',
+    );
+
+    const currency = await db.settings.get(SETTINGS_KEYS.CURRENCY);
+    expect(currency?.value).toBe('SAR');
+  });
+
+  it('rejects completely corrupt backups without wiping existing data', async () => {
+    await addTransaction({
+      type: 'expense',
+      amount: 100,
+      categoryId: 'bakery',
+      note: 'عيش',
+      timestamp: '2026-12-05T08:00:00.000Z',
+    });
+
+    const corruptBackup = JSON.stringify({
+      transactions: [
+        { type: 'expense', amount: -50, categoryId: 'bakery', timestamp: '2026-12-05T08:00:00.000Z' },
+        { type: 'unknown', amount: 100, timestamp: 'bad-date' },
+      ],
+    });
+
+    await expect(importBackupJson(corruptBackup)).rejects.toThrow();
+
+    const remainingTxs = await db.transactions.toArray();
+    expect(remainingTxs).toHaveLength(1);
+    expect(remainingTxs[0].note).toBe('عيش');
+  });
+
+  it('skips invalid rows and invalid settings while importing valid ones', async () => {
+    const mixedBackup = JSON.stringify({
+      transactions: [
+        {
+          type: 'expense',
+          amount: 120,
+          categoryId: 'veg_fruit',
+          note: 'طماطم',
+          timestamp: '2026-12-05T10:00:00.000Z',
+        },
+        {
+          type: 'expense',
+          amount: 0,
+          categoryId: 'veg_fruit',
+          timestamp: '2026-12-05T10:00:00.000Z',
+        },
+      ],
+      settings: [
+        { key: SETTINGS_KEYS.CURRENCY, value: 'INVALID_CODE' },
+        { key: SETTINGS_KEYS.PRIVACY_MODE, value: true },
+      ],
+    });
+
+    const res = await importBackupJson(mixedBackup);
+    expect(res).toEqual({ transactionsCount: 1, skippedCount: 1 });
+
+    const privacy = await db.settings.get(SETTINGS_KEYS.PRIVACY_MODE);
+    const currency = await db.settings.get(SETTINGS_KEYS.CURRENCY);
+    expect(privacy?.value).toBe(true);
+    expect(currency).toBeUndefined();
+  });
+});

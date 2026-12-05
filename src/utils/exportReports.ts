@@ -1,5 +1,9 @@
 import * as XLSX from 'xlsx';
-import { DEFAULT_CATEGORIES, type ExpenseCategory } from '../constants/categories';
+import {
+  MISC_CATEGORY,
+  SAVINGS_WITHDRAW_METHOD,
+  type ExpenseCategory,
+} from '../constants/categories';
 import type { Transaction } from '../db/database';
 import {
   formatDateHeaderArabic,
@@ -19,6 +23,8 @@ export interface MonthlyExportData {
   carryOverEnabled: boolean;
   totalSpent: number;
   remaining: number;
+  monthSavingsAdded?: number;
+  monthSavingsWithdrawn?: number;
   savingsBalance: number;
   currencySymbol: string;
   breakdown: CategorySummaryRow[];
@@ -49,8 +55,25 @@ export async function exportMonthToXlsx(
     ]);
   }
 
+  if (data.monthSavingsWithdrawn && data.monthSavingsWithdrawn > 0) {
+    summaryRows.push([
+      'مسحوب من التحويش',
+      Math.round(data.monthSavingsWithdrawn * 100) / 100,
+    ]);
+  }
+
   summaryRows.push(
-    ['إجمالي اللي اتصرف', Math.round(data.totalSpent * 100) / 100],
+    ['إجمالي اللي اتصرف فعلياً', Math.round(data.totalSpent * 100) / 100],
+  );
+
+  if (data.monthSavingsAdded && data.monthSavingsAdded > 0) {
+    summaryRows.push([
+      'محجوز للتحويش هذا الشهر',
+      Math.round(data.monthSavingsAdded * 100) / 100,
+    ]);
+  }
+
+  summaryRows.push(
     ['المتبقي حالياً', Math.round(data.remaining * 100) / 100],
     ['رصيد التحويش المتراكم', Math.round(data.savingsBalance * 100) / 100],
     [],
@@ -83,12 +106,17 @@ export async function exportMonthToXlsx(
   for (const tx of sortedTxs) {
     const dateStr = toLocalDateKey(tx.timestamp);
     const timeStr = formatTimeArabic(tx.timestamp);
-    const typeLabel = tx.type === 'income' ? 'مستلم' : 'مصروف';
+    const typeLabel =
+      tx.type === 'income'
+        ? tx.paymentMethod === SAVINGS_WITHDRAW_METHOD
+          ? 'سحب تحويش'
+          : 'مستلم'
+        : 'مصروف';
     const catOrMethod =
       tx.type === 'income'
         ? tx.paymentMethod || 'كاش'
-        : (data.categoriesMap.get(tx.categoryId || 'misc')?.name ??
-          DEFAULT_CATEGORIES[DEFAULT_CATEGORIES.length - 1].name);
+        : (data.categoriesMap.get(tx.categoryId || MISC_CATEGORY.id)?.name ??
+          MISC_CATEGORY.name);
 
     ledgerRows.push([
       dateStr,
@@ -387,7 +415,7 @@ export async function exportMonthToPdf(
 
   y += 142;
 
-  if (data.savingsBalance > 0) {
+  if (data.savingsBalance > 0 || (data.monthSavingsAdded ?? 0) > 0 || (data.monthSavingsWithdrawn ?? 0) > 0) {
     drawRoundedRect(ctx, MARGIN, y, CONTENT_W, 56, 14);
     ctx.fillStyle = '#EFF6FF';
     ctx.fill();
@@ -397,8 +425,19 @@ export async function exportMonthToPdf(
 
     ctx.textAlign = 'right';
     ctx.fillStyle = '#1E40AF';
-    ctx.font = `700 22px ${FONT}`;
-    ctx.fillText('رصيد التحويش والادخار المتراكم:', W - MARGIN - 24, y + 36);
+    ctx.font = `700 21px ${FONT}`;
+    const savingsDetails: string[] = [];
+    if ((data.monthSavingsAdded ?? 0) > 0) {
+      savingsDetails.push(`حجز الشهر: ${formatEGP(data.monthSavingsAdded!, sym)}`);
+    }
+    if ((data.monthSavingsWithdrawn ?? 0) > 0) {
+      savingsDetails.push(`سحب الشهر: ${formatEGP(data.monthSavingsWithdrawn!, sym)}`);
+    }
+    const labelText =
+      savingsDetails.length > 0
+        ? `رصيد التحويش المتراكم (${savingsDetails.join(' • ')}):`
+        : 'رصيد التحويش والادخار المتراكم:';
+    ctx.fillText(labelText, W - MARGIN - 24, y + 36);
 
     ctx.textAlign = 'left';
     ctx.font = `800 24px ${FONT}`;
@@ -531,8 +570,11 @@ export async function exportMonthToPdf(
 
       const isIncome = tx.type === 'income';
       const title = isIncome
-        ? `استلام (${tx.paymentMethod || 'كاش'})`
-        : (data.categoriesMap.get(tx.categoryId || 'misc')?.name ?? 'مصروف');
+        ? tx.paymentMethod === SAVINGS_WITHDRAW_METHOD
+          ? 'سحب من التحويش'
+          : `استلام (${tx.paymentMethod || 'كاش'})`
+        : (data.categoriesMap.get(tx.categoryId || MISC_CATEGORY.id)?.name ??
+          MISC_CATEGORY.name);
       const dateTime = `${toLocalDateKey(tx.timestamp)} • ${formatTimeArabic(tx.timestamp)}`;
       const noteText = (tx.note || '—').slice(0, 34);
 

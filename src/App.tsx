@@ -51,11 +51,9 @@ import { shareOrDownloadFile } from './utils/shareFile';
 import {
   formatMonthArabic,
   getCurrentMonthKey,
-  getDaysForAverage,
   shiftMonthKey,
-  toLocalDateKey,
-  type CategorySummaryRow,
 } from './utils/format';
+import { computeMonthSummary } from './utils/summary';
 
 const STARTER_EXPENSE_NOTES: QuickNoteSuggestion[] = [
   { note: 'عيش', categoryId: 'bakery' },
@@ -79,6 +77,7 @@ export default function App() {
   const [txInitialPaymentMethod, setTxInitialPaymentMethod] = useState<string | null>(null);
   const [txInitialNote, setTxInitialNote] = useState<string | null>(null);
   const [txInitialAmount, setTxInitialAmount] = useState<number | null>(null);
+  const [txInitialRecurringBillId, setTxInitialRecurringBillId] = useState<string | null>(null);
   const [editingTx, setEditingTx] = useState<Transaction | null>(null);
 
   const [exportModalOpen, setExportModalOpen] = useState(false);
@@ -118,6 +117,22 @@ export default function App() {
       () => db.transactions.where('monthKey').equals(monthKey).toArray(),
       [monthKey],
     ) ?? [];
+
+  const prevMonthKey = useMemo(() => shiftMonthKey(monthKey, -1), [monthKey]);
+  const prevMonthSpent =
+    useLiveQuery(async () => {
+      const prevTxs = await db.transactions
+        .where('monthKey')
+        .equals(prevMonthKey)
+        .toArray();
+      let spent = 0;
+      for (const tx of prevTxs) {
+        if (tx.type === 'expense' && tx.categoryId !== SAVINGS_CATEGORY_ID) {
+          spent += tx.amount;
+        }
+      }
+      return Math.round(spent * 100) / 100;
+    }, [prevMonthKey]) ?? 0;
 
   const allSettings = useLiveQuery(() => db.settings.toArray(), []) ?? [];
   const settingsMap = useMemo(() => {
@@ -268,61 +283,17 @@ export default function App() {
       };
     }, [monthKey]) ?? { balance: 0, monthAdded: 0, monthWithdrawn: 0 };
 
-  const summary = useMemo(() => {
-    let monthIncome = 0;
-    let totalSpent = 0;
-    let todaySpent = 0;
-    const todayKey = toLocalDateKey(new Date().toISOString());
-    const categoryTotals = new Map<string, { total: number; count: number }>();
-
-    for (const tx of monthTransactions) {
-      if (tx.type === 'income') {
-        monthIncome += tx.amount;
-      } else {
-        totalSpent += tx.amount;
-        if (toLocalDateKey(tx.timestamp) === todayKey) {
-          todaySpent += tx.amount;
-        }
-        const catId = tx.categoryId || 'misc';
-        const prev = categoryTotals.get(catId);
-        if (prev) {
-          prev.total += tx.amount;
-          prev.count += 1;
-        } else {
-          categoryTotals.set(catId, { total: tx.amount, count: 1 });
-        }
-      }
-    }
-
-    const carriedOver = carryOverEnabled ? priorBalance : 0;
-    const remaining = monthIncome + carriedOver - totalSpent;
-    const days = getDaysForAverage(monthKey);
-    const dailyAverage = totalSpent / days;
-
-    const breakdown: CategorySummaryRow[] = Array.from(categoryTotals.entries())
-      .map(([catId, data]) => {
-        const category =
-          categoriesMap.get(catId) ??
-          DEFAULT_CATEGORIES[DEFAULT_CATEGORIES.length - 1];
-        return {
-          category,
-          total: data.total,
-          count: data.count,
-          percentage: totalSpent > 0 ? (data.total / totalSpent) * 100 : 0,
-        };
-      })
-      .sort((a, b) => b.total - a.total);
-
-    return {
-      monthIncome,
-      carriedOver,
-      totalSpent,
-      todaySpent,
-      remaining,
-      dailyAverage,
-      breakdown,
-    };
-  }, [monthTransactions, carryOverEnabled, priorBalance, monthKey, categoriesMap]);
+  const summary = useMemo(
+    () =>
+      computeMonthSummary({
+        monthKey,
+        monthTransactions,
+        carryOverEnabled,
+        priorBalance,
+        categoriesMap,
+      }),
+    [monthKey, monthTransactions, carryOverEnabled, priorBalance, categoriesMap],
+  );
 
   const currentRealMonth = getCurrentMonthKey();
   const shouldShowBackupReminder = useMemo(() => {
@@ -340,6 +311,7 @@ export default function App() {
       paymentMethod?: string;
       note?: string;
       amount?: number;
+      recurringBillId?: string;
     },
   ) => {
     setEditingTx(null);
@@ -348,6 +320,7 @@ export default function App() {
     setTxInitialPaymentMethod(opts?.paymentMethod ?? null);
     setTxInitialNote(opts?.note ?? null);
     setTxInitialAmount(opts?.amount ?? null);
+    setTxInitialRecurringBillId(opts?.recurringBillId ?? null);
     setTxModalOpen(true);
   };
 
@@ -358,6 +331,7 @@ export default function App() {
     setTxInitialPaymentMethod(null);
     setTxInitialNote(null);
     setTxInitialAmount(null);
+    setTxInitialRecurringBillId(null);
     setTxModalOpen(true);
   };
 
@@ -484,6 +458,9 @@ export default function App() {
           carryOverEnabled={carryOverEnabled}
           totalSpent={summary.totalSpent}
           todaySpent={summary.todaySpent}
+          prevMonthSpent={prevMonthSpent}
+          monthSavingsAdded={summary.monthSavingsAdded}
+          monthSavingsWithdrawn={summary.monthSavingsWithdrawn}
           isCurrentMonth={monthKey === currentRealMonth}
           remaining={summary.remaining}
           dailyAverage={summary.dailyAverage}
@@ -528,7 +505,7 @@ export default function App() {
           </button>
         </section>
 
-        {/* Savings Box Card + Optional Goal */}
+        {/* Collapsible Savings Box Card + Optional Goal */}
         <SavingsCard
           savingsBalance={savingsStats.balance}
           monthAdded={savingsStats.monthAdded}
@@ -557,6 +534,7 @@ export default function App() {
               categoryId: bill.categoryId,
               note: bill.name,
               amount: bill.defaultAmount,
+              recurringBillId: bill.id,
             })
           }
           onToast={showToast}
@@ -644,6 +622,7 @@ export default function App() {
         initialPaymentMethod={txInitialPaymentMethod}
         initialNote={txInitialNote}
         initialAmount={txInitialAmount}
+        initialRecurringBillId={txInitialRecurringBillId}
         quickNotes={
           (editingTx?.type ?? txModalMode) === 'expense'
             ? recentMeta.expenseNotes
@@ -658,6 +637,7 @@ export default function App() {
           setTxInitialPaymentMethod(null);
           setTxInitialNote(null);
           setTxInitialAmount(null);
+          setTxInitialRecurringBillId(null);
         }}
         onSuccess={showToast}
       />
@@ -672,6 +652,8 @@ export default function App() {
           carryOverEnabled,
           totalSpent: summary.totalSpent,
           remaining: summary.remaining,
+          monthSavingsAdded: summary.monthSavingsAdded,
+          monthSavingsWithdrawn: summary.monthSavingsWithdrawn,
           savingsBalance: savingsStats.balance,
           currencySymbol: activeCurrency.symbol,
           breakdown: summary.breakdown,

@@ -25,6 +25,66 @@ const ARABIC_WEEKDAYS = [
   'السبت',
 ] as const;
 
+export function normalizeNumericInput(raw: string, allowPlus = false): string {
+  const arabicDigits = '٠١٢٣٤٥٦٧٨٩';
+  const persianDigits = '۰۱۲۳۴۵۶۷۸۹';
+  let result = '';
+  for (const ch of raw) {
+    const arIdx = arabicDigits.indexOf(ch);
+    if (arIdx !== -1) {
+      result += String(arIdx);
+      continue;
+    }
+    const faIdx = persianDigits.indexOf(ch);
+    if (faIdx !== -1) {
+      result += String(faIdx);
+      continue;
+    }
+    if (ch === '٫' || ch === ',') {
+      result += '.';
+      continue;
+    }
+    result += ch;
+  }
+  const stripped = allowPlus
+    ? result.replace(/[^0-9.+]/g, '')
+    : result.replace(/[^0-9.]/g, '');
+
+  if (!allowPlus) {
+    const parts = stripped.split('.');
+    return parts.length > 2 ? `${parts[0]}.${parts.slice(1).join('')}` : stripped;
+  }
+
+  // Collapse consecutive '+' and keep at most one '.' per '+'-separated term
+  return stripped
+    .replace(/\++/g, '+')
+    .split('+')
+    .map((term) => {
+      const dotParts = term.split('.');
+      return dotParts.length > 2
+        ? `${dotParts[0]}.${dotParts.slice(1).join('')}`
+        : term;
+    })
+    .join('+');
+}
+
+export function evaluateAmountExpression(raw: string): number {
+  const normalized = normalizeNumericInput(raw, true).trim();
+  if (!normalized) return Number.NaN;
+  const parts = normalized.split('+').map((p) => p.trim());
+  if (parts.some((p) => p === '' || !/^\d+(\.\d+)?$/.test(p))) {
+    return Number.NaN;
+  }
+  let sum = 0;
+  for (const p of parts) {
+    const val = Number.parseFloat(p);
+    if (!Number.isFinite(val) || val <= 0) return Number.NaN;
+    sum += val;
+  }
+  const rounded = Math.round(sum * 100) / 100;
+  return rounded > 0 ? rounded : Number.NaN;
+}
+
 export function formatNumber(value: number): string {
   const rounded = Math.round(value * 100) / 100;
   return new Intl.NumberFormat('en-US', {
@@ -148,6 +208,8 @@ export function generateWhatsAppSummary(params: {
   carryOverEnabled: boolean;
   totalSpent: number;
   remaining: number;
+  monthSavingsAdded?: number;
+  monthSavingsWithdrawn?: number;
   savingsBalance?: number;
   currencySymbol?: string;
   categoriesBreakdown: CategorySummaryRow[];
@@ -159,6 +221,8 @@ export function generateWhatsAppSummary(params: {
     carryOverEnabled,
     totalSpent,
     remaining,
+    monthSavingsAdded = 0,
+    monthSavingsWithdrawn = 0,
     savingsBalance,
     currencySymbol = 'ج.م',
     categoriesBreakdown,
@@ -176,13 +240,22 @@ export function generateWhatsAppSummary(params: {
     lines.push(`🔄 *مرحل من الشهر السابق:* ${fmt(carriedOver)}`);
   }
 
-  lines.push(`🛒 *إجمالي المصروفات:* ${fmt(totalSpent)}`);
+  if (monthSavingsWithdrawn > 0) {
+    lines.push(`📤 *مسحوب من التحويش:* +${fmt(monthSavingsWithdrawn)}`);
+  }
+
+  lines.push(`🛒 *إجمالي المصروفات الفعلية:* ${fmt(totalSpent)}`);
+
+  if (monthSavingsAdded > 0) {
+    lines.push(`🐷 *محجوز للتحويش هذا الشهر:* ${fmt(monthSavingsAdded)}`);
+  }
+
   lines.push(
     `${remaining >= 0 ? '✅' : '⚠️'} *المتبقي حالياً:* ${fmt(remaining)}`,
   );
 
   if (savingsBalance !== undefined && savingsBalance > 0) {
-    lines.push(`🐷 *رصيد التحويش المتراكم:* ${fmt(savingsBalance)}`);
+    lines.push(`🏦 *رصيد التحويش المتراكم:* ${fmt(savingsBalance)}`);
   }
 
   if (categoriesBreakdown.length > 0) {

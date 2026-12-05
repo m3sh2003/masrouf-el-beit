@@ -14,10 +14,11 @@
 
 ---
 
-## التشغيل محلياً (Local Development)
+## التشغيل محلياً والاختبارات (Local Development & Tests)
 
 ```bash
 npm install
+npm test
 npm run dev
 ```
 

@@ -15,7 +15,7 @@ import {
   type RecurringBill,
   type Transaction,
 } from '../db/database';
-import { formatEGP } from '../utils/format';
+import { formatEGP, normalizeNumericInput } from '../utils/format';
 
 interface RecurringBillsCardProps {
   bills: RecurringBill[];
@@ -45,15 +45,20 @@ export function RecurringBillsCard({
   const [newDefaultAmt, setNewDefaultAmt] = useState('');
 
   const billStatuses = bills.map((bill) => {
-    const matched = monthTransactions.filter(
-      (tx) =>
-        tx.type === 'expense' &&
-        tx.note.trim().toLowerCase().includes(bill.name.trim().toLowerCase()),
-    );
+    const billNameNorm = bill.name.trim().toLowerCase();
+    const matched = monthTransactions.filter((tx) => {
+      if (tx.type !== 'expense') return false;
+      if (tx.recurringBillId === bill.id) return true;
+      return (
+        tx.categoryId === bill.categoryId &&
+        tx.note.trim().toLowerCase().includes(billNameNorm)
+      );
+    });
     const paidAmount = matched.reduce((acc, t) => acc + t.amount, 0);
     return {
       bill,
       isPaid: matched.length > 0,
+      paymentCount: matched.length,
       paidAmount,
     };
   });
@@ -67,7 +72,7 @@ export function RecurringBillsCard({
       onToast('اكتبي اسم الالتزام أولاً');
       return;
     }
-    const parsedAmt = Number.parseFloat(newDefaultAmt);
+    const parsedAmt = Number.parseFloat(normalizeNumericInput(newDefaultAmt));
     const nextBill: RecurringBill = {
       id: `bill_${Date.now()}`,
       name: trimmed,
@@ -133,7 +138,7 @@ export function RecurringBillsCard({
 
       {expanded && (
         <div className="mt-3.5 space-y-2 border-t border-slate-100 pt-3">
-          {billStatuses.map(({ bill, isPaid, paidAmount }) => (
+          {billStatuses.map(({ bill, isPaid, paymentCount, paidAmount }) => (
             <div
               key={bill.id}
               className={`flex items-center justify-between gap-2 rounded-2xl px-3 py-2.5 ring-1 ${
@@ -154,26 +159,36 @@ export function RecurringBillsCard({
                   </p>
                   {isPaid ? (
                     <p className="tabular-nums-clean text-[11px] font-semibold text-emerald-700">
-                      مدفوع: {privacyMode ? `•••• ${currencySymbol}` : formatEGP(paidAmount, currencySymbol)}
+                      {paymentCount > 1
+                        ? `مدفوع (${paymentCount} دفعات): `
+                        : 'مدفوع: '}
+                      {privacyMode
+                        ? `•••• ${currencySymbol}`
+                        : formatEGP(paidAmount, currencySymbol)}
                     </p>
                   ) : bill.defaultAmount ? (
                     <p className="tabular-nums-clean text-[11px] text-slate-400">
-                      المعتاد: {privacyMode ? `•••• ${currencySymbol}` : formatEGP(bill.defaultAmount, currencySymbol)}
+                      المعتاد:{' '}
+                      {privacyMode
+                        ? `•••• ${currencySymbol}`
+                        : formatEGP(bill.defaultAmount, currencySymbol)}
                     </p>
                   ) : null}
                 </div>
               </div>
 
               <div className="flex shrink-0 items-center gap-1.5">
-                {!isPaid && (
-                  <button
-                    type="button"
-                    onClick={() => onPayBill(bill)}
-                    className="rounded-xl bg-[#0F766E] px-2.5 py-1.5 text-[11px] font-extrabold text-white active:scale-95"
-                  >
-                    تسجيل الدفع
-                  </button>
-                )}
+                <button
+                  type="button"
+                  onClick={() => onPayBill(bill)}
+                  className={
+                    isPaid
+                      ? 'rounded-xl bg-white px-2.5 py-1.5 text-[11px] font-extrabold text-teal-800 ring-1 ring-teal-200 hover:bg-teal-50 active:scale-95'
+                      : 'rounded-xl bg-[#0F766E] px-2.5 py-1.5 text-[11px] font-extrabold text-white active:scale-95'
+                  }
+                >
+                  {isPaid ? '+ دفعة' : 'تسجيل الدفع'}
+                </button>
                 <button
                   type="button"
                   onClick={() => handleDeleteBill(bill.id)}
@@ -211,12 +226,14 @@ export function RecurringBillsCard({
                   ))}
                 </select>
                 <input
-                  type="number"
+                  type="text"
                   inputMode="decimal"
                   value={newDefaultAmt}
-                  onChange={(e) => setNewDefaultAmt(e.target.value)}
+                  onChange={(e) =>
+                    setNewDefaultAmt(normalizeNumericInput(e.target.value))
+                  }
                   placeholder="المبلغ المعتاد (اختياري)"
-                  className="rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs font-bold text-slate-800 focus:border-teal-600 focus:outline-none"
+                  className="tabular-nums-clean rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs font-bold text-slate-800 focus:border-teal-600 focus:outline-none"
                 />
               </div>
               <div className="flex items-center gap-2">

@@ -30,6 +30,9 @@
 | تغليف أندرويد | `@capacitor/core`, `@capacitor/cli`, `@capacitor/android` | `^7.0.1` | تغليف `dist/` داخل Android WebView |
 | الإشعارات المحلية | `@capacitor/local-notifications` | `^7.0.0` | تذكير يومي الساعة 9:00 مساءً في نسخة الـ APK |
 | التصدير إلى PDF | Pure Canvas-2D + Pure-JS PDF 1.4 Writer | مدمج (`src/utils/exportReports.ts`) | رسم صفحات A4 بالمتصفح لتحقيق تشكيل عربي سليم 100% بدون `jspdf` أو `html2canvas` |
+| الخط المحلي | `@fontsource/cairo` | `^5.2.0` | تضمين خط `Cairo` محلياً 100% بدون أي اتصال بـ Google Fonts |
+| المشاركة الأصلية | `@capacitor/filesystem` + `@capacitor/share` | `^7.0.0` | مشاركة ملفات PDF/Excel/JSON عبر Android Share Sheet الأصلي |
+| الاختبارات | `vitest` + `fake-indexeddb` | `^3.0.0` / `^6.0.0` | اختبارات وحدات للحسابات وحاسبة السوق والنسخ الاحتياطي |
 
 ---
 
@@ -143,6 +146,12 @@
    - صفحة سياسة الخصوصية العربية/الإنجليزية [public/privacy.html](public/privacy.html).
    - دعم 7 عملات عربية/دولية ([currencies.ts](src/constants/currencies.ts)) + مصروف النهارده + أزرار مبالغ سريعة.
    - إعداد `signingConfigs.release` في `android/app/build.gradle` + بناء `masrouf-el-beit.apk` و`masrouf-el-beit.aab` عبر GitHub Actions عند وجود Secrets.
+6. **ترقية الاستقرار والأوفلاين الكامل (v1.1.0):**
+   - استبدال Google Fonts بـ `@fontsource/cairo` المحلي تماماً + `navigator.storage.persist()`.
+   - فصل التحويش تماماً عن الإنفاق الاستهلاكي في `HeroSummary` والتحليلات (`src/utils/summary.ts`) + تصنيف الفئات المحذوفة إلى `MISC_CATEGORY`.
+   - مشاركة ملفات PDF/Excel/JSON أصلية في الأندرويد عبر `@capacitor/filesystem` و`@capacitor/share`.
+   - ترقية Dexie إلى `version(2)` مع `recurringBillId` ودعم تعدد الدفعات للالتزام الواحد، وقصر `markBackupCompleted()` على النسخ الاحتياطية JSON مع تشديد التحقق عند الاستيراد.
+   - طيّ `SavingsCard` افتراضياً + حاسبة السوق (`35+40+25`) + زر «حفظ وإضافة مصروف آخر» + مقارنة صرف الشهر السابق + إزالة `SCHEDULE_EXACT_ALARM` + اختبارات `Vitest`.
 
 ---
 

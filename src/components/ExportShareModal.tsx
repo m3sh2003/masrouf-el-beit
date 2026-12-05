@@ -9,7 +9,6 @@ import {
   X,
 } from 'lucide-react';
 import type { MonthlyExportData } from '../utils/exportReports';
-import { markBackupCompleted } from '../db/database';
 import { formatMonthArabic, generateWhatsAppSummary } from '../utils/format';
 
 interface ExportShareModalProps {
@@ -39,6 +38,8 @@ export function ExportShareModal({
       carryOverEnabled: data.carryOverEnabled,
       totalSpent: data.totalSpent,
       remaining: data.remaining,
+      monthSavingsAdded: data.monthSavingsAdded,
+      monthSavingsWithdrawn: data.monthSavingsWithdrawn,
       savingsBalance: data.savingsBalance,
       currencySymbol: data.currencySymbol,
       categoriesBreakdown: data.breakdown,
@@ -92,11 +93,9 @@ export function ExportShareModal({
       const { exportMonthToPdf } = await import('../utils/exportReports');
       const result = await exportMonthToPdf(data);
       if (result === 'shared') {
-        await markBackupCompleted();
         onToast('تمت مشاركة ملف PDF ✓');
         onClose();
       } else if (result === 'downloaded') {
-        await markBackupCompleted();
         onToast('تم حفظ ملف PDF بنجاح ✓');
         onClose();
       }
@@ -113,11 +112,9 @@ export function ExportShareModal({
       const { exportMonthToXlsx } = await import('../utils/exportReports');
       const result = await exportMonthToXlsx(data);
       if (result === 'shared') {
-        await markBackupCompleted();
         onToast('تمت مشاركة ملف Excel ✓');
         onClose();
       } else if (result === 'downloaded') {
-        await markBackupCompleted();
         onToast('تم حفظ ملف Excel (.xlsx) بنجاح ✓');
         onClose();
       }

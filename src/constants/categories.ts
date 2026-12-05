@@ -131,6 +131,17 @@ export interface ExpenseCategory {
 export const SAVINGS_CATEGORY_ID = 'savings';
 export const SAVINGS_WITHDRAW_METHOD = 'سحب من التحويش';
 
+export const MISC_CATEGORY: ExpenseCategory = {
+  id: 'misc',
+  name: 'طوارئ ونثريات',
+  subtitle: 'مناسبات، مجاملات، أخرى',
+  icon: 'alert',
+  color: '#64748B',
+  softBg: '#F1F5F9',
+  textColor: '#334155',
+  ringColor: '#CBD5E1',
+};
+
 export const SAVINGS_CATEGORY: ExpenseCategory = {
   id: SAVINGS_CATEGORY_ID,
   name: 'تحويش وادخار',
@@ -243,16 +254,7 @@ export const DEFAULT_CATEGORIES: ExpenseCategory[] = [
     textColor: '#6D28D9',
     ringColor: '#DDD6FE',
   },
-  {
-    id: 'misc',
-    name: 'طوارئ ونثريات',
-    subtitle: 'مناسبات، مجاملات، أخرى',
-    icon: 'alert',
-    color: '#64748B',
-    softBg: '#F1F5F9',
-    textColor: '#334155',
-    ringColor: '#CBD5E1',
-  },
+  MISC_CATEGORY,
   SAVINGS_CATEGORY,
 ];
 

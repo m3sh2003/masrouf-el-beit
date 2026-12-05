@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { CalendarClock, Check, PiggyBank, Trash2, Wallet, X } from 'lucide-react';
+import { CalendarClock, Check, PiggyBank, Plus, Trash2, Wallet, X } from 'lucide-react';
 import {
   getCategoryIcon,
   PAYMENT_METHODS,
@@ -16,9 +16,11 @@ import {
   type TransactionType,
 } from '../db/database';
 import {
+  evaluateAmountExpression,
   formatDateTimeFullArabic,
   formatEGP,
   fromLocalDateTimeInputValue,
+  normalizeNumericInput,
   toLocalDateTimeInputValue,
 } from '../utils/format';
 
@@ -37,35 +39,12 @@ interface TransactionModalProps {
   initialPaymentMethod?: string | null;
   initialNote?: string | null;
   initialAmount?: number | null;
+  initialRecurringBillId?: string | null;
   quickNotes?: QuickNoteSuggestion[];
   availableSavings: number;
   currency: CurrencyOption;
   onClose: () => void;
   onSuccess: (message: string) => void;
-}
-
-function normalizeNumericInput(raw: string): string {
-  const arabicDigits = '٠١٢٣٤٥٦٧٨٩';
-  const persianDigits = '۰۱۲۳۴۵۶۷۸۹';
-  let result = '';
-  for (const ch of raw) {
-    const arIdx = arabicDigits.indexOf(ch);
-    if (arIdx !== -1) {
-      result += String(arIdx);
-      continue;
-    }
-    const faIdx = persianDigits.indexOf(ch);
-    if (faIdx !== -1) {
-      result += String(faIdx);
-      continue;
-    }
-    if (ch === '٫' || ch === ',') {
-      result += '.';
-      continue;
-    }
-    result += ch;
-  }
-  return result.replace(/[^0-9.]/g, '');
 }
 
 export function TransactionModal({
@@ -77,6 +56,7 @@ export function TransactionModal({
   initialPaymentMethod,
   initialNote,
   initialAmount,
+  initialRecurringBillId,
   quickNotes = [],
   availableSavings,
   currency,
@@ -90,6 +70,9 @@ export function TransactionModal({
   const [categoryId, setCategoryId] = useState<string>('');
   const [paymentMethod, setPaymentMethod] = useState<string>(PAYMENT_METHODS[0]);
   const [note, setNote] = useState('');
+  const [activeRecurringBillId, setActiveRecurringBillId] = useState<
+    string | undefined
+  >(undefined);
   const [dateTimeLocal, setDateTimeLocal] = useState('');
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -106,6 +89,7 @@ export function TransactionModal({
       setCategoryId(editingTransaction.categoryId ?? categories[0]?.id ?? '');
       setPaymentMethod(editingTransaction.paymentMethod ?? PAYMENT_METHODS[0]);
       setNote(editingTransaction.note ?? '');
+      setActiveRecurringBillId(editingTransaction.recurringBillId);
       setDateTimeLocal(toLocalDateTimeInputValue(editingTransaction.timestamp));
       setShowDatePicker(true);
     } else {
@@ -113,6 +97,7 @@ export function TransactionModal({
       setCategoryId(initialCategoryId || categories[0]?.id || '');
       setPaymentMethod(initialPaymentMethod || PAYMENT_METHODS[0]);
       setNote(initialNote || '');
+      setActiveRecurringBillId(initialRecurringBillId || undefined);
       setDateTimeLocal(toLocalDateTimeInputValue(new Date().toISOString()));
       setShowDatePicker(mode === 'income');
     }
@@ -136,6 +121,7 @@ export function TransactionModal({
     initialPaymentMethod,
     initialNote,
     initialAmount,
+    initialRecurringBillId,
   ]);
 
   if (!isOpen) return null;
@@ -146,29 +132,29 @@ export function TransactionModal({
       ? availableSavings + editingTransaction.amount
       : availableSavings;
 
-  const isSavingsDeposit = activeType === 'expense' && categoryId === SAVINGS_CATEGORY_ID;
+  const isExpense = activeType === 'expense';
+  const isSavingsDeposit = isExpense && categoryId === SAVINGS_CATEGORY_ID;
   const isSavingsWithdraw =
-    activeType === 'income' && paymentMethod === SAVINGS_WITHDRAW_METHOD;
+    !isExpense && paymentMethod === SAVINGS_WITHDRAW_METHOD;
+
+  const hasPlusExpr = amountText.includes('+');
+  const evaluatedSum = evaluateAmountExpression(amountText);
 
   const handleAmountChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const cleaned = normalizeNumericInput(e.target.value);
-    const parts = cleaned.split('.');
-    const formatted =
-      parts.length > 2 ? `${parts[0]}.${parts.slice(1).join('')}` : cleaned;
-    setAmountText(formatted);
+    const cleaned = normalizeNumericInput(e.target.value, isExpense);
+    setAmountText(cleaned);
     if (errorMsg) setErrorMsg(null);
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const parsedAmount = Number.parseFloat(amountText);
+  const saveEntry = async (keepOpenForNext: boolean) => {
+    const parsedAmount = evaluateAmountExpression(amountText);
     if (!Number.isFinite(parsedAmount) || parsedAmount <= 0) {
       setErrorMsg('اكتبي مبلغ صحيح أكبر من صفر');
       amountInputRef.current?.focus();
       return;
     }
 
-    if (activeType === 'expense' && !categoryId) {
+    if (isExpense && !categoryId) {
       setErrorMsg('اختاري بند المصروف أولاً');
       return;
     }
@@ -193,36 +179,58 @@ export function TransactionModal({
         await updateTransaction(editingTransaction.id, {
           type: activeType,
           amount: parsedAmount,
-          categoryId: activeType === 'expense' ? categoryId : undefined,
-          paymentMethod: activeType === 'income' ? paymentMethod : undefined,
+          categoryId: isExpense ? categoryId : undefined,
+          paymentMethod: !isExpense ? paymentMethod : undefined,
+          recurringBillId: isExpense ? activeRecurringBillId : undefined,
           note,
           timestamp: isoTimestamp,
         });
         onSuccess('تم حفظ التعديلات بنجاح ✓');
-      } else {
-        await addTransaction({
-          type: activeType,
-          amount: parsedAmount,
-          categoryId: activeType === 'expense' ? categoryId : undefined,
-          paymentMethod: activeType === 'income' ? paymentMethod : undefined,
-          note,
-          timestamp: isoTimestamp,
-        });
-        onSuccess(
-          isSavingsDeposit
-            ? 'تم حجز المبلغ في صندوق التحويش ✓'
-            : isSavingsWithdraw
-              ? 'تم السحب من التحويش وإضافته للرصيد ✓'
-              : activeType === 'expense'
-                ? 'تم تسجيل المصروف بنجاح ✓'
-                : 'تمت إضافة الرصيد بنجاح ✓',
-        );
+        onClose();
+        return;
       }
+
+      await addTransaction({
+        type: activeType,
+        amount: parsedAmount,
+        categoryId: isExpense ? categoryId : undefined,
+        paymentMethod: !isExpense ? paymentMethod : undefined,
+        recurringBillId: isExpense ? activeRecurringBillId : undefined,
+        note,
+        timestamp: isoTimestamp,
+      });
+
+      if (keepOpenForNext && isExpense) {
+        onSuccess('تم حفظ المصروف — سجلي اللي بعده ✓');
+        setAmountText('');
+        setNote('');
+        setActiveRecurringBillId(undefined);
+        setIsSaving(false);
+        setTimeout(() => {
+          amountInputRef.current?.focus();
+        }, 40);
+        return;
+      }
+
+      onSuccess(
+        isSavingsDeposit
+          ? 'تم حجز المبلغ في صندوق التحويش ✓'
+          : isSavingsWithdraw
+            ? 'تم السحب من التحويش وإضافته للرصيد ✓'
+            : isExpense
+              ? 'تم تسجيل المصروف بنجاح ✓'
+              : 'تمت إضافة الرصيد بنجاح ✓',
+      );
       onClose();
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'حدث خطأ أثناء الحفظ');
       setIsSaving(false);
     }
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    void saveEntry(false);
   };
 
   const handleDelete = async () => {
@@ -243,7 +251,6 @@ export function TransactionModal({
     }
   };
 
-  const isExpense = activeType === 'expense';
   const currentIsoPreview = fromLocalDateTimeInputValue(dateTimeLocal);
 
   return (
@@ -293,7 +300,7 @@ export function TransactionModal({
                   : isSavingsWithdraw
                     ? 'يُخصم من التحويش ويُضاف إلى رصيد الشهر الحالي'
                     : isExpense
-                      ? 'اكتبي المبلغ واختاري البند في ثانية'
+                      ? 'اكتبي المبلغ (أو اجمعي مثل 35+40) واختاري البند'
                       : 'سجلي المبلغ اللي استلمتيه مع الطريقة والوقت'}
               </p>
             </div>
@@ -320,21 +327,38 @@ export function TransactionModal({
                   : 'border-emerald-600/25 bg-emerald-50/30 focus-within:border-emerald-600'
             }`}
           >
-            <label
-              htmlFor="tx-amount"
-              className="block text-xs font-bold text-slate-500"
-            >
-              {isExpense
-                ? `المبلغ المدفوع (${currency.symbol})`
-                : `المبلغ المستلم (${currency.symbol})`}
-            </label>
+            <div className="flex items-center justify-between gap-2">
+              <label
+                htmlFor="tx-amount"
+                className="block text-xs font-bold text-slate-500"
+              >
+                {isExpense
+                  ? `المبلغ المدفوع (${currency.symbol})`
+                  : `المبلغ المستلم (${currency.symbol})`}
+              </label>
+              {isExpense && !hasPlusExpr && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (amountText && !amountText.endsWith('+')) {
+                      setAmountText((prev) => `${prev}+`);
+                    }
+                    amountInputRef.current?.focus();
+                  }}
+                  className="rounded-lg bg-white px-2 py-0.5 text-[11px] font-bold text-teal-800 ring-1 ring-teal-200 active:scale-95"
+                >
+                  + جمع أكثر من طلب
+                </button>
+              )}
+            </div>
+
             <div className="mt-1 flex items-center gap-2">
               <input
                 ref={amountInputRef}
                 id="tx-amount"
                 type="text"
                 inputMode="decimal"
-                placeholder="0"
+                placeholder={isExpense ? '0 أو 35+40' : '0'}
                 value={amountText}
                 onChange={handleAmountChange}
                 className="tabular-nums-clean w-full bg-transparent text-3xl font-extrabold text-slate-900 placeholder:text-slate-300 focus:outline-none"
@@ -343,6 +367,19 @@ export function TransactionModal({
                 {currency.symbol}
               </span>
             </div>
+
+            {hasPlusExpr && (
+              <div className="mt-2 flex items-center justify-between rounded-xl bg-white/90 px-3 py-1.5 text-xs font-bold ring-1 ring-teal-200/80">
+                <span className="text-slate-500">حاسبة السوق السريعة:</span>
+                {Number.isFinite(evaluatedSum) ? (
+                  <span className="tabular-nums-clean font-extrabold text-teal-800">
+                    المجموع: {formatEGP(evaluatedSum, currency.symbol)}
+                  </span>
+                ) : (
+                  <span className="text-amber-700">أكملي الرقم بعد علامة +</span>
+                )}
+              </div>
+            )}
           </div>
 
           {errorMsg && (
@@ -585,6 +622,19 @@ export function TransactionModal({
                       : 'إضافة للرصيد'}
             </span>
           </button>
+
+          {/* Secondary Save & Add Another Button (New Expense Only) */}
+          {!isEditing && isExpense && (
+            <button
+              type="button"
+              disabled={isSaving}
+              onClick={() => void saveEntry(true)}
+              className="flex w-full items-center justify-center gap-1.5 rounded-2xl border border-teal-200 bg-teal-50/70 py-3 text-sm font-extrabold text-teal-800 hover:bg-teal-100/70 active:scale-[0.98] disabled:opacity-60"
+            >
+              <Plus className="h-4 w-4" />
+              <span>حفظ وإضافة مصروف آخر</span>
+            </button>
+          )}
 
           {/* Delete button when editing */}
           {isEditing && (

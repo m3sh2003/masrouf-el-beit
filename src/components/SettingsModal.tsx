@@ -41,6 +41,7 @@ import {
   isNativeCapacitorApp,
   syncDailyReminderNotification,
 } from '../utils/notifications';
+import { shareOrDownloadFile } from '../utils/shareFile';
 import { formatMonthArabic } from '../utils/format';
 
 interface SettingsModalProps {
@@ -129,42 +130,18 @@ export function SettingsModal({
       const jsonStr = await exportBackupJson();
       const fileName = `masrouf-el-beit-backup-${new Date().toISOString().slice(0, 10)}.json`;
       const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8' });
-
-      // Web Share API with file fallback to download link (WebView & Capacitor safe)
-      const file = new File([blob], fileName, { type: 'application/json' });
-      const nav = navigator as Navigator & {
-        canShare?: (data?: ShareData) => boolean;
-      };
-
-      if (typeof nav.share === 'function' && nav.canShare?.({ files: [file] })) {
-        try {
-          await nav.share({
-            title: 'نسخة احتياطية - مصروف البيت',
-            files: [file],
-          });
-          await markBackupCompleted();
-          onToast('تمت مشاركة النسخة الاحتياطية ✓');
-          setIsBusy(false);
-          return;
-        } catch (shareErr) {
-          // If user cancelled or WebView rejected file share, fall through to download
-          if (shareErr instanceof Error && shareErr.name === 'AbortError') {
-            setIsBusy(false);
-            return;
-          }
-        }
+      const res = await shareOrDownloadFile(
+        blob,
+        fileName,
+        'نسخة احتياطية - مصروف البيت',
+      );
+      if (res === 'shared') {
+        await markBackupCompleted();
+        onToast('تمت مشاركة النسخة الاحتياطية ✓');
+      } else if (res === 'downloaded') {
+        await markBackupCompleted();
+        onToast('تم تنزيل ملف النسخة الاحتياطية ✓');
       }
-
-      const url = URL.createObjectURL(blob);
-      const anchor = document.createElement('a');
-      anchor.href = url;
-      anchor.download = fileName;
-      document.body.appendChild(anchor);
-      anchor.click();
-      document.body.removeChild(anchor);
-      setTimeout(() => URL.revokeObjectURL(url), 1500);
-      await markBackupCompleted();
-      onToast('تم تنزيل ملف النسخة الاحتياطية ✓');
     } catch {
       setErrorMsg('تعذر تصدير النسخة الاحتياطية');
     } finally {
@@ -192,10 +169,15 @@ export function SettingsModal({
     setIsBusy(true);
     setErrorMsg(null);
     try {
-      const { transactionsCount } = await importBackupJson(pendingImportText);
+      const { transactionsCount, skippedCount } =
+        await importBackupJson(pendingImportText);
       setPendingImportText(null);
       setPendingImportFileName('');
-      onToast(`تمت استعادة ${transactionsCount} عملية بنجاح ✓`);
+      onToast(
+        skippedCount > 0
+          ? `تمت استعادة ${transactionsCount} عملية (وتجاهل ${skippedCount} غير صالحة)`
+          : `تمت استعادة ${transactionsCount} عملية بنجاح ✓`,
+      );
       onClose();
     } catch (err) {
       setErrorMsg(
@@ -384,31 +366,33 @@ export function SettingsModal({
           </div>
 
           {/* Currency Selector */}
-          <div className="flex items-center justify-between gap-3 rounded-2xl bg-slate-50/90 p-3.5 ring-1 ring-slate-200/70">
-            <div className="flex items-start gap-2.5">
-              <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
-                <Coins className="h-4 w-4" />
-              </span>
-              <div>
-                <p className="text-sm font-bold text-slate-900">العملة المستخدمة</p>
-                <p className="mt-0.5 text-xs text-slate-500">
-                  اختاري عملة بلدك للعرض والتقارير
-                </p>
+          <div className="rounded-2xl bg-slate-50/90 p-3.5 ring-1 ring-slate-200/70">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-start gap-2.5">
+                <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
+                  <Coins className="h-4 w-4" />
+                </span>
+                <div>
+                  <p className="text-sm font-bold text-slate-900">العملة المستخدمة</p>
+                  <p className="mt-0.5 text-xs text-slate-500">
+                    لتغيير رمز العرض فقط — لا يحوّل المبالغ المسجلة سابقاً
+                  </p>
+                </div>
               </div>
-            </div>
 
-            <select
-              value={currencyCode}
-              onChange={(e) => void handleCurrencyChange(e.target.value)}
-              aria-label="العملة المستخدمة"
-              className="rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs font-extrabold text-slate-800 focus:border-teal-600 focus:outline-none"
-            >
-              {SUPPORTED_CURRENCIES.map((cur) => (
-                <option key={cur.code} value={cur.code}>
-                  {cur.label}
-                </option>
-              ))}
-            </select>
+              <select
+                value={currencyCode}
+                onChange={(e) => void handleCurrencyChange(e.target.value)}
+                aria-label="العملة المستخدمة"
+                className="rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs font-extrabold text-slate-800 focus:border-teal-600 focus:outline-none"
+              >
+                {SUPPORTED_CURRENCIES.map((cur) => (
+                  <option key={cur.code} value={cur.code}>
+                    {cur.label}
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
 
           {/* Carry Over Setting */}

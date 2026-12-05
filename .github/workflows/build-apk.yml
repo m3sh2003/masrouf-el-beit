@@ -56,6 +56,7 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          APP_VERSION_NAME: "1.1.${{ github.run_number }}"
         run: |
           cd android
           chmod +x gradlew
@@ -92,10 +93,9 @@ jobs:
           tag_name: v1.0.${{ github.run_number }}
           name: مصروف البيت v1.0.${{ github.run_number }}
           body: |
-            تطبيق **مصروف البيت** للأندرويد.
+            تطبيق **مصروف البيت** للأندرويد (v1.1.0).
             - للتثبيت المباشر على الموبايل: نزّل ملف `masrouf-el-beit.apk`.
-            - للرفع على متجر Google Play: ملف `masrouf-el-beit.aab`.
-            - التوقيع الثابت (Keystore): `${{ env.RELEASE_SIGNED }}` (عند تفعيله `true` تتحدّث النسخ الجديدة مباشرة فوق القديمة بدون مسح التطبيق).
+            - للرفع على متجر Google Play: ملف `masrouf-el-beit.aab` (التوقيع التلقائي: `${{ env.RELEASE_SIGNED }}` — يجب أن يكون `true` لقبوله في Google Play).
           files: |
             masrouf-el-beit.apk
             masrouf-el-beit.aab

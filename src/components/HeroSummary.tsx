@@ -7,6 +7,9 @@ interface HeroSummaryProps {
   carryOverEnabled: boolean;
   totalSpent: number;
   todaySpent: number;
+  prevMonthSpent: number;
+  monthSavingsAdded: number;
+  monthSavingsWithdrawn: number;
   isCurrentMonth: boolean;
   remaining: number;
   dailyAverage: number;
@@ -21,6 +24,9 @@ export function HeroSummary({
   carryOverEnabled,
   totalSpent,
   todaySpent,
+  prevMonthSpent,
+  monthSavingsAdded,
+  monthSavingsWithdrawn,
   isCurrentMonth,
   remaining,
   dailyAverage,
@@ -30,17 +36,20 @@ export function HeroSummary({
 }: HeroSummaryProps) {
   const mask = (amount: number) =>
     privacyMode ? `•••• ${currencySymbol}` : formatEGP(amount, currencySymbol);
-  const totalAvailable = monthIncome + (carryOverEnabled ? carriedOver : 0);
+
+  const totalAvailable =
+    monthIncome + (carryOverEnabled ? carriedOver : 0) + monthSavingsWithdrawn;
+  const spendableBudget = Math.max(0, totalAvailable - monthSavingsAdded);
   const rawPercent =
-    totalAvailable > 0
-      ? (totalSpent / totalAvailable) * 100
+    spendableBudget > 0
+      ? (totalSpent / spendableBudget) * 100
       : totalSpent > 0
         ? 100
         : 0;
   const clampedPercent = Math.min(100, Math.max(0, rawPercent));
   const displayPercent = Math.round(rawPercent);
 
-  const isEmpty = totalAvailable === 0 && totalSpent === 0;
+  const isEmpty = totalAvailable === 0 && totalSpent === 0 && monthSavingsAdded === 0;
   const isDeficit = remaining < 0;
 
   let statusLevel: 'neutral' | 'safe' | 'warn' | 'danger' = 'safe';
@@ -82,6 +91,9 @@ export function HeroSummary({
       balanceText: 'text-rose-600',
     },
   }[statusLevel];
+
+  const diffSpent = totalSpent - prevMonthSpent;
+  const showPrevComparison = totalSpent > 0 && prevMonthSpent > 0;
 
   return (
     <section
@@ -161,23 +173,35 @@ export function HeroSummary({
             <p className="tabular-nums-clean mt-1.5 text-lg font-extrabold text-emerald-900">
               {mask(monthIncome)}
             </p>
-            {carryOverEnabled && carriedOver !== 0 ? (
-              <div className="mt-1 inline-flex items-center gap-1 rounded-md bg-white/80 px-1.5 py-0.5 text-[11px] font-semibold text-teal-800">
-                <RefreshCw className="h-2.5 w-2.5" />
-                <span>
-                  مرحل:{' '}
-                  {privacyMode
-                    ? '••••'
-                    : carriedOver > 0
-                      ? `+${formatEGP(carriedOver, currencySymbol)}`
-                      : formatEGP(carriedOver, currencySymbol)}
+            <div className="mt-1 flex flex-col gap-0.5 text-[11px] font-medium text-emerald-700/90">
+              {carryOverEnabled && carriedOver !== 0 ? (
+                <div className="inline-flex items-center gap-1 self-start rounded-md bg-white/80 px-1.5 py-0.5 font-semibold text-teal-800">
+                  <RefreshCw className="h-2.5 w-2.5" />
+                  <span>
+                    مرحل:{' '}
+                    {privacyMode
+                      ? '••••'
+                      : carriedOver > 0
+                        ? `+${formatEGP(carriedOver, currencySymbol)}`
+                        : formatEGP(carriedOver, currencySymbol)}
+                  </span>
+                </div>
+              ) : (
+                <span className="truncate">
+                  الميزانية المتاحة: {mask(spendableBudget)}
                 </span>
-              </div>
-            ) : (
-              <p className="mt-1 text-[11px] font-medium text-emerald-700/80">
-                الميزانية المتاحة: {mask(totalAvailable)}
-              </p>
-            )}
+              )}
+              {monthSavingsWithdrawn > 0 && (
+                <span className="truncate font-semibold text-blue-700">
+                  مسحوب من التحويش: +{mask(monthSavingsWithdrawn)}
+                </span>
+              )}
+              {monthSavingsAdded > 0 && (
+                <span className="truncate font-semibold text-teal-800">
+                  محجوز للتحويش: {mask(monthSavingsAdded)}
+                </span>
+              )}
+            </div>
           </div>
 
           {/* Total Spent */}
@@ -203,6 +227,23 @@ export function HeroSummary({
                   متوسط اليوم: <strong className="tabular-nums-clean">{mask(dailyAverage)}</strong>
                 </span>
               </div>
+              {showPrevComparison && (
+                <span
+                  className={`truncate font-semibold ${
+                    diffSpent < 0
+                      ? 'text-emerald-700'
+                      : diffSpent > 0
+                        ? 'text-rose-700'
+                        : 'text-slate-600'
+                  }`}
+                >
+                  {diffSpent < 0
+                    ? `أقل بـ ${mask(Math.abs(diffSpent))} عن الشهر السابق`
+                    : diffSpent > 0
+                      ? `أعلى بـ ${mask(diffSpent)} عن الشهر السابق`
+                      : 'نفس صرف الشهر السابق'}
+                </span>
+              )}
             </div>
           </div>
         </div>
