@@ -22,6 +22,56 @@ function isCancelError(err: unknown): boolean {
   return msg.includes('cancel') || msg.includes('abort');
 }
 
+export async function copyTextToClipboard(text: string): Promise<void> {
+  if (navigator.clipboard?.writeText) {
+    await navigator.clipboard.writeText(text);
+    return;
+  }
+  const textarea = document.createElement('textarea');
+  textarea.value = text;
+  textarea.style.position = 'fixed';
+  textarea.style.opacity = '0';
+  document.body.appendChild(textarea);
+  textarea.select();
+  document.execCommand('copy');
+  document.body.removeChild(textarea);
+}
+
+export async function shareTextContent(
+  title: string,
+  text: string,
+): Promise<'shared' | 'copied' | 'cancelled'> {
+  if (Capacitor.isNativePlatform()) {
+    try {
+      await Share.share({
+        title,
+        text,
+        dialogTitle: title,
+      });
+      return 'shared';
+    } catch (err) {
+      if (isCancelError(err)) {
+        return 'cancelled';
+      }
+      // Fall back to clipboard if native share sheet unavailable
+    }
+  }
+
+  if (typeof navigator.share === 'function') {
+    try {
+      await navigator.share({ title, text });
+      return 'shared';
+    } catch (err) {
+      if (isCancelError(err)) {
+        return 'cancelled';
+      }
+    }
+  }
+
+  await copyTextToClipboard(text);
+  return 'copied';
+}
+
 export async function shareOrDownloadFile(
   blob: Blob,
   fileName: string,

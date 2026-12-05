@@ -1,21 +1,41 @@
 import { useState } from 'react';
+import { Capacitor } from '@capacitor/core';
 import {
   Copy,
   FileSpreadsheet,
   FileText,
   Loader2,
   MessageCircle,
+  Printer,
   Share2,
   X,
 } from 'lucide-react';
-import type { MonthlyExportData } from '../utils/exportReports';
+import { useModalBehavior } from '../hooks/useModalBehavior';
+import type { MonthlyExportData } from '../utils/exportTypes';
 import { formatMonthArabic, generateWhatsAppSummary } from '../utils/format';
+import { copyTextToClipboard, shareTextContent } from '../utils/shareFile';
 
 interface ExportShareModalProps {
   isOpen: boolean;
   data: MonthlyExportData;
   onClose: () => void;
   onToast: (message: string) => void;
+}
+
+async function importWithChunkRecovery<T>(loader: () => Promise<T>): Promise<T> {
+  try {
+    return await loader();
+  } catch (err) {
+    const msg = err instanceof Error ? err.message.toLowerCase() : '';
+    if (
+      msg.includes('dynamically imported module') ||
+      msg.includes('chunk') ||
+      msg.includes('loading css')
+    ) {
+      window.location.reload();
+    }
+    throw err;
+  }
 }
 
 export function ExportShareModal({
@@ -26,9 +46,12 @@ export function ExportShareModal({
 }: ExportShareModalProps) {
   const [busyAction, setBusyAction] = useState<'pdf' | 'xlsx' | null>(null);
 
+  useModalBehavior(isOpen, onClose);
+
   if (!isOpen) return null;
 
   const monthTitle = formatMonthArabic(data.monthKey);
+  const isNative = Capacitor.isNativePlatform();
 
   const buildSummaryText = () =>
     generateWhatsAppSummary({
@@ -45,24 +68,9 @@ export function ExportShareModal({
       categoriesBreakdown: data.breakdown,
     });
 
-  const copySummaryToClipboard = async (text: string) => {
-    if (navigator.clipboard?.writeText) {
-      await navigator.clipboard.writeText(text);
-    } else {
-      const textarea = document.createElement('textarea');
-      textarea.value = text;
-      textarea.style.position = 'fixed';
-      textarea.style.opacity = '0';
-      document.body.appendChild(textarea);
-      textarea.select();
-      document.execCommand('copy');
-      document.body.removeChild(textarea);
-    }
-  };
-
   const handleCopyOnly = async () => {
     try {
-      await copySummaryToClipboard(buildSummaryText());
+      await copyTextToClipboard(buildSummaryText());
       onToast('تم نسخ ملخص الشهر للواتساب ✓');
       onClose();
     } catch {
@@ -71,26 +79,28 @@ export function ExportShareModal({
   };
 
   const handleWhatsAppShare = async () => {
-    const text = buildSummaryText();
-    if (typeof navigator.share === 'function') {
-      try {
-        await navigator.share({
-          title: `ملخص مصروف البيت - ${monthTitle}`,
-          text,
-        });
+    try {
+      const result = await shareTextContent(
+        `ملخص مصروف البيت - ${monthTitle}`,
+        buildSummaryText(),
+      );
+      if (result === 'shared') {
         onClose();
-        return;
-      } catch (err) {
-        if (err instanceof Error && err.name === 'AbortError') return;
+      } else if (result === 'copied') {
+        onToast('تم نسخ ملخص الشهر للواتساب ✓');
+        onClose();
       }
+    } catch {
+      onToast('تعذر مشاركة أو نسخ الملخص');
     }
-    await handleCopyOnly();
   };
 
   const handleExportPdf = async () => {
     setBusyAction('pdf');
     try {
-      const { exportMonthToPdf } = await import('../utils/exportReports');
+      const { exportMonthToPdf } = await importWithChunkRecovery(
+        () => import('../utils/exportPdf'),
+      );
       const result = await exportMonthToPdf(data);
       if (result === 'shared') {
         onToast('تمت مشاركة ملف PDF ✓');
@@ -109,7 +119,9 @@ export function ExportShareModal({
   const handleExportXlsx = async () => {
     setBusyAction('xlsx');
     try {
-      const { exportMonthToXlsx } = await import('../utils/exportReports');
+      const { exportMonthToXlsx } = await importWithChunkRecovery(
+        () => import('../utils/exportXlsx'),
+      );
       const result = await exportMonthToXlsx(data);
       if (result === 'shared') {
         onToast('تمت مشاركة ملف Excel ✓');
@@ -125,9 +137,16 @@ export function ExportShareModal({
     }
   };
 
+  const handlePrintPage = () => {
+    onClose();
+    setTimeout(() => {
+      window.print();
+    }, 180);
+  };
+
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/45 backdrop-blur-[2px] sm:items-center sm:p-4"
+      className="no-print fixed inset-0 z-50 flex items-end justify-center bg-slate-900/45 backdrop-blur-[2px] sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-label="تصدير ومشاركة ملخص الشهر"
@@ -225,7 +244,7 @@ export function ExportShareModal({
                 تصدير / حفظ كملف PDF
               </p>
               <p className="text-xs text-slate-500">
-                تقرير منسق بالملخص وتفاصيل البنود وسجل العمليات للطباعة أو المشاركة
+                تقرير منسق بالملخص وتفاصيل البنود وسجل العمليات للمشاركة أو الحفظ
               </p>
             </div>
           </button>
@@ -253,6 +272,28 @@ export function ExportShareModal({
               </p>
             </div>
           </button>
+
+          {/* Selectable Print / Browser Save PDF */}
+          {!isNative && (
+            <button
+              type="button"
+              disabled={busyAction !== null}
+              onClick={handlePrintPage}
+              className="flex w-full items-center gap-3.5 rounded-2xl border border-slate-200 bg-slate-50/70 p-3 text-right transition-colors hover:bg-slate-100 active:scale-[0.99]"
+            >
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-slate-700 text-white">
+                <Printer className="h-4.5 w-4.5" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-extrabold text-slate-900">
+                  طباعة أو حفظ PDF بنص قابل للبحث
+                </p>
+                <p className="text-xs text-slate-500">
+                  يستخدم محرك طباعة المتصفح لإخراج نص عربي قابل للتحديد والنسخ
+                </p>
+              </div>
+            </button>
+          )}
         </div>
       </div>
     </div>

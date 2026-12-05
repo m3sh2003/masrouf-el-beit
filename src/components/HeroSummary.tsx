@@ -238,10 +238,12 @@ export function HeroSummary({
                   }`}
                 >
                   {diffSpent < 0
-                    ? `أقل بـ ${mask(Math.abs(diffSpent))} عن الشهر السابق`
+                    ? `أقل بـ ${mask(Math.abs(diffSpent))} ${isCurrentMonth ? 'عن نفس الفترة السابقة' : 'عن الشهر السابق'}`
                     : diffSpent > 0
-                      ? `أعلى بـ ${mask(diffSpent)} عن الشهر السابق`
-                      : 'نفس صرف الشهر السابق'}
+                      ? `أعلى بـ ${mask(diffSpent)} ${isCurrentMonth ? 'عن نفس الفترة السابقة' : 'عن الشهر السابق'}`
+                      : isCurrentMonth
+                        ? 'نفس صرف نفس الفترة السابقة'
+                        : 'نفس صرف الشهر السابق'}
                 </span>
               )}
             </div>

@@ -15,7 +15,11 @@ import {
   type RecurringBill,
   type Transaction,
 } from '../db/database';
-import { formatEGP, normalizeNumericInput } from '../utils/format';
+import {
+  formatEGP,
+  normalizeArabicText,
+  normalizeNumericInput,
+} from '../utils/format';
 
 interface RecurringBillsCardProps {
   bills: RecurringBill[];
@@ -45,13 +49,14 @@ export function RecurringBillsCard({
   const [newDefaultAmt, setNewDefaultAmt] = useState('');
 
   const billStatuses = bills.map((bill) => {
-    const billNameNorm = bill.name.trim().toLowerCase();
+    const billNameNorm = normalizeArabicText(bill.name);
     const matched = monthTransactions.filter((tx) => {
       if (tx.type !== 'expense') return false;
       if (tx.recurringBillId === bill.id) return true;
+      if (!billNameNorm) return false;
       return (
         tx.categoryId === bill.categoryId &&
-        tx.note.trim().toLowerCase().includes(billNameNorm)
+        normalizeArabicText(tx.note).includes(billNameNorm)
       );
     });
     const paidAmount = matched.reduce((acc, t) => acc + t.amount, 0);

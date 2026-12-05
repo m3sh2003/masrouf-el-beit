@@ -41,6 +41,7 @@ import {
   isNativeCapacitorApp,
   syncDailyReminderNotification,
 } from '../utils/notifications';
+import { useModalBehavior } from '../hooks/useModalBehavior';
 import { shareOrDownloadFile } from '../utils/shareFile';
 import { formatMonthArabic } from '../utils/format';
 
@@ -86,6 +87,8 @@ export function SettingsModal({
   const [confirmResetMonth, setConfirmResetMonth] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [isBusy, setIsBusy] = useState(false);
+
+  useModalBehavior(isOpen, onClose);
 
   if (!isOpen) return null;
 
@@ -287,7 +290,7 @@ export function SettingsModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/45 backdrop-blur-[2px] sm:items-center sm:p-4"
+      className="no-print fixed inset-0 z-50 flex items-end justify-center bg-slate-900/45 backdrop-blur-[2px] sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-label="الإعدادات والنسخ الاحتياطي"

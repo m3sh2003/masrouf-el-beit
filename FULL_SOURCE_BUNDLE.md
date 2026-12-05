@@ -1,6 +1,6 @@
-# مصروف البيت (Masrouf El-Beit) — Full Verbatim Source Code Bundle
+# مصروف البيت (Masrouf El-Beit) v1.1.0 — Full Verbatim Source Code Bundle
 
-> يحتوي هذا الملف على الكود المصدري الكامل والحرفي لجميع ملفات المشروع (38 ملفاً)، لتسليمه مباشرة إلى أي وكيل ذكاء اصطناعي لإعادة إنشاء التطبيق 1:1 بدون أخطاء. راجع [PROJECT_BLUEPRINT.md](PROJECT_BLUEPRINT.md) للتوثيق المعماري والمنطقي الكامل.
+> يحتوي هذا الملف على الكود المصدري الكامل والحرفي لجميع ملفات المشروع المحدّث لإصدار **v1.1.0** (45 ملفاً)، لتسليمه مباشرة إلى أي وكيل ذكاء اصطناعي لإعادة إنشاء التطبيق 1:1 بدون أخطاء. راجع [PROJECT_BLUEPRINT.md](PROJECT_BLUEPRINT.md) للتوثيق المعماري والمنطقي الكامل.
 
 ## فهرس الملفات
 1. `package.json`
@@ -13,35 +13,42 @@
 8. `.gitignore`
 9. `.github/workflows/build-apk.yml`
 10. `.github/workflows/deploy-pages.yml`
-11. `public/icon.svg`
-12. `public/privacy.html`
-13. `src/vite-env.d.ts`
-14. `src/index.css`
-15. `src/main.tsx`
-16. `src/sw.ts`
-17. `src/App.tsx`
-18. `src/constants/categories.ts`
-19. `src/constants/currencies.ts`
-20. `src/db/database.ts`
-21. `src/hooks/usePwaInstall.ts`
-22. `src/utils/format.ts`
-23. `src/utils/shareFile.ts`
-24. `src/utils/exportReports.ts`
-25. `src/utils/notifications.ts`
-26. `src/components/HeroSummary.tsx`
-27. `src/components/SavingsCard.tsx`
-28. `src/components/RecurringBillsCard.tsx`
-29. `src/components/AnalyticsCard.tsx`
-30. `src/components/LedgerList.tsx`
-31. `src/components/TransactionModal.tsx`
-32. `src/components/ExportShareModal.tsx`
-33. `src/components/SettingsModal.tsx`
-34. `src/components/InstallGuideModal.tsx`
-35. `android/app/build.gradle`
-36. `android/app/src/main/AndroidManifest.xml`
-37. `android/app/src/main/res/values/ic_launcher_background.xml`
-38. `android/app/src/main/res/values/strings.xml`
-39. `scripts/generate-icons` (سكربت توليد أيقونات PWA و Android mipmap/splash)
+11. `.github/dependabot.yml`
+12. `public/icon.svg`
+13. `public/privacy.html`
+14. `src/vite-env.d.ts`
+15. `src/index.css`
+16. `src/main.tsx`
+17. `src/sw.ts`
+18. `src/App.tsx`
+19. `src/constants/categories.ts`
+20. `src/constants/currencies.ts`
+21. `src/db/database.ts`
+22. `src/db/__tests__/backup.test.ts`
+23. `src/hooks/useModalBehavior.ts`
+24. `src/hooks/usePwaInstall.ts`
+25. `src/utils/format.ts`
+26. `src/utils/summary.ts`
+27. `src/utils/shareFile.ts`
+28. `src/utils/exportTypes.ts`
+29. `src/utils/exportPdf.ts`
+30. `src/utils/exportXlsx.ts`
+31. `src/utils/notifications.ts`
+32. `src/utils/__tests__/appLogic.test.ts`
+33. `src/components/HeroSummary.tsx`
+34. `src/components/SavingsCard.tsx`
+35. `src/components/RecurringBillsCard.tsx`
+36. `src/components/AnalyticsCard.tsx`
+37. `src/components/LedgerList.tsx`
+38. `src/components/TransactionModal.tsx`
+39. `src/components/ExportShareModal.tsx`
+40. `src/components/SettingsModal.tsx`
+41. `src/components/InstallGuideModal.tsx`
+42. `android/app/build.gradle`
+43. `android/app/src/main/AndroidManifest.xml`
+44. `android/app/src/main/res/values/ic_launcher_background.xml`
+45. `android/app/src/main/res/values/strings.xml`
+46. `scripts/generate-icons` (سكربت توليد أيقونات PWA و Android mipmap/splash)
 
 ---
 ## `package.json`
@@ -50,17 +57,21 @@
 {
   "name": "masrouf-el-beit",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "vitest run"
   },
   "dependencies": {
     "@capacitor/android": "^7.0.1",
     "@capacitor/core": "^7.0.1",
+    "@capacitor/filesystem": "^7.0.0",
     "@capacitor/local-notifications": "^7.0.0",
+    "@capacitor/share": "^7.0.0",
+    "@fontsource/cairo": "^5.2.0",
     "dexie": "^4.0.11",
     "dexie-react-hooks": "^1.1.7",
     "lucide-react": "^0.475.0",
@@ -74,15 +85,13 @@
     "@types/react": "^19.0.10",
     "@types/react-dom": "^19.0.4",
     "@vitejs/plugin-react": "^4.3.4",
+    "fake-indexeddb": "^6.0.0",
     "tailwindcss": "^4.0.9",
     "typescript": "^5.7.3",
     "vite": "^6.2.0",
     "vite-plugin-pwa": "^0.21.1",
-    "workbox-cacheable-response": "^7.3.0",
-    "workbox-expiration": "^7.3.0",
-    "workbox-precaching": "^7.3.0",
-    "workbox-routing": "^7.3.0",
-    "workbox-strategies": "^7.3.0"
+    "vitest": "^3.0.0",
+    "workbox-precaching": "^7.3.0"
   }
 }
 ````
@@ -175,6 +184,7 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['icon.svg', 'apple-touch-icon.png', 'pwa-192x192.png', 'pwa-512x512.png'],
       manifest: {
+        id: './',
         name: 'مصروف البيت',
         short_name: 'مصروف البيت',
         description: 'تطبيق بسيط وسريع لمتابعة مصروف البيت والمبالغ المستلمة بدون إنترنت',
@@ -260,12 +270,6 @@ export default config;
     <meta name="apple-mobile-web-app-title" content="مصروف البيت" />
     <link rel="icon" type="image/svg+xml" href="./icon.svg" />
     <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap"
-      rel="stylesheet"
-    />
     <title>مصروف البيت</title>
   </head>
   <body class="bg-[#F8FAF9] text-slate-900 antialiased selection:bg-teal-100 selection:text-teal-900">
@@ -331,9 +335,10 @@ jobs:
           echo "ANDROID_HOME=$ANDROID_HOME"
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null 2>&1 || true
 
-      - name: Install dependencies & build web bundle
+      - name: Install dependencies, run tests & build web bundle
         run: |
           npm install
+          npm test
           npm run build
           npx cap sync android
 
@@ -354,6 +359,7 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          APP_VERSION_NAME: "1.1.${{ github.run_number }}"
         run: |
           cd android
           chmod +x gradlew
@@ -387,13 +393,12 @@ jobs:
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.${{ github.run_number }}
-          name: مصروف البيت v1.0.${{ github.run_number }}
+          tag_name: v1.1.${{ github.run_number }}
+          name: مصروف البيت v1.1.${{ github.run_number }}
           body: |
-            تطبيق **مصروف البيت** للأندرويد.
+            تطبيق **مصروف البيت** للأندرويد (v1.1.0).
             - للتثبيت المباشر على الموبايل: نزّل ملف `masrouf-el-beit.apk`.
-            - للرفع على متجر Google Play: ملف `masrouf-el-beit.aab`.
-            - التوقيع الثابت (Keystore): `${{ env.RELEASE_SIGNED }}` (عند تفعيله `true` تتحدّث النسخ الجديدة مباشرة فوق القديمة بدون مسح التطبيق).
+            - للرفع على متجر Google Play: ملف `masrouf-el-beit.aab` (التوقيع التلقائي: `${{ env.RELEASE_SIGNED }}` — يجب أن يكون `true` لقبوله في Google Play).
           files: |
             masrouf-el-beit.apk
             masrouf-el-beit.aab
@@ -453,6 +458,22 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+````
+
+---
+## `.github/dependabot.yml`
+
+````yaml
+version: 2
+updates:
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
 ````
 
 ---
@@ -690,6 +711,28 @@ jobs:
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+
+@media print {
+  body {
+    background: #ffffff !important;
+    padding: 0 !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  header {
+    position: static !important;
+    border: none !important;
+    background: #ffffff !important;
+  }
+
+  section {
+    box-shadow: none !important;
+    break-inside: avoid;
+  }
+}
 ````
 
 ---
@@ -698,11 +741,29 @@ jobs:
 ````ts
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import '@fontsource/cairo/400.css';
+import '@fontsource/cairo/500.css';
+import '@fontsource/cairo/600.css';
+import '@fontsource/cairo/700.css';
+import '@fontsource/cairo/800.css';
 import { registerSW } from 'virtual:pwa-register';
+import './hooks/usePwaInstall';
 import App from './App.tsx';
 import './index.css';
 
+// Reload safely only when an existing SW controller is replaced by a newer deployment
+if ('serviceWorker' in navigator) {
+  const hadController = Boolean(navigator.serviceWorker.controller);
+  let refreshing = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadController || refreshing) return;
+    refreshing = true;
+    window.location.reload();
+  });
+}
+
 registerSW({ immediate: true });
+navigator.storage?.persist?.().catch(() => {});
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -715,11 +776,7 @@ createRoot(document.getElementById('root')!).render(
 ## `src/sw.ts`
 
 ````ts
-import { CacheableResponsePlugin } from 'workbox-cacheable-response';
-import { ExpirationPlugin } from 'workbox-expiration';
 import { cleanupOutdatedCaches, precacheAndRoute } from 'workbox-precaching';
-import { registerRoute } from 'workbox-routing';
-import { CacheFirst, StaleWhileRevalidate } from 'workbox-strategies';
 
 type ManifestEntry = {
   url: string;
@@ -750,42 +807,13 @@ sw.addEventListener('install', () => {
 sw.addEventListener('activate', (event) => {
   event.waitUntil?.(sw.clients.claim());
 });
-
-// Cache Google Fonts stylesheets for offline Cairo typography
-registerRoute(
-  ({ url }) => url.origin === 'https://fonts.googleapis.com',
-  new StaleWhileRevalidate({
-    cacheName: 'google-fonts-stylesheets',
-    plugins: [
-      new CacheableResponsePlugin({
-        statuses: [0, 200],
-      }),
-    ],
-  }),
-);
-
-// Cache Google Fonts webfonts files for 1 year
-registerRoute(
-  ({ url }) => url.origin === 'https://fonts.gstatic.com',
-  new CacheFirst({
-    cacheName: 'google-fonts-webfonts',
-    plugins: [
-      new CacheableResponsePlugin({
-        statuses: [0, 200],
-      }),
-      new ExpirationPlugin({
-        maxEntries: 30,
-        maxAgeSeconds: 60 * 60 * 24 * 365,
-      }),
-    ],
-  }),
-);
 ````
 
 ---
 ## `src/App.tsx`
 
 ````ts
+import { Capacitor } from '@capacitor/core';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import {
@@ -823,6 +851,7 @@ import {
   getCurrencyByCode,
 } from './constants/currencies';
 import {
+  addTransaction,
   db,
   DEFAULT_RECURRING_BILLS,
   exportBackupJson,
@@ -835,15 +864,17 @@ import {
   type TransactionType,
 } from './db/database';
 import { usePwaInstall } from './hooks/usePwaInstall';
+import { syncDailyReminderNotification } from './utils/notifications';
 import { shareOrDownloadFile } from './utils/shareFile';
 import {
   formatMonthArabic,
   getCurrentMonthKey,
-  getDaysForAverage,
   shiftMonthKey,
-  toLocalDateKey,
-  type CategorySummaryRow,
 } from './utils/format';
+import {
+  computeMonthSummary,
+  computePrevMonthSpentForPeriod,
+} from './utils/summary';
 
 const STARTER_EXPENSE_NOTES: QuickNoteSuggestion[] = [
   { note: 'عيش', categoryId: 'bakery' },
@@ -867,6 +898,7 @@ export default function App() {
   const [txInitialPaymentMethod, setTxInitialPaymentMethod] = useState<string | null>(null);
   const [txInitialNote, setTxInitialNote] = useState<string | null>(null);
   const [txInitialAmount, setTxInitialAmount] = useState<number | null>(null);
+  const [txInitialRecurringBillId, setTxInitialRecurringBillId] = useState<string | null>(null);
   const [editingTx, setEditingTx] = useState<Transaction | null>(null);
 
   const [exportModalOpen, setExportModalOpen] = useState(false);
@@ -874,18 +906,22 @@ export default function App() {
   const [installGuideOpen, setInstallGuideOpen] = useState(false);
   const [showFloatingAdd, setShowFloatingAdd] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [undoDeletedTx, setUndoDeletedTx] = useState<Transaction | null>(null);
   const toastTimerRef = useRef<number | null>(null);
+  const reminderSyncedRef = useRef(false);
 
   const { isInstalled, canPromptNatively, triggerInstall } = usePwaInstall();
 
-  const showToast = useCallback((msg: string) => {
+  const showToast = useCallback((msg: string, undoTx: Transaction | null = null) => {
     setToastMessage(msg);
+    setUndoDeletedTx(undoTx);
     if (toastTimerRef.current !== null) {
       window.clearTimeout(toastTimerRef.current);
     }
     toastTimerRef.current = window.setTimeout(() => {
       setToastMessage(null);
-    }, 2600);
+      setUndoDeletedTx(null);
+    }, undoTx ? 5000 : 2600);
   }, []);
 
   useEffect(() => {
@@ -907,7 +943,21 @@ export default function App() {
       [monthKey],
     ) ?? [];
 
-  const allSettings = useLiveQuery(() => db.settings.toArray(), []) ?? [];
+  const currentRealMonth = getCurrentMonthKey();
+  const prevMonthKey = useMemo(() => shiftMonthKey(monthKey, -1), [monthKey]);
+  const prevMonthSpent =
+    useLiveQuery(async () => {
+      const prevTxs = await db.transactions
+        .where('monthKey')
+        .equals(prevMonthKey)
+        .toArray();
+      const maxDay =
+        monthKey === currentRealMonth ? new Date().getDate() : undefined;
+      return computePrevMonthSpentForPeriod(prevTxs, maxDay);
+    }, [prevMonthKey, monthKey, currentRealMonth]) ?? 0;
+
+  const rawSettingsQuery = useLiveQuery(() => db.settings.toArray(), []);
+  const allSettings = rawSettingsQuery ?? [];
   const settingsMap = useMemo(() => {
     const m = new Map<string, unknown>();
     for (const s of allSettings) m.set(s.key, s.value);
@@ -919,6 +969,14 @@ export default function App() {
   const dailyReminderEnabled = Boolean(
     settingsMap.get(SETTINGS_KEYS.DAILY_REMINDER_ENABLED),
   );
+
+  useEffect(() => {
+    if (rawSettingsQuery === undefined || reminderSyncedRef.current) return;
+    reminderSyncedRef.current = true;
+    if (Capacitor.isNativePlatform() && dailyReminderEnabled) {
+      void syncDailyReminderNotification(true);
+    }
+  }, [rawSettingsQuery, dailyReminderEnabled]);
   const currencyCode =
     (settingsMap.get(SETTINGS_KEYS.CURRENCY) as string | undefined) ??
     DEFAULT_CURRENCY_CODE;
@@ -1056,63 +1114,18 @@ export default function App() {
       };
     }, [monthKey]) ?? { balance: 0, monthAdded: 0, monthWithdrawn: 0 };
 
-  const summary = useMemo(() => {
-    let monthIncome = 0;
-    let totalSpent = 0;
-    let todaySpent = 0;
-    const todayKey = toLocalDateKey(new Date().toISOString());
-    const categoryTotals = new Map<string, { total: number; count: number }>();
+  const summary = useMemo(
+    () =>
+      computeMonthSummary({
+        monthKey,
+        monthTransactions,
+        carryOverEnabled,
+        priorBalance,
+        categoriesMap,
+      }),
+    [monthKey, monthTransactions, carryOverEnabled, priorBalance, categoriesMap],
+  );
 
-    for (const tx of monthTransactions) {
-      if (tx.type === 'income') {
-        monthIncome += tx.amount;
-      } else {
-        totalSpent += tx.amount;
-        if (toLocalDateKey(tx.timestamp) === todayKey) {
-          todaySpent += tx.amount;
-        }
-        const catId = tx.categoryId || 'misc';
-        const prev = categoryTotals.get(catId);
-        if (prev) {
-          prev.total += tx.amount;
-          prev.count += 1;
-        } else {
-          categoryTotals.set(catId, { total: tx.amount, count: 1 });
-        }
-      }
-    }
-
-    const carriedOver = carryOverEnabled ? priorBalance : 0;
-    const remaining = monthIncome + carriedOver - totalSpent;
-    const days = getDaysForAverage(monthKey);
-    const dailyAverage = totalSpent / days;
-
-    const breakdown: CategorySummaryRow[] = Array.from(categoryTotals.entries())
-      .map(([catId, data]) => {
-        const category =
-          categoriesMap.get(catId) ??
-          DEFAULT_CATEGORIES[DEFAULT_CATEGORIES.length - 1];
-        return {
-          category,
-          total: data.total,
-          count: data.count,
-          percentage: totalSpent > 0 ? (data.total / totalSpent) * 100 : 0,
-        };
-      })
-      .sort((a, b) => b.total - a.total);
-
-    return {
-      monthIncome,
-      carriedOver,
-      totalSpent,
-      todaySpent,
-      remaining,
-      dailyAverage,
-      breakdown,
-    };
-  }, [monthTransactions, carryOverEnabled, priorBalance, monthKey, categoriesMap]);
-
-  const currentRealMonth = getCurrentMonthKey();
   const shouldShowBackupReminder = useMemo(() => {
     if (recentMeta.totalCount < 3) return false;
     if (backupDismissedMonth === currentRealMonth) return false;
@@ -1128,6 +1141,7 @@ export default function App() {
       paymentMethod?: string;
       note?: string;
       amount?: number;
+      recurringBillId?: string;
     },
   ) => {
     setEditingTx(null);
@@ -1136,6 +1150,7 @@ export default function App() {
     setTxInitialPaymentMethod(opts?.paymentMethod ?? null);
     setTxInitialNote(opts?.note ?? null);
     setTxInitialAmount(opts?.amount ?? null);
+    setTxInitialRecurringBillId(opts?.recurringBillId ?? null);
     setTxModalOpen(true);
   };
 
@@ -1146,6 +1161,7 @@ export default function App() {
     setTxInitialPaymentMethod(null);
     setTxInitialNote(null);
     setTxInitialAmount(null);
+    setTxInitialRecurringBillId(null);
     setTxModalOpen(true);
   };
 
@@ -1196,7 +1212,7 @@ export default function App() {
               </div>
             </div>
 
-            <div className="flex items-center gap-1.5">
+            <div className="no-print flex items-center gap-1.5">
               {!isInstalled && (
                 <button
                   type="button"
@@ -1233,7 +1249,7 @@ export default function App() {
           </div>
 
           {/* Month Switcher */}
-          <div className="mt-3 flex items-center justify-between gap-1 rounded-2xl bg-white p-1.5 shadow-xs ring-1 ring-slate-200/75">
+          <div className="no-print mt-3 flex items-center justify-between gap-1 rounded-2xl bg-white p-1.5 shadow-xs ring-1 ring-slate-200/75">
             <button
               type="button"
               onClick={() => setMonthKey((m) => shiftMonthKey(m, -1))}
@@ -1272,6 +1288,9 @@ export default function App() {
           carryOverEnabled={carryOverEnabled}
           totalSpent={summary.totalSpent}
           todaySpent={summary.todaySpent}
+          prevMonthSpent={prevMonthSpent}
+          monthSavingsAdded={summary.monthSavingsAdded}
+          monthSavingsWithdrawn={summary.monthSavingsWithdrawn}
           isCurrentMonth={monthKey === currentRealMonth}
           remaining={summary.remaining}
           dailyAverage={summary.dailyAverage}
@@ -1283,7 +1302,7 @@ export default function App() {
         />
 
         {/* Primary Action Buttons */}
-        <section aria-label="إجراءات سريعة" className="grid grid-cols-2 gap-3">
+        <section aria-label="إجراءات سريعة" className="no-print grid grid-cols-2 gap-3">
           <button
             type="button"
             onClick={() => openNewModal('expense')}
@@ -1316,7 +1335,7 @@ export default function App() {
           </button>
         </section>
 
-        {/* Savings Box Card + Optional Goal */}
+        {/* Collapsible Savings Box Card + Optional Goal */}
         <SavingsCard
           savingsBalance={savingsStats.balance}
           monthAdded={savingsStats.monthAdded}
@@ -1345,6 +1364,7 @@ export default function App() {
               categoryId: bill.categoryId,
               note: bill.name,
               amount: bill.defaultAmount,
+              recurringBillId: bill.id,
             })
           }
           onToast={showToast}
@@ -1352,7 +1372,7 @@ export default function App() {
 
         {/* Gentle Monthly Backup Reminder */}
         {shouldShowBackupReminder && (
-          <div className="flex items-center justify-between gap-2.5 rounded-2xl border border-amber-200 bg-amber-50/80 px-3.5 py-2.5">
+          <div className="no-print flex items-center justify-between gap-2.5 rounded-2xl border border-amber-200 bg-amber-50/80 px-3.5 py-2.5">
             <div className="flex min-w-0 items-center gap-2">
               <ShieldCheck className="h-5 w-5 shrink-0 text-amber-700" />
               <p className="text-xs font-bold text-amber-900">
@@ -1416,7 +1436,7 @@ export default function App() {
             type="button"
             onClick={() => openNewModal('expense')}
             aria-label="تسجيل مصروف سريع"
-            className="fixed bottom-5 left-5 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-[#0F766E] text-white shadow-xl shadow-teal-900/25 ring-4 ring-white transition-transform hover:bg-teal-800 active:scale-90"
+            className="no-print fixed bottom-5 left-5 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-[#0F766E] text-white shadow-xl shadow-teal-900/25 ring-4 ring-white transition-transform hover:bg-teal-800 active:scale-90"
           >
             <Plus className="h-7 w-7" />
           </button>
@@ -1432,6 +1452,7 @@ export default function App() {
         initialPaymentMethod={txInitialPaymentMethod}
         initialNote={txInitialNote}
         initialAmount={txInitialAmount}
+        initialRecurringBillId={txInitialRecurringBillId}
         quickNotes={
           (editingTx?.type ?? txModalMode) === 'expense'
             ? recentMeta.expenseNotes
@@ -1446,8 +1467,10 @@ export default function App() {
           setTxInitialPaymentMethod(null);
           setTxInitialNote(null);
           setTxInitialAmount(null);
+          setTxInitialRecurringBillId(null);
         }}
         onSuccess={showToast}
+        onDeleted={(deletedTx) => showToast('تم حذف العملية', deletedTx)}
       />
 
       {/* Export & Share Modal (WhatsApp / PDF / Excel) */}
@@ -1460,6 +1483,8 @@ export default function App() {
           carryOverEnabled,
           totalSpent: summary.totalSpent,
           remaining: summary.remaining,
+          monthSavingsAdded: summary.monthSavingsAdded,
+          monthSavingsWithdrawn: summary.monthSavingsWithdrawn,
           savingsBalance: savingsStats.balance,
           currencySymbol: activeCurrency.symbol,
           breakdown: summary.breakdown,
@@ -1492,14 +1517,36 @@ export default function App() {
         onClose={() => setInstallGuideOpen(false)}
       />
 
-      {/* Non-intrusive Toast */}
+      {/* Non-intrusive Toast + Undo Snackbar */}
       {toastMessage && (
         <div
           role="status"
           aria-live="polite"
-          className="animate-toast-in fixed bottom-6 left-1/2 z-50 -translate-x-1/2 whitespace-nowrap rounded-full bg-slate-900/92 px-4 py-2.5 text-xs font-bold text-white shadow-lg backdrop-blur-sm"
+          className="no-print animate-toast-in fixed bottom-6 left-1/2 z-50 flex -translate-x-1/2 items-center gap-3 whitespace-nowrap rounded-full bg-slate-900/92 px-4 py-2.5 text-xs font-bold text-white shadow-lg backdrop-blur-sm"
         >
-          {toastMessage}
+          <span>{toastMessage}</span>
+          {undoDeletedTx && (
+            <button
+              type="button"
+              onClick={() => {
+                const tx = undoDeletedTx;
+                setUndoDeletedTx(null);
+                void addTransaction({
+                  type: tx.type,
+                  amount: tx.amount,
+                  categoryId: tx.categoryId,
+                  paymentMethod: tx.paymentMethod,
+                  recurringBillId: tx.recurringBillId,
+                  note: tx.note,
+                  timestamp: tx.timestamp,
+                  monthKey: tx.monthKey,
+                }).then(() => showToast('تم استرجاع العملية ✓'));
+              }}
+              className="rounded-full bg-emerald-500 px-2.5 py-1 text-[11px] font-extrabold text-white active:scale-95"
+            >
+              تراجع
+            </button>
+          )}
         </div>
       )}
     </div>
@@ -1644,6 +1691,17 @@ export interface ExpenseCategory {
 export const SAVINGS_CATEGORY_ID = 'savings';
 export const SAVINGS_WITHDRAW_METHOD = 'سحب من التحويش';
 
+export const MISC_CATEGORY: ExpenseCategory = {
+  id: 'misc',
+  name: 'طوارئ ونثريات',
+  subtitle: 'مناسبات، مجاملات، أخرى',
+  icon: 'alert',
+  color: '#64748B',
+  softBg: '#F1F5F9',
+  textColor: '#334155',
+  ringColor: '#CBD5E1',
+};
+
 export const SAVINGS_CATEGORY: ExpenseCategory = {
   id: SAVINGS_CATEGORY_ID,
   name: 'تحويش وادخار',
@@ -1756,16 +1814,7 @@ export const DEFAULT_CATEGORIES: ExpenseCategory[] = [
     textColor: '#6D28D9',
     ringColor: '#DDD6FE',
   },
-  {
-    id: 'misc',
-    name: 'طوارئ ونثريات',
-    subtitle: 'مناسبات، مجاملات، أخرى',
-    icon: 'alert',
-    color: '#64748B',
-    softBg: '#F1F5F9',
-    textColor: '#334155',
-    ringColor: '#CBD5E1',
-  },
+  MISC_CATEGORY,
   SAVINGS_CATEGORY,
 ];
 
@@ -1862,6 +1911,7 @@ export function getCurrencyByCode(code?: string | null): CurrencyOption {
 ````ts
 import Dexie, { type Table } from 'dexie';
 import { DEFAULT_CATEGORIES, type ExpenseCategory } from '../constants/categories';
+import { SUPPORTED_CURRENCIES } from '../constants/currencies';
 
 export type TransactionType = 'income' | 'expense';
 
@@ -1871,6 +1921,7 @@ export interface Transaction {
   amount: number;
   categoryId?: string;
   paymentMethod?: string;
+  recurringBillId?: string;
   note: string;
   timestamp: string;
   monthKey: string;
@@ -1922,6 +1973,10 @@ class MasroufDatabase extends Dexie {
       transactions: '++id, type, categoryId, timestamp, monthKey',
       settings: 'key',
     });
+    this.version(2).stores({
+      transactions: '++id, type, categoryId, timestamp, monthKey, recurringBillId',
+      settings: 'key',
+    });
   }
 }
 
@@ -1938,7 +1993,9 @@ export function toMonthKeyFromIso(isoTimestamp: string): string {
   return `${year}-${month}`;
 }
 
-export async function addTransaction(input: Omit<Transaction, 'id' | 'monthKey'> & { monthKey?: string }): Promise<number> {
+export async function addTransaction(
+  input: Omit<Transaction, 'id' | 'monthKey'> & { monthKey?: string },
+): Promise<number> {
   const cleanAmount = Math.round(Number(input.amount) * 100) / 100;
   if (!Number.isFinite(cleanAmount) || cleanAmount <= 0) {
     throw new Error('المبلغ يجب أن يكون أكبر من صفر');
@@ -1955,6 +2012,10 @@ export async function addTransaction(input: Omit<Transaction, 'id' | 'monthKey'>
     amount: cleanAmount,
     categoryId: input.type === 'expense' ? input.categoryId : undefined,
     paymentMethod: input.type === 'income' ? input.paymentMethod : undefined,
+    recurringBillId:
+      input.type === 'expense' && input.recurringBillId
+        ? input.recurringBillId
+        : undefined,
     note: input.note.trim(),
     timestamp,
     monthKey,
@@ -1989,6 +2050,10 @@ export async function updateTransaction(
     note: (updates.note ?? existing.note).trim(),
     categoryId: nextType === 'expense' ? (updates.categoryId ?? existing.categoryId) : undefined,
     paymentMethod: nextType === 'income' ? (updates.paymentMethod ?? existing.paymentMethod) : undefined,
+    recurringBillId:
+      nextType === 'expense'
+        ? (updates.recurringBillId ?? existing.recurringBillId)
+        : undefined,
   });
 }
 
@@ -2045,7 +2110,7 @@ export async function exportBackupJson(): Promise<string> {
 
   const payload: BackupPayload = {
     app: 'مصروف البيت',
-    version: 1,
+    version: 2,
     exportedAt: new Date().toISOString(),
     transactions,
     settings,
@@ -2054,7 +2119,90 @@ export async function exportBackupJson(): Promise<string> {
   return JSON.stringify(payload, null, 2);
 }
 
-export async function importBackupJson(rawText: string): Promise<{ transactionsCount: number }> {
+function sanitizeSetting(entry: Partial<AppSetting>): AppSetting | null {
+  if (!entry || typeof entry.key !== 'string') return null;
+  const { key, value } = entry;
+
+  switch (key) {
+    case SETTINGS_KEYS.CARRY_OVER_ENABLED:
+    case SETTINGS_KEYS.PRIVACY_MODE:
+    case SETTINGS_KEYS.DAILY_REMINDER_ENABLED:
+      return typeof value === 'boolean' ? { key, value } : null;
+
+    case SETTINGS_KEYS.CURRENCY:
+      return typeof value === 'string' &&
+        SUPPORTED_CURRENCIES.some((c) => c.code === value)
+        ? { key, value }
+        : null;
+
+    case SETTINGS_KEYS.LAST_BACKUP_AT:
+      return typeof value === 'string' && !Number.isNaN(new Date(value).getTime())
+        ? { key, value }
+        : null;
+
+    case SETTINGS_KEYS.BACKUP_DISMISSED_MONTH:
+      return typeof value === 'string' && /^\d{4}-\d{2}$/.test(value)
+        ? { key, value }
+        : null;
+
+    case SETTINGS_KEYS.SAVINGS_GOAL: {
+      if (value === null) return { key, value: null };
+      if (!value || typeof value !== 'object') return null;
+      const g = value as Partial<SavingsGoal>;
+      const amt = Math.round(Number(g.targetAmount) * 100) / 100;
+      if (typeof g.title !== 'string' || !Number.isFinite(amt) || amt <= 0) {
+        return null;
+      }
+      return { key, value: { title: g.title.trim() || 'هدف التحويش', targetAmount: amt } };
+    }
+
+    case SETTINGS_KEYS.CATEGORIES: {
+      if (!Array.isArray(value)) return null;
+      const valid = value.filter(
+        (c): c is ExpenseCategory =>
+          Boolean(c) &&
+          typeof c === 'object' &&
+          typeof (c as ExpenseCategory).id === 'string' &&
+          typeof (c as ExpenseCategory).name === 'string' &&
+          typeof (c as ExpenseCategory).color === 'string',
+      );
+      return valid.length > 0 ? { key, value: valid } : null;
+    }
+
+    case SETTINGS_KEYS.RECURRING_BILLS: {
+      if (!Array.isArray(value)) return null;
+      const valid = value
+        .filter(
+          (b): b is RecurringBill =>
+            Boolean(b) &&
+            typeof b === 'object' &&
+            typeof (b as RecurringBill).id === 'string' &&
+            typeof (b as RecurringBill).name === 'string' &&
+            typeof (b as RecurringBill).categoryId === 'string',
+        )
+        .map((b) => ({
+          id: b.id,
+          name: b.name.trim(),
+          categoryId: b.categoryId,
+          defaultAmount:
+            b.defaultAmount !== undefined &&
+            Number.isFinite(Number(b.defaultAmount)) &&
+            Number(b.defaultAmount) > 0
+              ? Math.round(Number(b.defaultAmount) * 100) / 100
+              : undefined,
+        }))
+        .filter((b) => b.name.length > 0);
+      return { key, value: valid };
+    }
+
+    default:
+      return null;
+  }
+}
+
+export async function importBackupJson(
+  rawText: string,
+): Promise<{ transactionsCount: number; skippedCount: number }> {
   let parsed: unknown;
   try {
     parsed = JSON.parse(rawText);
@@ -2072,42 +2220,75 @@ export async function importBackupJson(rawText: string): Promise<{ transactionsC
   }
 
   const sanitizedTransactions: Transaction[] = [];
+  let skippedCount = 0;
+
   for (const item of candidate.transactions) {
-    if (!item || typeof item !== 'object') continue;
+    if (!item || typeof item !== 'object') {
+      skippedCount += 1;
+      continue;
+    }
     const t = item as Partial<Transaction>;
-    if (t.type !== 'income' && t.type !== 'expense') continue;
+    if (t.type !== 'income' && t.type !== 'expense') {
+      skippedCount += 1;
+      continue;
+    }
     const amount = Math.round(Number(t.amount) * 100) / 100;
-    if (!Number.isFinite(amount) || amount <= 0) continue;
+    if (!Number.isFinite(amount) || amount <= 0) {
+      skippedCount += 1;
+      continue;
+    }
 
-    const timestamp =
-      typeof t.timestamp === 'string' && !Number.isNaN(new Date(t.timestamp).getTime())
-        ? new Date(t.timestamp).toISOString()
-        : new Date().toISOString();
+    if (
+      typeof t.timestamp !== 'string' ||
+      Number.isNaN(new Date(t.timestamp).getTime())
+    ) {
+      skippedCount += 1;
+      continue;
+    }
 
+    const timestamp = new Date(t.timestamp).toISOString();
     const monthKey =
       typeof t.monthKey === 'string' && /^\d{4}-\d{2}$/.test(t.monthKey)
         ? t.monthKey
         : toMonthKeyFromIso(timestamp);
 
-    if (t.type === 'expense' && typeof t.categoryId !== 'string') continue;
+    if (t.type === 'expense' && (typeof t.categoryId !== 'string' || !t.categoryId.trim())) {
+      skippedCount += 1;
+      continue;
+    }
 
     sanitizedTransactions.push({
       type: t.type,
       amount,
       categoryId: t.type === 'expense' ? t.categoryId : undefined,
-      paymentMethod: t.type === 'income' && typeof t.paymentMethod === 'string' ? t.paymentMethod : undefined,
+      paymentMethod:
+        t.type === 'income' && typeof t.paymentMethod === 'string'
+          ? t.paymentMethod
+          : undefined,
+      recurringBillId:
+        t.type === 'expense' &&
+        typeof t.recurringBillId === 'string' &&
+        t.recurringBillId.trim()
+          ? t.recurringBillId.trim()
+          : undefined,
       note: typeof t.note === 'string' ? t.note.trim() : '',
       timestamp,
       monthKey,
     });
   }
 
+  if (candidate.transactions.length > 0 && sanitizedTransactions.length === 0) {
+    throw new Error(
+      'لم يتم العثور على أي عمليات صالحة في الملف — تم الإلغاء حفاظاً على بياناتك الحالية',
+    );
+  }
+
   const sanitizedSettings: AppSetting[] = [];
   if (Array.isArray(candidate.settings)) {
     for (const s of candidate.settings) {
-      if (s && typeof s === 'object' && typeof s.key === 'string') {
-        sanitizedSettings.push({ key: s.key, value: s.value });
-      }
+      if (!s || typeof s !== 'object') continue;
+      const clean = sanitizeSetting(s as Partial<AppSetting>);
+      if (clean) sanitizedSettings.push(clean);
     }
   }
 
@@ -2122,7 +2303,164 @@ export async function importBackupJson(rawText: string): Promise<{ transactionsC
     }
   });
 
-  return { transactionsCount: sanitizedTransactions.length };
+  return { transactionsCount: sanitizedTransactions.length, skippedCount };
+}
+````
+
+---
+## `src/db/__tests__/backup.test.ts`
+
+````ts
+import 'fake-indexeddb/auto';
+import { beforeEach, describe, expect, it } from 'vitest';
+import {
+  addTransaction,
+  db,
+  exportBackupJson,
+  importBackupJson,
+  SETTINGS_KEYS,
+  setSetting,
+} from '../database';
+
+describe('Dexie backup export & strict import validation', () => {
+  beforeEach(async () => {
+    await db.transactions.clear();
+    await db.settings.clear();
+  });
+
+  it('exports and restores transactions with recurringBillId and valid settings', async () => {
+    await addTransaction({
+      type: 'income',
+      amount: 3000,
+      paymentMethod: 'كاش (نقدي)',
+      note: 'بداية الشهر',
+      timestamp: '2026-12-01T09:00:00.000Z',
+    });
+    await addTransaction({
+      type: 'expense',
+      amount: 250,
+      categoryId: 'bills',
+      recurringBillId: 'bill_internet',
+      note: 'نت أرضي',
+      timestamp: '2026-12-02T14:00:00.000Z',
+    });
+    await setSetting(SETTINGS_KEYS.CURRENCY, 'SAR');
+    await setSetting(SETTINGS_KEYS.CARRY_OVER_ENABLED, true);
+
+    const exported = await exportBackupJson();
+
+    await db.transactions.clear();
+    await db.settings.clear();
+
+    const result = await importBackupJson(exported);
+    expect(result).toEqual({ transactionsCount: 2, skippedCount: 0 });
+
+    const txs = await db.transactions.toArray();
+    expect(txs).toHaveLength(2);
+    expect(txs.find((t) => t.type === 'expense')?.recurringBillId).toBe(
+      'bill_internet',
+    );
+
+    const currency = await db.settings.get(SETTINGS_KEYS.CURRENCY);
+    expect(currency?.value).toBe('SAR');
+  });
+
+  it('rejects completely corrupt backups without wiping existing data', async () => {
+    await addTransaction({
+      type: 'expense',
+      amount: 100,
+      categoryId: 'bakery',
+      note: 'عيش',
+      timestamp: '2026-12-05T08:00:00.000Z',
+    });
+
+    const corruptBackup = JSON.stringify({
+      transactions: [
+        { type: 'expense', amount: -50, categoryId: 'bakery', timestamp: '2026-12-05T08:00:00.000Z' },
+        { type: 'unknown', amount: 100, timestamp: 'bad-date' },
+      ],
+    });
+
+    await expect(importBackupJson(corruptBackup)).rejects.toThrow();
+
+    const remainingTxs = await db.transactions.toArray();
+    expect(remainingTxs).toHaveLength(1);
+    expect(remainingTxs[0].note).toBe('عيش');
+  });
+
+  it('skips invalid rows and invalid settings while importing valid ones', async () => {
+    const mixedBackup = JSON.stringify({
+      transactions: [
+        {
+          type: 'expense',
+          amount: 120,
+          categoryId: 'veg_fruit',
+          note: 'طماطم',
+          timestamp: '2026-12-05T10:00:00.000Z',
+        },
+        {
+          type: 'expense',
+          amount: 0,
+          categoryId: 'veg_fruit',
+          timestamp: '2026-12-05T10:00:00.000Z',
+        },
+      ],
+      settings: [
+        { key: SETTINGS_KEYS.CURRENCY, value: 'INVALID_CODE' },
+        { key: SETTINGS_KEYS.PRIVACY_MODE, value: true },
+      ],
+    });
+
+    const res = await importBackupJson(mixedBackup);
+    expect(res).toEqual({ transactionsCount: 1, skippedCount: 1 });
+
+    const privacy = await db.settings.get(SETTINGS_KEYS.PRIVACY_MODE);
+    const currency = await db.settings.get(SETTINGS_KEYS.CURRENCY);
+    expect(privacy?.value).toBe(true);
+    expect(currency).toBeUndefined();
+  });
+});
+````
+
+---
+## `src/hooks/useModalBehavior.ts`
+
+````ts
+import { useEffect, useRef } from 'react';
+
+let activeModalCount = 0;
+let previousOverflow = '';
+
+export function useModalBehavior(isOpen: boolean, onClose: () => void) {
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+
+  useEffect(() => {
+    if (!isOpen) return;
+
+    if (activeModalCount === 0) {
+      previousOverflow = document.body.style.overflow;
+      document.body.style.overflow = 'hidden';
+    }
+    activeModalCount += 1;
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onCloseRef.current();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      activeModalCount = Math.max(0, activeModalCount - 1);
+      if (activeModalCount === 0) {
+        document.body.style.overflow = previousOverflow;
+      }
+    };
+  }, [isOpen]);
 }
 ````
 
@@ -2131,71 +2469,92 @@ export async function importBackupJson(rawText: string): Promise<{ transactionsC
 
 ````ts
 import { useCallback, useEffect, useState } from 'react';
+import { Capacitor } from '@capacitor/core';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>;
 }
 
-export function usePwaInstall() {
-  const [deferredPrompt, setDeferredPrompt] =
-    useState<BeforeInstallPromptEvent | null>(null);
-  const [isInstalled, setIsInstalled] = useState<boolean>(() => {
-    if (typeof window === 'undefined') return false;
-    const standaloneMatch = window.matchMedia?.(
-      '(display-mode: standalone)',
-    ).matches;
-    const iosStandalone = Boolean(
-      (navigator as Navigator & { standalone?: boolean }).standalone,
-    );
-    return Boolean(standaloneMatch || iosStandalone);
+// Capture beforeinstallprompt at module load before React mounts
+let cachedPrompt: BeforeInstallPromptEvent | null = null;
+let installedFlag = Capacitor.isNativePlatform()
+  ? true
+  : typeof window !== 'undefined'
+    ? Boolean(
+        window.matchMedia?.('(display-mode: standalone)').matches ||
+          (navigator as Navigator & { standalone?: boolean }).standalone,
+      )
+    : false;
+
+const listeners = new Set<() => void>();
+
+function notifyListeners() {
+  for (const listener of listeners) listener();
+}
+
+if (typeof window !== 'undefined' && !Capacitor.isNativePlatform()) {
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    cachedPrompt = e as BeforeInstallPromptEvent;
+    notifyListeners();
   });
 
+  window.addEventListener('appinstalled', () => {
+    installedFlag = true;
+    cachedPrompt = null;
+    notifyListeners();
+  });
+}
+
+export function usePwaInstall() {
+  const [, setTick] = useState(0);
+
   useEffect(() => {
+    const onChange = () => setTick((t) => t + 1);
+    listeners.add(onChange);
+
+    if (Capacitor.isNativePlatform()) {
+      installedFlag = true;
+      return () => {
+        listeners.delete(onChange);
+      };
+    }
+
     const mediaQuery = window.matchMedia?.('(display-mode: standalone)');
     const handleDisplayChange = (e: MediaQueryListEvent) => {
-      if (e.matches) setIsInstalled(true);
+      if (e.matches) {
+        installedFlag = true;
+        notifyListeners();
+      }
     };
     mediaQuery?.addEventListener?.('change', handleDisplayChange);
 
-    const handleBeforeInstall = (e: Event) => {
-      e.preventDefault();
-      setDeferredPrompt(e as BeforeInstallPromptEvent);
-    };
-
-    const handleAppInstalled = () => {
-      setIsInstalled(true);
-      setDeferredPrompt(null);
-    };
-
-    window.addEventListener('beforeinstallprompt', handleBeforeInstall);
-    window.addEventListener('appinstalled', handleAppInstalled);
-
     return () => {
+      listeners.delete(onChange);
       mediaQuery?.removeEventListener?.('change', handleDisplayChange);
-      window.removeEventListener('beforeinstallprompt', handleBeforeInstall);
-      window.removeEventListener('appinstalled', handleAppInstalled);
     };
   }, []);
 
   const triggerInstall = useCallback(async (): Promise<
     'accepted' | 'dismissed' | 'manual'
   > => {
-    if (!deferredPrompt) {
+    if (!cachedPrompt) {
       return 'manual';
     }
-    await deferredPrompt.prompt();
-    const { outcome } = await deferredPrompt.userChoice;
+    await cachedPrompt.prompt();
+    const { outcome } = await cachedPrompt.userChoice;
     if (outcome === 'accepted') {
-      setDeferredPrompt(null);
-      setIsInstalled(true);
+      cachedPrompt = null;
+      installedFlag = true;
+      notifyListeners();
     }
     return outcome;
-  }, [deferredPrompt]);
+  }, []);
 
   return {
-    isInstalled,
-    canPromptNatively: Boolean(deferredPrompt),
+    isInstalled: installedFlag,
+    canPromptNatively: Boolean(cachedPrompt),
     triggerInstall,
   };
 }
@@ -2231,6 +2590,76 @@ const ARABIC_WEEKDAYS = [
   'الجمعة',
   'السبت',
 ] as const;
+
+export function normalizeArabicText(raw: string): string {
+  return raw
+    .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
+    .replace(/[أإآ]/g, 'ا')
+    .replace(/ة/g, 'ه')
+    .replace(/ى/g, 'ي')
+    .trim()
+    .toLowerCase();
+}
+
+export function normalizeNumericInput(raw: string, allowPlus = false): string {
+  const arabicDigits = '٠١٢٣٤٥٦٧٨٩';
+  const persianDigits = '۰۱۲۳۴۵۶۷۸۹';
+  let result = '';
+  for (const ch of raw) {
+    const arIdx = arabicDigits.indexOf(ch);
+    if (arIdx !== -1) {
+      result += String(arIdx);
+      continue;
+    }
+    const faIdx = persianDigits.indexOf(ch);
+    if (faIdx !== -1) {
+      result += String(faIdx);
+      continue;
+    }
+    if (ch === '٫' || ch === ',') {
+      result += '.';
+      continue;
+    }
+    result += ch;
+  }
+  const stripped = allowPlus
+    ? result.replace(/[^0-9.+]/g, '')
+    : result.replace(/[^0-9.]/g, '');
+
+  if (!allowPlus) {
+    const parts = stripped.split('.');
+    return parts.length > 2 ? `${parts[0]}.${parts.slice(1).join('')}` : stripped;
+  }
+
+  // Collapse consecutive '+' and keep at most one '.' per '+'-separated term
+  return stripped
+    .replace(/\++/g, '+')
+    .split('+')
+    .map((term) => {
+      const dotParts = term.split('.');
+      return dotParts.length > 2
+        ? `${dotParts[0]}.${dotParts.slice(1).join('')}`
+        : term;
+    })
+    .join('+');
+}
+
+export function evaluateAmountExpression(raw: string): number {
+  const normalized = normalizeNumericInput(raw, true).trim();
+  if (!normalized) return Number.NaN;
+  const parts = normalized.split('+').map((p) => p.trim());
+  if (parts.some((p) => p === '' || !/^\d+(\.\d+)?$/.test(p))) {
+    return Number.NaN;
+  }
+  let sum = 0;
+  for (const p of parts) {
+    const val = Number.parseFloat(p);
+    if (!Number.isFinite(val) || val <= 0) return Number.NaN;
+    sum += val;
+  }
+  const rounded = Math.round(sum * 100) / 100;
+  return rounded > 0 ? rounded : Number.NaN;
+}
 
 export function formatNumber(value: number): string {
   const rounded = Math.round(value * 100) / 100;
@@ -2355,6 +2784,8 @@ export function generateWhatsAppSummary(params: {
   carryOverEnabled: boolean;
   totalSpent: number;
   remaining: number;
+  monthSavingsAdded?: number;
+  monthSavingsWithdrawn?: number;
   savingsBalance?: number;
   currencySymbol?: string;
   categoriesBreakdown: CategorySummaryRow[];
@@ -2366,6 +2797,8 @@ export function generateWhatsAppSummary(params: {
     carryOverEnabled,
     totalSpent,
     remaining,
+    monthSavingsAdded = 0,
+    monthSavingsWithdrawn = 0,
     savingsBalance,
     currencySymbol = 'ج.م',
     categoriesBreakdown,
@@ -2383,13 +2816,22 @@ export function generateWhatsAppSummary(params: {
     lines.push(`🔄 *مرحل من الشهر السابق:* ${fmt(carriedOver)}`);
   }
 
-  lines.push(`🛒 *إجمالي المصروفات:* ${fmt(totalSpent)}`);
+  if (monthSavingsWithdrawn > 0) {
+    lines.push(`📤 *مسحوب من التحويش:* +${fmt(monthSavingsWithdrawn)}`);
+  }
+
+  lines.push(`🛒 *إجمالي المصروفات الفعلية:* ${fmt(totalSpent)}`);
+
+  if (monthSavingsAdded > 0) {
+    lines.push(`🐷 *محجوز للتحويش هذا الشهر:* ${fmt(monthSavingsAdded)}`);
+  }
+
   lines.push(
     `${remaining >= 0 ? '✅' : '⚠️'} *المتبقي حالياً:* ${fmt(remaining)}`,
   );
 
   if (savingsBalance !== undefined && savingsBalance > 0) {
-    lines.push(`🐷 *رصيد التحويش المتراكم:* ${fmt(savingsBalance)}`);
+    lines.push(`🏦 *رصيد التحويش المتراكم:* ${fmt(savingsBalance)}`);
   }
 
   if (categoriesBreakdown.length > 0) {
@@ -2411,14 +2853,271 @@ export function generateWhatsAppSummary(params: {
 ````
 
 ---
+## `src/utils/summary.ts`
+
+````ts
+import {
+  MISC_CATEGORY,
+  SAVINGS_CATEGORY_ID,
+  SAVINGS_WITHDRAW_METHOD,
+  type ExpenseCategory,
+} from '../constants/categories';
+import type { Transaction } from '../db/database';
+import {
+  getDaysForAverage,
+  toLocalDateKey,
+  type CategorySummaryRow,
+} from './format';
+
+export interface MonthSummaryResult {
+  monthIncome: number;
+  carriedOver: number;
+  totalSpent: number;
+  todaySpent: number;
+  monthSavingsAdded: number;
+  monthSavingsWithdrawn: number;
+  remaining: number;
+  dailyAverage: number;
+  breakdown: CategorySummaryRow[];
+}
+
+export function computeMonthSummary(params: {
+  monthKey: string;
+  monthTransactions: Transaction[];
+  carryOverEnabled: boolean;
+  priorBalance: number;
+  categoriesMap: Map<string, ExpenseCategory>;
+  todayKey?: string;
+}): MonthSummaryResult {
+  const {
+    monthKey,
+    monthTransactions,
+    carryOverEnabled,
+    priorBalance,
+    categoriesMap,
+    todayKey = toLocalDateKey(new Date().toISOString()),
+  } = params;
+
+  let monthIncome = 0;
+  let monthSavingsWithdrawn = 0;
+  let totalSpent = 0;
+  let monthSavingsAdded = 0;
+  let todaySpent = 0;
+  const categoryTotals = new Map<string, { total: number; count: number }>();
+
+  for (const tx of monthTransactions) {
+    if (tx.type === 'income') {
+      if (tx.paymentMethod === SAVINGS_WITHDRAW_METHOD) {
+        monthSavingsWithdrawn += tx.amount;
+      } else {
+        monthIncome += tx.amount;
+      }
+      continue;
+    }
+
+    // Expense branch
+    if (tx.categoryId === SAVINGS_CATEGORY_ID) {
+      monthSavingsAdded += tx.amount;
+      continue;
+    }
+
+    totalSpent += tx.amount;
+    if (toLocalDateKey(tx.timestamp) === todayKey) {
+      todaySpent += tx.amount;
+    }
+
+    const catId = tx.categoryId || MISC_CATEGORY.id;
+    const prev = categoryTotals.get(catId);
+    if (prev) {
+      prev.total += tx.amount;
+      prev.count += 1;
+    } else {
+      categoryTotals.set(catId, { total: tx.amount, count: 1 });
+    }
+  }
+
+  const carriedOver = carryOverEnabled ? priorBalance : 0;
+  const remaining =
+    monthIncome + carriedOver + monthSavingsWithdrawn - (totalSpent + monthSavingsAdded);
+  const days = getDaysForAverage(monthKey);
+  const dailyAverage = totalSpent / days;
+
+  const breakdown: CategorySummaryRow[] = Array.from(categoryTotals.entries())
+    .map(([catId, data]) => {
+      const category = categoriesMap.get(catId) ?? MISC_CATEGORY;
+      return {
+        category,
+        total: data.total,
+        count: data.count,
+        percentage: totalSpent > 0 ? (data.total / totalSpent) * 100 : 0,
+      };
+    })
+    .sort((a, b) => b.total - a.total);
+
+  return {
+    monthIncome: Math.round(monthIncome * 100) / 100,
+    carriedOver: Math.round(carriedOver * 100) / 100,
+    totalSpent: Math.round(totalSpent * 100) / 100,
+    todaySpent: Math.round(todaySpent * 100) / 100,
+    monthSavingsAdded: Math.round(monthSavingsAdded * 100) / 100,
+    monthSavingsWithdrawn: Math.round(monthSavingsWithdrawn * 100) / 100,
+    remaining: Math.round(remaining * 100) / 100,
+    dailyAverage: Math.round(dailyAverage * 100) / 100,
+    breakdown,
+  };
+}
+
+export function computePrevMonthSpentForPeriod(
+  prevMonthTransactions: Transaction[],
+  maxDayOfMonth?: number,
+): number {
+  let spent = 0;
+  for (const tx of prevMonthTransactions) {
+    if (tx.type !== 'expense' || tx.categoryId === SAVINGS_CATEGORY_ID) {
+      continue;
+    }
+    if (maxDayOfMonth !== undefined) {
+      const dayNum = Number(toLocalDateKey(tx.timestamp).split('-')[2]);
+      if (dayNum > maxDayOfMonth) continue;
+    }
+    spent += tx.amount;
+  }
+  return Math.round(spent * 100) / 100;
+}
+
+export function computeSavingsBalanceAt(
+  allTransactions: Transaction[],
+  targetIsoTimestamp: string,
+  excludeTxId?: number,
+): number {
+  const targetMs = new Date(targetIsoTimestamp).getTime();
+  const limitMs = Number.isNaN(targetMs) ? Date.now() : targetMs;
+  let balance = 0;
+
+  for (const tx of allTransactions) {
+    if (excludeTxId !== undefined && tx.id === excludeTxId) continue;
+    const txMs = new Date(tx.timestamp).getTime();
+    if (Number.isNaN(txMs) || txMs > limitMs) continue;
+
+    if (tx.type === 'expense' && tx.categoryId === SAVINGS_CATEGORY_ID) {
+      balance += tx.amount;
+    } else if (
+      tx.type === 'income' &&
+      tx.paymentMethod === SAVINGS_WITHDRAW_METHOD
+    ) {
+      balance -= tx.amount;
+    }
+  }
+
+  return Math.round(balance * 100) / 100;
+}
+````
+
+---
 ## `src/utils/shareFile.ts`
 
 ````ts
+import { Capacitor } from '@capacitor/core';
+import { Directory, Filesystem } from '@capacitor/filesystem';
+import { Share } from '@capacitor/share';
+
+function blobToBase64(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('تعذر قراءة الملف للمشاركة'));
+    reader.onload = () => {
+      const result = typeof reader.result === 'string' ? reader.result : '';
+      const commaIdx = result.indexOf(',');
+      resolve(commaIdx >= 0 ? result.slice(commaIdx + 1) : result);
+    };
+    reader.readAsDataURL(blob);
+  });
+}
+
+function isCancelError(err: unknown): boolean {
+  if (!(err instanceof Error)) return false;
+  if (err.name === 'AbortError') return true;
+  const msg = err.message.toLowerCase();
+  return msg.includes('cancel') || msg.includes('abort');
+}
+
+export async function copyTextToClipboard(text: string): Promise<void> {
+  if (navigator.clipboard?.writeText) {
+    await navigator.clipboard.writeText(text);
+    return;
+  }
+  const textarea = document.createElement('textarea');
+  textarea.value = text;
+  textarea.style.position = 'fixed';
+  textarea.style.opacity = '0';
+  document.body.appendChild(textarea);
+  textarea.select();
+  document.execCommand('copy');
+  document.body.removeChild(textarea);
+}
+
+export async function shareTextContent(
+  title: string,
+  text: string,
+): Promise<'shared' | 'copied' | 'cancelled'> {
+  if (Capacitor.isNativePlatform()) {
+    try {
+      await Share.share({
+        title,
+        text,
+        dialogTitle: title,
+      });
+      return 'shared';
+    } catch (err) {
+      if (isCancelError(err)) {
+        return 'cancelled';
+      }
+      // Fall back to clipboard if native share sheet unavailable
+    }
+  }
+
+  if (typeof navigator.share === 'function') {
+    try {
+      await navigator.share({ title, text });
+      return 'shared';
+    } catch (err) {
+      if (isCancelError(err)) {
+        return 'cancelled';
+      }
+    }
+  }
+
+  await copyTextToClipboard(text);
+  return 'copied';
+}
+
 export async function shareOrDownloadFile(
   blob: Blob,
   fileName: string,
   title: string,
 ): Promise<'shared' | 'downloaded' | 'cancelled'> {
+  if (Capacitor.isNativePlatform()) {
+    try {
+      const base64Data = await blobToBase64(blob);
+      const written = await Filesystem.writeFile({
+        path: fileName,
+        data: base64Data,
+        directory: Directory.Cache,
+      });
+      await Share.share({
+        title,
+        url: written.uri,
+        dialogTitle: title,
+      });
+      return 'shared';
+    } catch (err) {
+      if (isCancelError(err)) {
+        return 'cancelled';
+      }
+      throw err;
+    }
+  }
+
   const file = new File([blob], fileName, { type: blob.type });
   const nav = navigator as Navigator & {
     canShare?: (data?: ShareData) => boolean;
@@ -2432,7 +3131,7 @@ export async function shareOrDownloadFile(
       });
       return 'shared';
     } catch (err) {
-      if (err instanceof Error && err.name === 'AbortError') {
+      if (isCancelError(err)) {
         return 'cancelled';
       }
     }
@@ -2451,22 +3150,12 @@ export async function shareOrDownloadFile(
 ````
 
 ---
-## `src/utils/exportReports.ts`
+## `src/utils/exportTypes.ts`
 
 ````ts
-import * as XLSX from 'xlsx';
-import { DEFAULT_CATEGORIES, type ExpenseCategory } from '../constants/categories';
+import type { ExpenseCategory } from '../constants/categories';
 import type { Transaction } from '../db/database';
-import {
-  formatDateHeaderArabic,
-  formatEGP,
-  formatMonthArabic,
-  formatNumber,
-  formatTimeArabic,
-  toLocalDateKey,
-  type CategorySummaryRow,
-} from './format';
-import { shareOrDownloadFile } from './shareFile';
+import type { CategorySummaryRow } from './format';
 
 export interface MonthlyExportData {
   monthKey: string;
@@ -2475,112 +3164,34 @@ export interface MonthlyExportData {
   carryOverEnabled: boolean;
   totalSpent: number;
   remaining: number;
+  monthSavingsAdded?: number;
+  monthSavingsWithdrawn?: number;
   savingsBalance: number;
   currencySymbol: string;
   breakdown: CategorySummaryRow[];
   transactions: Transaction[];
   categoriesMap: Map<string, ExpenseCategory>;
 }
+````
 
-export async function exportMonthToXlsx(
-  data: MonthlyExportData,
-): Promise<'shared' | 'downloaded' | 'cancelled'> {
-  const monthTitle = formatMonthArabic(data.monthKey);
-  const wb = XLSX.utils.book_new();
-  wb.Workbook = { Views: [{ RTL: true }] };
+---
+## `src/utils/exportPdf.ts`
 
-  // Sheet 1: Monthly Summary + Category Breakdown
-  const sym = data.currencySymbol || 'ج.م';
-  const summaryRows: (string | number)[][] = [
-    ['تقرير مصروف البيت', monthTitle],
-    [],
-    ['البند', `القيمة (${sym})`],
-    ['إجمالي المصروف المستلم', Math.round(data.monthIncome * 100) / 100],
-  ];
-
-  if (data.carryOverEnabled && data.carriedOver !== 0) {
-    summaryRows.push([
-      'مرحل من الشهر السابق',
-      Math.round(data.carriedOver * 100) / 100,
-    ]);
-  }
-
-  summaryRows.push(
-    ['إجمالي اللي اتصرف', Math.round(data.totalSpent * 100) / 100],
-    ['المتبقي حالياً', Math.round(data.remaining * 100) / 100],
-    ['رصيد التحويش المتراكم', Math.round(data.savingsBalance * 100) / 100],
-    [],
-    ['تفاصيل المصاريف حسب البند', `المبلغ (${sym})`, 'النسبة (%)', 'عدد العمليات'],
-  );
-
-  for (const row of data.breakdown) {
-    summaryRows.push([
-      row.category.name,
-      Math.round(row.total * 100) / 100,
-      `${row.percentage.toFixed(1)}%`,
-      row.count,
-    ]);
-  }
-
-  const wsSummary = XLSX.utils.aoa_to_sheet(summaryRows);
-  wsSummary['!views'] = [{ RTL: true }];
-  wsSummary['!cols'] = [{ wch: 28 }, { wch: 18 }, { wch: 14 }, { wch: 14 }];
-  XLSX.utils.book_append_sheet(wb, wsSummary, 'ملخص الشهر');
-
-  // Sheet 2: Full Chronological Transactions Ledger
-  const sortedTxs = [...data.transactions].sort(
-    (a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime(),
-  );
-
-  const ledgerRows: (string | number)[][] = [
-    ['التاريخ', 'الوقت', 'النوع', 'البند / طريقة الاستلام', `المبلغ (${sym})`, 'ملاحظة'],
-  ];
-
-  for (const tx of sortedTxs) {
-    const dateStr = toLocalDateKey(tx.timestamp);
-    const timeStr = formatTimeArabic(tx.timestamp);
-    const typeLabel = tx.type === 'income' ? 'مستلم' : 'مصروف';
-    const catOrMethod =
-      tx.type === 'income'
-        ? tx.paymentMethod || 'كاش'
-        : (data.categoriesMap.get(tx.categoryId || 'misc')?.name ??
-          DEFAULT_CATEGORIES[DEFAULT_CATEGORIES.length - 1].name);
-
-    ledgerRows.push([
-      dateStr,
-      timeStr,
-      typeLabel,
-      catOrMethod,
-      Math.round(tx.amount * 100) / 100,
-      tx.note || '',
-    ]);
-  }
-
-  const wsLedger = XLSX.utils.aoa_to_sheet(ledgerRows);
-  wsLedger['!views'] = [{ RTL: true }];
-  wsLedger['!cols'] = [
-    { wch: 14 },
-    { wch: 12 },
-    { wch: 10 },
-    { wch: 26 },
-    { wch: 15 },
-    { wch: 32 },
-  ];
-  XLSX.utils.book_append_sheet(wb, wsLedger, 'سجل العمليات');
-
-  const arrayBuffer = XLSX.write(wb, { bookType: 'xlsx', type: 'array' }) as ArrayBuffer;
-  const blob = new Blob([arrayBuffer], {
-    type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-  });
-
-  return shareOrDownloadFile(
-    blob,
-    `masrouf-el-beit-${data.monthKey}.xlsx`,
-    `تقرير مصروف البيت - ${monthTitle}`,
-  );
-}
-
-// --- Pure JS JPEG-to-PDF 1.4 Builder (A4 Portrait, Multi-Page, Arabic-perfect via Canvas) ---
+````ts
+import {
+  MISC_CATEGORY,
+  SAVINGS_WITHDRAW_METHOD,
+} from '../constants/categories';
+import type { MonthlyExportData } from './exportTypes';
+import {
+  formatDateHeaderArabic,
+  formatEGP,
+  formatMonthArabic,
+  formatNumber,
+  formatTimeArabic,
+  toLocalDateKey,
+} from './format';
+import { shareOrDownloadFile } from './shareFile';
 
 function base64ToBytes(base64: string): Uint8Array {
   const binary = atob(base64);
@@ -2610,29 +3221,19 @@ function buildPdfFromJpegPages(
   pushText('%PDF-1.4\n%\xFF\xFF\xFF\xFF\n');
 
   const pageCount = pages.length;
-  // Object layout:
-  // 1: Catalog
-  // 2: Pages
-  // For each page i (0..pageCount-1):
-  //   pageObj = 3 + i*3
-  //   contentObj = 4 + i*3
-  //   imageObj = 5 + i*3
   const pageObjIds: number[] = [];
   for (let i = 0; i < pageCount; i++) {
     pageObjIds.push(3 + i * 3);
   }
 
-  // 1: Catalog
   offsets[1] = byteOffset;
   pushText('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
 
-  // 2: Pages
   offsets[2] = byteOffset;
   pushText(
     `2 0 obj\n<< /Type /Pages /Kids [${pageObjIds.map((id) => `${id} 0 R`).join(' ')}] /Count ${pageCount} >>\nendobj\n`,
   );
 
-  // A4 in points: 595.28 x 841.89
   const a4W = 595.28;
   const a4H = 841.89;
 
@@ -2644,19 +3245,16 @@ function buildPdfFromJpegPages(
 
     const contentStream = `q\n${a4W.toFixed(2)} 0 0 ${a4H.toFixed(2)} 0 0 cm\n/Im0 Do\nQ\n`;
 
-    // Page object
     offsets[pageId] = byteOffset;
     pushText(
       `${pageId} 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${a4W} ${a4H}] /Resources << /XObject << /Im0 ${imgId} 0 R >> >> /Contents ${contentId} 0 R >>\nendobj\n`,
     );
 
-    // Content stream object
     offsets[contentId] = byteOffset;
     pushText(
       `${contentId} 0 obj\n<< /Length ${contentStream.length} >>\nstream\n${contentStream}endstream\nendobj\n`,
     );
 
-    // Image XObject
     offsets[imgId] = byteOffset;
     pushText(
       `${imgId} 0 obj\n<< /Type /XObject /Subtype /Image /Width ${widthPx} /Height ${heightPx} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpegBytes.length} >>\nstream\n`,
@@ -2704,6 +3302,13 @@ function drawRoundedRect(
   ctx.lineTo(x, y + r);
   ctx.quadraticCurveTo(x, y, x + r, y);
   ctx.closePath();
+}
+
+function truncateNote(raw: string, maxChars = 32): string {
+  const clean = raw.trim();
+  if (!clean) return '—';
+  if (clean.length <= maxChars) return clean;
+  return `${clean.slice(0, maxChars - 1)}…`;
 }
 
 export async function exportMonthToPdf(
@@ -2757,7 +3362,6 @@ export async function exportMonthToPdf(
     ctx = next.ctx;
     pages.push(canvas);
 
-    // Compact continuation header
     ctx.fillStyle = '#0F766E';
     ctx.font = `700 24px ${FONT}`;
     ctx.textAlign = 'right';
@@ -2771,7 +3375,6 @@ export async function exportMonthToPdf(
     return 118;
   };
 
-  // --- Header Banner ---
   drawRoundedRect(ctx, MARGIN, 48, CONTENT_W, 132, 24);
   ctx.fillStyle = '#0F766E';
   ctx.fill();
@@ -2791,7 +3394,6 @@ export async function exportMonthToPdf(
 
   let y = 210;
 
-  // --- Summary Cards (3 columns) ---
   const sym = data.currencySymbol || 'ج.م';
   const cardGap = 20;
   const cardW = (CONTENT_W - cardGap * 2) / 3;
@@ -2843,7 +3445,11 @@ export async function exportMonthToPdf(
 
   y += 142;
 
-  if (data.savingsBalance > 0) {
+  if (
+    data.savingsBalance > 0 ||
+    (data.monthSavingsAdded ?? 0) > 0 ||
+    (data.monthSavingsWithdrawn ?? 0) > 0
+  ) {
     drawRoundedRect(ctx, MARGIN, y, CONTENT_W, 56, 14);
     ctx.fillStyle = '#EFF6FF';
     ctx.fill();
@@ -2853,8 +3459,19 @@ export async function exportMonthToPdf(
 
     ctx.textAlign = 'right';
     ctx.fillStyle = '#1E40AF';
-    ctx.font = `700 22px ${FONT}`;
-    ctx.fillText('رصيد التحويش والادخار المتراكم:', W - MARGIN - 24, y + 36);
+    ctx.font = `700 21px ${FONT}`;
+    const savingsDetails: string[] = [];
+    if ((data.monthSavingsAdded ?? 0) > 0) {
+      savingsDetails.push(`حجز الشهر: ${formatEGP(data.monthSavingsAdded!, sym)}`);
+    }
+    if ((data.monthSavingsWithdrawn ?? 0) > 0) {
+      savingsDetails.push(`سحب الشهر: ${formatEGP(data.monthSavingsWithdrawn!, sym)}`);
+    }
+    const labelText =
+      savingsDetails.length > 0
+        ? `رصيد التحويش المتراكم (${savingsDetails.join(' • ')}):`
+        : 'رصيد التحويش والادخار المتراكم:';
+    ctx.fillText(labelText, W - MARGIN - 24, y + 36);
 
     ctx.textAlign = 'left';
     ctx.font = `800 24px ${FONT}`;
@@ -2864,7 +3481,6 @@ export async function exportMonthToPdf(
     y += 18;
   }
 
-  // --- Category Breakdown Section ---
   ctx.textAlign = 'right';
   ctx.fillStyle = '#0F172A';
   ctx.font = `800 28px ${FONT}`;
@@ -2881,7 +3497,6 @@ export async function exportMonthToPdf(
     ctx.fillText('لا توجد مصروفات مسجلة في هذا الشهر', W / 2, y + 44);
     y += 100;
   } else {
-    // Table Header
     drawRoundedRect(ctx, MARGIN, y, CONTENT_W, 50, 12);
     ctx.fillStyle = '#F1F5F9';
     ctx.fill();
@@ -2902,7 +3517,6 @@ export async function exportMonthToPdf(
       ctx.fillStyle = '#FFFFFF';
       ctx.fillRect(MARGIN, y, CONTENT_W, 50);
 
-      // Colored dot
       ctx.beginPath();
       ctx.arc(W - MARGIN - 24, y + 25, 8, 0, Math.PI * 2);
       ctx.fillStyle = row.category.color;
@@ -2938,7 +3552,6 @@ export async function exportMonthToPdf(
     y += 28;
   }
 
-  // --- Transactions Ledger Table ---
   y = ensureSpace(130, y);
   ctx.textAlign = 'right';
   ctx.fillStyle = '#0F172A';
@@ -2987,10 +3600,13 @@ export async function exportMonthToPdf(
 
       const isIncome = tx.type === 'income';
       const title = isIncome
-        ? `استلام (${tx.paymentMethod || 'كاش'})`
-        : (data.categoriesMap.get(tx.categoryId || 'misc')?.name ?? 'مصروف');
+        ? tx.paymentMethod === SAVINGS_WITHDRAW_METHOD
+          ? 'سحب من التحويش'
+          : `استلام (${tx.paymentMethod || 'كاش'})`
+        : (data.categoriesMap.get(tx.categoryId || MISC_CATEGORY.id)?.name ??
+          MISC_CATEGORY.name);
       const dateTime = `${toLocalDateKey(tx.timestamp)} • ${formatTimeArabic(tx.timestamp)}`;
-      const noteText = (tx.note || '—').slice(0, 34);
+      const noteText = truncateNote(tx.note, 32);
 
       ctx.textAlign = 'right';
       ctx.fillStyle = '#0F172A';
@@ -3042,6 +3658,143 @@ export async function exportMonthToPdf(
     pdfBlob,
     `masrouf-el-beit-${data.monthKey}.pdf`,
     `تقرير مصروف البيت PDF - ${monthTitle}`,
+  );
+}
+````
+
+---
+## `src/utils/exportXlsx.ts`
+
+````ts
+import * as XLSX from 'xlsx';
+import {
+  MISC_CATEGORY,
+  SAVINGS_WITHDRAW_METHOD,
+} from '../constants/categories';
+import type { MonthlyExportData } from './exportTypes';
+import {
+  formatMonthArabic,
+  formatTimeArabic,
+  toLocalDateKey,
+} from './format';
+import { shareOrDownloadFile } from './shareFile';
+
+export async function exportMonthToXlsx(
+  data: MonthlyExportData,
+): Promise<'shared' | 'downloaded' | 'cancelled'> {
+  const monthTitle = formatMonthArabic(data.monthKey);
+  const wb = XLSX.utils.book_new();
+  wb.Workbook = { Views: [{ RTL: true }] };
+
+  const sym = data.currencySymbol || 'ج.م';
+  const summaryRows: (string | number)[][] = [
+    ['تقرير مصروف البيت', monthTitle],
+    [],
+    ['البند', `القيمة (${sym})`],
+    ['إجمالي المصروف المستلم', Math.round(data.monthIncome * 100) / 100],
+  ];
+
+  if (data.carryOverEnabled && data.carriedOver !== 0) {
+    summaryRows.push([
+      'مرحل من الشهر السابق',
+      Math.round(data.carriedOver * 100) / 100,
+    ]);
+  }
+
+  if (data.monthSavingsWithdrawn && data.monthSavingsWithdrawn > 0) {
+    summaryRows.push([
+      'مسحوب من التحويش',
+      Math.round(data.monthSavingsWithdrawn * 100) / 100,
+    ]);
+  }
+
+  summaryRows.push([
+    'إجمالي اللي اتصرف فعلياً',
+    Math.round(data.totalSpent * 100) / 100,
+  ]);
+
+  if (data.monthSavingsAdded && data.monthSavingsAdded > 0) {
+    summaryRows.push([
+      'محجوز للتحويش هذا الشهر',
+      Math.round(data.monthSavingsAdded * 100) / 100,
+    ]);
+  }
+
+  summaryRows.push(
+    ['المتبقي حالياً', Math.round(data.remaining * 100) / 100],
+    ['رصيد التحويش المتراكم', Math.round(data.savingsBalance * 100) / 100],
+    [],
+    ['تفاصيل المصاريف حسب البند', `المبلغ (${sym})`, 'النسبة (%)', 'عدد العمليات'],
+  );
+
+  for (const row of data.breakdown) {
+    summaryRows.push([
+      row.category.name,
+      Math.round(row.total * 100) / 100,
+      `${row.percentage.toFixed(1)}%`,
+      row.count,
+    ]);
+  }
+
+  const wsSummary = XLSX.utils.aoa_to_sheet(summaryRows);
+  wsSummary['!views'] = [{ RTL: true }];
+  wsSummary['!cols'] = [{ wch: 28 }, { wch: 18 }, { wch: 14 }, { wch: 14 }];
+  XLSX.utils.book_append_sheet(wb, wsSummary, 'ملخص الشهر');
+
+  const sortedTxs = [...data.transactions].sort(
+    (a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime(),
+  );
+
+  const ledgerRows: (string | number)[][] = [
+    ['التاريخ', 'الوقت', 'النوع', 'البند / طريقة الاستلام', `المبلغ (${sym})`, 'ملاحظة'],
+  ];
+
+  for (const tx of sortedTxs) {
+    const dateStr = toLocalDateKey(tx.timestamp);
+    const timeStr = formatTimeArabic(tx.timestamp);
+    const typeLabel =
+      tx.type === 'income'
+        ? tx.paymentMethod === SAVINGS_WITHDRAW_METHOD
+          ? 'سحب تحويش'
+          : 'مستلم'
+        : 'مصروف';
+    const catOrMethod =
+      tx.type === 'income'
+        ? tx.paymentMethod || 'كاش'
+        : (data.categoriesMap.get(tx.categoryId || MISC_CATEGORY.id)?.name ??
+          MISC_CATEGORY.name);
+
+    ledgerRows.push([
+      dateStr,
+      timeStr,
+      typeLabel,
+      catOrMethod,
+      Math.round(tx.amount * 100) / 100,
+      tx.note || '',
+    ]);
+  }
+
+  const wsLedger = XLSX.utils.aoa_to_sheet(ledgerRows);
+  wsLedger['!views'] = [{ RTL: true }];
+  wsLedger['!cols'] = [
+    { wch: 14 },
+    { wch: 12 },
+    { wch: 10 },
+    { wch: 26 },
+    { wch: 15 },
+    { wch: 32 },
+  ];
+  XLSX.utils.book_append_sheet(wb, wsLedger, 'سجل العمليات');
+
+  const arrayBuffer = XLSX.write(wb, { bookType: 'xlsx', type: 'array' }) as ArrayBuffer;
+  const blob = new Blob([arrayBuffer], {
+    type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  });
+
+  return shareOrDownloadFile(
+    blob,
+    `masrouf-el-beit-${data.monthKey}.xlsx`,
+    `تقرير مصروف البيت - ${monthTitle}`,
   );
 }
 ````
@@ -3100,7 +3853,6 @@ export async function syncDailyReminderNotification(
               minute: 0,
             },
             repeats: true,
-            allowWhileIdle: true,
           },
         },
       ],
@@ -3111,6 +3863,215 @@ export async function syncDailyReminderNotification(
     return { status: 'web-only' };
   }
 }
+````
+
+---
+## `src/utils/__tests__/appLogic.test.ts`
+
+````ts
+import { describe, expect, it } from 'vitest';
+import {
+  DEFAULT_CATEGORIES,
+  MISC_CATEGORY,
+  SAVINGS_CATEGORY_ID,
+  SAVINGS_WITHDRAW_METHOD,
+  type ExpenseCategory,
+} from '../../constants/categories';
+import type { Transaction } from '../../db/database';
+import {
+  evaluateAmountExpression,
+  normalizeArabicText,
+  normalizeNumericInput,
+} from '../format';
+import {
+  computeMonthSummary,
+  computePrevMonthSpentForPeriod,
+  computeSavingsBalanceAt,
+} from '../summary';
+
+describe('normalizeNumericInput & evaluateAmountExpression', () => {
+  it('converts Arabic and Persian numerals and decimals', () => {
+    expect(normalizeNumericInput('١٢٥٫٥٠')).toBe('125.50');
+    expect(normalizeNumericInput('۳۵+۴۰٫۲۵', true)).toBe('35+40.25');
+    expect(normalizeNumericInput('35++40abc', true)).toBe('35+40');
+  });
+
+  it('evaluates valid market sum expressions without eval', () => {
+    expect(evaluateAmountExpression('35+40+25')).toBe(100);
+    expect(evaluateAmountExpression('٢٥+٤٠.٥')).toBe(65.5);
+    expect(evaluateAmountExpression('185.25')).toBe(185.25);
+  });
+
+  it('returns NaN for incomplete, zero, or invalid expressions', () => {
+    expect(Number.isNaN(evaluateAmountExpression(''))).toBe(true);
+    expect(Number.isNaN(evaluateAmountExpression('10+'))).toBe(true);
+    expect(Number.isNaN(evaluateAmountExpression('+10'))).toBe(true);
+    expect(Number.isNaN(evaluateAmountExpression('0'))).toBe(true);
+    expect(Number.isNaN(evaluateAmountExpression('0+50'))).toBe(true);
+  });
+});
+
+describe('computeMonthSummary (savings separation & MISC fallback)', () => {
+  const categoriesMap = new Map<string, ExpenseCategory>(
+    DEFAULT_CATEGORIES.map((c) => [c.id, c]),
+  );
+
+  it('excludes savings deposits from spending analytics and withdrawals from income', () => {
+    const txs: Transaction[] = [
+      {
+        id: 1,
+        type: 'income',
+        amount: 5000,
+        paymentMethod: 'كاش (نقدي)',
+        note: 'مصروف الشهر',
+        timestamp: '2026-12-01T10:00:00.000Z',
+        monthKey: '2026-12',
+      },
+      {
+        id: 2,
+        type: 'income',
+        amount: 500,
+        paymentMethod: SAVINGS_WITHDRAW_METHOD,
+        note: 'سحب من التحويش',
+        timestamp: '2026-12-03T10:00:00.000Z',
+        monthKey: '2026-12',
+      },
+      {
+        id: 3,
+        type: 'expense',
+        amount: 1000,
+        categoryId: SAVINGS_CATEGORY_ID,
+        note: 'تحويش الشهر',
+        timestamp: '2026-12-02T10:00:00.000Z',
+        monthKey: '2026-12',
+      },
+      {
+        id: 4,
+        type: 'expense',
+        amount: 600,
+        categoryId: 'veg_fruit',
+        note: 'خضار',
+        timestamp: '2026-12-05T10:00:00.000Z',
+        monthKey: '2026-12',
+      },
+      {
+        id: 5,
+        type: 'expense',
+        amount: 400,
+        categoryId: 'deleted_custom_cat',
+        note: 'بند محذوف',
+        timestamp: '2026-12-05T12:00:00.000Z',
+        monthKey: '2026-12',
+      },
+    ];
+
+    const summary = computeMonthSummary({
+      monthKey: '2026-12',
+      monthTransactions: txs,
+      carryOverEnabled: true,
+      priorBalance: 200,
+      categoriesMap,
+      todayKey: '2026-12-05',
+    });
+
+    expect(summary.monthIncome).toBe(5000);
+    expect(summary.monthSavingsWithdrawn).toBe(500);
+    expect(summary.monthSavingsAdded).toBe(1000);
+    expect(summary.totalSpent).toBe(1000);
+    expect(summary.todaySpent).toBe(1000);
+    // (5000 + 200 + 500) - (1000 + 1000) = 3700
+    expect(summary.remaining).toBe(3700);
+
+    // Breakdown excludes savings and maps unknown category to MISC_CATEGORY
+    expect(summary.breakdown).toHaveLength(2);
+    expect(summary.breakdown.some((r) => r.category.id === SAVINGS_CATEGORY_ID)).toBe(false);
+    expect(summary.breakdown[0].category.id).toBe('veg_fruit');
+    expect(summary.breakdown[0].percentage).toBeCloseTo(60, 5);
+    expect(summary.breakdown[1].category.id).toBe(MISC_CATEGORY.id);
+    expect(summary.breakdown[1].percentage).toBeCloseTo(40, 5);
+  });
+
+  it('computes same-period previous month spending excluding savings', () => {
+    const prevTxs: Transaction[] = [
+      {
+        id: 1,
+        type: 'expense',
+        amount: 300,
+        categoryId: 'veg_fruit',
+        note: 'يوم 2',
+        timestamp: '2026-11-02T12:00:00.000Z',
+        monthKey: '2026-11',
+      },
+      {
+        id: 2,
+        type: 'expense',
+        amount: 1000,
+        categoryId: SAVINGS_CATEGORY_ID,
+        note: 'تحويش يوم 3',
+        timestamp: '2026-11-03T12:00:00.000Z',
+        monthKey: '2026-11',
+      },
+      {
+        id: 3,
+        type: 'expense',
+        amount: 500,
+        categoryId: 'groceries',
+        note: 'يوم 20',
+        timestamp: '2026-11-20T12:00:00.000Z',
+        monthKey: '2026-11',
+      },
+    ];
+
+    expect(computePrevMonthSpentForPeriod(prevTxs, 5)).toBe(300);
+    expect(computePrevMonthSpentForPeriod(prevTxs)).toBe(800);
+  });
+
+  it('normalizes Arabic letters (alef, taa marbuta, yaa, tashkeel)', () => {
+    expect(normalizeArabicText('أَخْبَارٌ وإِنْتَرْنِت')).toBe('اخبار وانترنت');
+    expect(normalizeArabicText('فاتورة كهرباء')).toBe('فاتوره كهرباء');
+    expect(normalizeArabicText('شاي وقهوة وملبّس')).toBe('شاي وقهوه وملبس');
+    expect(normalizeArabicText('مستشفى ومشتريات')).toBe('مستشفي ومشتريات');
+  });
+
+  it('computes savings balance accurately at a historical timestamp', () => {
+    const txs: Transaction[] = [
+      {
+        id: 1,
+        type: 'expense',
+        amount: 400,
+        categoryId: SAVINGS_CATEGORY_ID,
+        note: 'حجز 1',
+        timestamp: '2026-11-05T10:00:00.000Z',
+        monthKey: '2026-11',
+      },
+      {
+        id: 2,
+        type: 'income',
+        amount: 150,
+        paymentMethod: SAVINGS_WITHDRAW_METHOD,
+        note: 'سحب 1',
+        timestamp: '2026-11-10T10:00:00.000Z',
+        monthKey: '2026-11',
+      },
+      {
+        id: 3,
+        type: 'expense',
+        amount: 1000,
+        categoryId: SAVINGS_CATEGORY_ID,
+        note: 'حجز ديسمبر',
+        timestamp: '2026-12-01T10:00:00.000Z',
+        monthKey: '2026-12',
+      },
+    ];
+
+    // Before Dec 1 deposit, balance on Nov 15 is 400 - 150 = 250
+    expect(computeSavingsBalanceAt(txs, '2026-11-15T10:00:00.000Z')).toBe(250);
+    // Editing withdrawal id=2 excludes its 150 -> available at Nov 10 is 400
+    expect(computeSavingsBalanceAt(txs, '2026-11-10T10:00:00.000Z', 2)).toBe(400);
+    // After Dec 1 deposit -> 1250
+    expect(computeSavingsBalanceAt(txs, '2026-12-05T10:00:00.000Z')).toBe(1250);
+  });
+});
 ````
 
 ---
@@ -3126,6 +4087,9 @@ interface HeroSummaryProps {
   carryOverEnabled: boolean;
   totalSpent: number;
   todaySpent: number;
+  prevMonthSpent: number;
+  monthSavingsAdded: number;
+  monthSavingsWithdrawn: number;
   isCurrentMonth: boolean;
   remaining: number;
   dailyAverage: number;
@@ -3140,6 +4104,9 @@ export function HeroSummary({
   carryOverEnabled,
   totalSpent,
   todaySpent,
+  prevMonthSpent,
+  monthSavingsAdded,
+  monthSavingsWithdrawn,
   isCurrentMonth,
   remaining,
   dailyAverage,
@@ -3149,17 +4116,20 @@ export function HeroSummary({
 }: HeroSummaryProps) {
   const mask = (amount: number) =>
     privacyMode ? `•••• ${currencySymbol}` : formatEGP(amount, currencySymbol);
-  const totalAvailable = monthIncome + (carryOverEnabled ? carriedOver : 0);
+
+  const totalAvailable =
+    monthIncome + (carryOverEnabled ? carriedOver : 0) + monthSavingsWithdrawn;
+  const spendableBudget = Math.max(0, totalAvailable - monthSavingsAdded);
   const rawPercent =
-    totalAvailable > 0
-      ? (totalSpent / totalAvailable) * 100
+    spendableBudget > 0
+      ? (totalSpent / spendableBudget) * 100
       : totalSpent > 0
         ? 100
         : 0;
   const clampedPercent = Math.min(100, Math.max(0, rawPercent));
   const displayPercent = Math.round(rawPercent);
 
-  const isEmpty = totalAvailable === 0 && totalSpent === 0;
+  const isEmpty = totalAvailable === 0 && totalSpent === 0 && monthSavingsAdded === 0;
   const isDeficit = remaining < 0;
 
   let statusLevel: 'neutral' | 'safe' | 'warn' | 'danger' = 'safe';
@@ -3201,6 +4171,9 @@ export function HeroSummary({
       balanceText: 'text-rose-600',
     },
   }[statusLevel];
+
+  const diffSpent = totalSpent - prevMonthSpent;
+  const showPrevComparison = totalSpent > 0 && prevMonthSpent > 0;
 
   return (
     <section
@@ -3280,23 +4253,35 @@ export function HeroSummary({
             <p className="tabular-nums-clean mt-1.5 text-lg font-extrabold text-emerald-900">
               {mask(monthIncome)}
             </p>
-            {carryOverEnabled && carriedOver !== 0 ? (
-              <div className="mt-1 inline-flex items-center gap-1 rounded-md bg-white/80 px-1.5 py-0.5 text-[11px] font-semibold text-teal-800">
-                <RefreshCw className="h-2.5 w-2.5" />
-                <span>
-                  مرحل:{' '}
-                  {privacyMode
-                    ? '••••'
-                    : carriedOver > 0
-                      ? `+${formatEGP(carriedOver, currencySymbol)}`
-                      : formatEGP(carriedOver, currencySymbol)}
+            <div className="mt-1 flex flex-col gap-0.5 text-[11px] font-medium text-emerald-700/90">
+              {carryOverEnabled && carriedOver !== 0 ? (
+                <div className="inline-flex items-center gap-1 self-start rounded-md bg-white/80 px-1.5 py-0.5 font-semibold text-teal-800">
+                  <RefreshCw className="h-2.5 w-2.5" />
+                  <span>
+                    مرحل:{' '}
+                    {privacyMode
+                      ? '••••'
+                      : carriedOver > 0
+                        ? `+${formatEGP(carriedOver, currencySymbol)}`
+                        : formatEGP(carriedOver, currencySymbol)}
+                  </span>
+                </div>
+              ) : (
+                <span className="truncate">
+                  الميزانية المتاحة: {mask(spendableBudget)}
                 </span>
-              </div>
-            ) : (
-              <p className="mt-1 text-[11px] font-medium text-emerald-700/80">
-                الميزانية المتاحة: {mask(totalAvailable)}
-              </p>
-            )}
+              )}
+              {monthSavingsWithdrawn > 0 && (
+                <span className="truncate font-semibold text-blue-700">
+                  مسحوب من التحويش: +{mask(monthSavingsWithdrawn)}
+                </span>
+              )}
+              {monthSavingsAdded > 0 && (
+                <span className="truncate font-semibold text-teal-800">
+                  محجوز للتحويش: {mask(monthSavingsAdded)}
+                </span>
+              )}
+            </div>
           </div>
 
           {/* Total Spent */}
@@ -3322,6 +4307,25 @@ export function HeroSummary({
                   متوسط اليوم: <strong className="tabular-nums-clean">{mask(dailyAverage)}</strong>
                 </span>
               </div>
+              {showPrevComparison && (
+                <span
+                  className={`truncate font-semibold ${
+                    diffSpent < 0
+                      ? 'text-emerald-700'
+                      : diffSpent > 0
+                        ? 'text-rose-700'
+                        : 'text-slate-600'
+                  }`}
+                >
+                  {diffSpent < 0
+                    ? `أقل بـ ${mask(Math.abs(diffSpent))} ${isCurrentMonth ? 'عن نفس الفترة السابقة' : 'عن الشهر السابق'}`
+                    : diffSpent > 0
+                      ? `أعلى بـ ${mask(diffSpent)} ${isCurrentMonth ? 'عن نفس الفترة السابقة' : 'عن الشهر السابق'}`
+                      : isCurrentMonth
+                        ? 'نفس صرف نفس الفترة السابقة'
+                        : 'نفس صرف الشهر السابق'}
+                </span>
+              )}
             </div>
           </div>
         </div>
@@ -3336,9 +4340,19 @@ export function HeroSummary({
 
 ````ts
 import { useState } from 'react';
-import { ArrowDownToLine, Check, Pencil, PiggyBank, Plus, Target, Trash2 } from 'lucide-react';
+import {
+  ArrowDownToLine,
+  Check,
+  ChevronDown,
+  ChevronUp,
+  Pencil,
+  PiggyBank,
+  Plus,
+  Target,
+  Trash2,
+} from 'lucide-react';
 import { SETTINGS_KEYS, setSetting, type SavingsGoal } from '../db/database';
-import { formatEGP } from '../utils/format';
+import { formatEGP, normalizeNumericInput } from '../utils/format';
 
 interface SavingsCardProps {
   savingsBalance: number;
@@ -3363,6 +4377,7 @@ export function SavingsCard({
   onWithdrawFromSavings,
   onToast,
 }: SavingsCardProps) {
+  const [expanded, setExpanded] = useState(false);
   const [editingGoal, setEditingGoal] = useState(false);
   const [goalTitle, setGoalTitle] = useState(savingsGoal?.title ?? '');
   const [goalTarget, setGoalTarget] = useState(
@@ -3382,7 +4397,7 @@ export function SavingsCard({
 
   const handleSaveGoal = async (e: React.FormEvent) => {
     e.preventDefault();
-    const amount = Number.parseFloat(goalTarget);
+    const amount = Number.parseFloat(normalizeNumericInput(goalTarget));
     if (!Number.isFinite(amount) || amount <= 0) {
       onToast('اكتبي مبلغ هدف صحيح أكبر من صفر');
       return;
@@ -3415,7 +4430,12 @@ export function SavingsCard({
       aria-label="صندوق التحويش والادخار"
       className="rounded-3xl bg-white p-4 shadow-sm ring-1 ring-blue-900/10"
     >
-      <div className="flex items-center justify-between gap-3">
+      {/* Collapsible Header */}
+      <button
+        type="button"
+        onClick={() => setExpanded((prev) => !prev)}
+        className="flex w-full items-center justify-between gap-3 text-right"
+      >
         <div className="flex min-w-0 items-center gap-2.5">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-blue-50 text-blue-700">
             <PiggyBank className="h-5 w-5" />
@@ -3425,161 +4445,185 @@ export function SavingsCard({
               صندوق التحويش والادخار
             </h2>
             <p className="truncate text-[11px] font-medium text-slate-500">
-              رصيد متراكم منفصل عن مصروف الشهر
+              {savingsGoal && savingsGoal.targetAmount > 0
+                ? `${savingsGoal.title} (${goalPct}%)`
+                : 'رصيد متراكم منفصل عن مصروف الشهر'}
             </p>
           </div>
         </div>
 
-        <div className="shrink-0 text-left">
+        <div className="flex shrink-0 items-center gap-2">
           <p
             dir="ltr"
-            className="tabular-nums-clean text-lg font-extrabold text-blue-700"
+            className="tabular-nums-clean text-base font-extrabold text-blue-700"
           >
             {mask(savingsBalance)}
           </p>
+          {expanded ? (
+            <ChevronUp className="h-4.5 w-4.5 text-slate-400" />
+          ) : (
+            <ChevronDown className="h-4.5 w-4.5 text-slate-400" />
+          )}
         </div>
-      </div>
+      </button>
 
-      {/* Savings Goal Progress or Prompt */}
-      {!editingGoal && savingsGoal && savingsGoal.targetAmount > 0 && (
-        <div className="mt-3 rounded-2xl bg-blue-50/60 p-2.5 ring-1 ring-blue-100">
-          <div className="flex items-center justify-between gap-2 text-xs">
-            <div className="flex min-w-0 items-center gap-1.5 font-bold text-blue-900">
-              <Target className="h-3.5 w-3.5 shrink-0 text-blue-600" />
-              <span className="truncate">{savingsGoal.title}</span>
+      {/* Tiny Goal Progress Preview when Collapsed */}
+      {!expanded && savingsGoal && savingsGoal.targetAmount > 0 && (
+        <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-blue-100">
+          <div
+            className="h-full rounded-full bg-blue-600 transition-all duration-500"
+            style={{ width: `${goalPct}%` }}
+          />
+        </div>
+      )}
+
+      {/* Expanded Body */}
+      {expanded && (
+        <div className="mt-3 border-t border-slate-100 pt-3">
+          {/* Savings Goal Progress or Prompt */}
+          {!editingGoal && savingsGoal && savingsGoal.targetAmount > 0 && (
+            <div className="rounded-2xl bg-blue-50/60 p-2.5 ring-1 ring-blue-100">
+              <div className="flex items-center justify-between gap-2 text-xs">
+                <div className="flex min-w-0 items-center gap-1.5 font-bold text-blue-900">
+                  <Target className="h-3.5 w-3.5 shrink-0 text-blue-600" />
+                  <span className="truncate">{savingsGoal.title}</span>
+                </div>
+                <div className="flex shrink-0 items-center gap-1.5">
+                  <span className="tabular-nums-clean font-extrabold text-blue-700">
+                    {goalPct}%
+                  </span>
+                  <button
+                    type="button"
+                    onClick={openGoalEditor}
+                    aria-label="تعديل هدف التحويش"
+                    className="rounded-lg p-1 text-blue-600 hover:bg-blue-100"
+                  >
+                    <Pencil className="h-3 w-3" />
+                  </button>
+                </div>
+              </div>
+
+              <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-blue-100">
+                <div
+                  className="h-full rounded-full bg-blue-600 transition-all duration-500"
+                  style={{ width: `${goalPct}%` }}
+                />
+              </div>
+
+              <div className="mt-1 flex items-center justify-between text-[11px] font-semibold text-blue-800/80">
+                <span>الهدف: {mask(savingsGoal.targetAmount)}</span>
+                <span>
+                  {remainingForGoal === 0
+                    ? 'تم تحقيق الهدف 🎉'
+                    : `المتبقي: ${mask(remainingForGoal)}`}
+                </span>
+              </div>
             </div>
-            <div className="flex shrink-0 items-center gap-1.5">
-              <span className="tabular-nums-clean font-extrabold text-blue-700">
-                {goalPct}%
-              </span>
+          )}
+
+          {!editingGoal && !savingsGoal && (
+            <div className="flex items-center justify-between">
               <button
                 type="button"
                 onClick={openGoalEditor}
-                aria-label="تعديل هدف التحويش"
-                className="rounded-lg p-1 text-blue-600 hover:bg-blue-100"
+                className="inline-flex items-center gap-1 text-[11px] font-bold text-blue-700 hover:underline"
               >
-                <Pencil className="h-3 w-3" />
+                <Target className="h-3.5 w-3.5" />
+                <span>+ تحديد هدف للتحويش (اختياري)</span>
               </button>
             </div>
-          </div>
+          )}
 
-          <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-blue-100">
-            <div
-              className="h-full rounded-full bg-blue-600 transition-all duration-500"
-              style={{ width: `${goalPct}%` }}
-            />
-          </div>
-
-          <div className="mt-1 flex items-center justify-between text-[11px] font-semibold text-blue-800/80">
-            <span>الهدف: {mask(savingsGoal.targetAmount)}</span>
-            <span>
-              {remainingForGoal === 0
-                ? 'تم تحقيق الهدف 🎉'
-                : `المتبقي: ${mask(remainingForGoal)}`}
-            </span>
-          </div>
-        </div>
-      )}
-
-      {!editingGoal && !savingsGoal && (
-        <div className="mt-2 flex items-center justify-between">
-          <button
-            type="button"
-            onClick={openGoalEditor}
-            className="inline-flex items-center gap-1 text-[11px] font-bold text-blue-700 hover:underline"
-          >
-            <Target className="h-3.5 w-3.5" />
-            <span>+ تحديد هدف للتحويش (اختياري)</span>
-          </button>
-        </div>
-      )}
-
-      {editingGoal && (
-        <form
-          onSubmit={handleSaveGoal}
-          className="mt-3 space-y-2 rounded-2xl bg-blue-50/70 p-3 ring-1 ring-blue-200"
-        >
-          <p className="text-xs font-extrabold text-blue-900">هدف صندوق التحويش</p>
-          <div className="grid grid-cols-2 gap-2">
-            <input
-              type="text"
-              value={goalTitle}
-              onChange={(e) => setGoalTitle(e.target.value)}
-              placeholder="مثال: مصاريف العيد"
-              className="rounded-xl border border-blue-200 bg-white px-2.5 py-2 text-xs font-bold text-slate-800 focus:border-blue-600 focus:outline-none"
-            />
-            <input
-              type="number"
-              inputMode="decimal"
-              value={goalTarget}
-              onChange={(e) => setGoalTarget(e.target.value)}
-              placeholder="المبلغ (مثال: 10000)"
-              className="rounded-xl border border-blue-200 bg-white px-2.5 py-2 text-xs font-bold text-slate-800 focus:border-blue-600 focus:outline-none"
-            />
-          </div>
-          <div className="flex items-center gap-2">
-            <button
-              type="submit"
-              className="flex flex-1 items-center justify-center gap-1 rounded-xl bg-blue-600 py-2 text-xs font-extrabold text-white active:scale-95"
+          {editingGoal && (
+            <form
+              onSubmit={handleSaveGoal}
+              className="space-y-2 rounded-2xl bg-blue-50/70 p-3 ring-1 ring-blue-200"
             >
-              <Check className="h-3.5 w-3.5" />
-              <span>حفظ الهدف</span>
-            </button>
-            {savingsGoal && (
-              <button
-                type="button"
-                onClick={handleClearGoal}
-                aria-label="حذف الهدف"
-                className="rounded-xl bg-rose-50 px-2.5 py-2 text-rose-600 ring-1 ring-rose-200"
-              >
-                <Trash2 className="h-3.5 w-3.5" />
-              </button>
-            )}
+              <p className="text-xs font-extrabold text-blue-900">هدف صندوق التحويش</p>
+              <div className="grid grid-cols-2 gap-2">
+                <input
+                  type="text"
+                  value={goalTitle}
+                  onChange={(e) => setGoalTitle(e.target.value)}
+                  placeholder="مثال: مصاريف العيد"
+                  className="rounded-xl border border-blue-200 bg-white px-2.5 py-2 text-xs font-bold text-slate-800 focus:border-blue-600 focus:outline-none"
+                />
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  value={goalTarget}
+                  onChange={(e) =>
+                    setGoalTarget(normalizeNumericInput(e.target.value))
+                  }
+                  placeholder="المبلغ (مثال: 10000)"
+                  className="tabular-nums-clean rounded-xl border border-blue-200 bg-white px-2.5 py-2 text-xs font-bold text-slate-800 focus:border-blue-600 focus:outline-none"
+                />
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="submit"
+                  className="flex flex-1 items-center justify-center gap-1 rounded-xl bg-blue-600 py-2 text-xs font-extrabold text-white active:scale-95"
+                >
+                  <Check className="h-3.5 w-3.5" />
+                  <span>حفظ الهدف</span>
+                </button>
+                {savingsGoal && (
+                  <button
+                    type="button"
+                    onClick={handleClearGoal}
+                    aria-label="حذف الهدف"
+                    className="rounded-xl bg-rose-50 px-2.5 py-2 text-rose-600 ring-1 ring-rose-200"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setEditingGoal(false)}
+                  className="rounded-xl bg-white px-3 py-2 text-xs font-bold text-slate-600 ring-1 ring-slate-200"
+                >
+                  إلغاء
+                </button>
+              </div>
+            </form>
+          )}
+
+          {(monthAdded > 0 || monthWithdrawn > 0) && (
+            <div className="mt-2.5 flex flex-wrap items-center gap-2">
+              {monthAdded > 0 && (
+                <span className="tabular-nums-clean rounded-lg bg-blue-50 px-2 py-0.5 text-[11px] font-bold text-blue-800">
+                  + حجز هذا الشهر: {mask(monthAdded)}
+                </span>
+              )}
+              {monthWithdrawn > 0 && (
+                <span className="tabular-nums-clean rounded-lg bg-amber-50 px-2 py-0.5 text-[11px] font-bold text-amber-800">
+                  - سحب هذا الشهر: {mask(monthWithdrawn)}
+                </span>
+              )}
+            </div>
+          )}
+
+          <div className="mt-3 grid grid-cols-2 gap-2">
             <button
               type="button"
-              onClick={() => setEditingGoal(false)}
-              className="rounded-xl bg-white px-3 py-2 text-xs font-bold text-slate-600 ring-1 ring-slate-200"
+              onClick={onAddToSavings}
+              className="flex items-center justify-center gap-1.5 rounded-xl bg-blue-600 py-2.5 text-xs font-extrabold text-white shadow-xs hover:bg-blue-700 active:scale-[0.98]"
             >
-              إلغاء
+              <Plus className="h-4 w-4" />
+              <span>حجز للتحويش</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={onWithdrawFromSavings}
+              className="flex items-center justify-center gap-1.5 rounded-xl bg-blue-50 py-2.5 text-xs font-extrabold text-blue-800 ring-1 ring-blue-200 hover:bg-blue-100 active:scale-[0.98]"
+            >
+              <ArrowDownToLine className="h-4 w-4" />
+              <span>سحب للمصروف</span>
             </button>
           </div>
-        </form>
-      )}
-
-      {(monthAdded > 0 || monthWithdrawn > 0) && (
-        <div className="mt-2.5 flex flex-wrap items-center gap-2">
-          {monthAdded > 0 && (
-            <span className="tabular-nums-clean rounded-lg bg-blue-50 px-2 py-0.5 text-[11px] font-bold text-blue-800">
-              + حجز هذا الشهر: {mask(monthAdded)}
-            </span>
-          )}
-          {monthWithdrawn > 0 && (
-            <span className="tabular-nums-clean rounded-lg bg-amber-50 px-2 py-0.5 text-[11px] font-bold text-amber-800">
-              - سحب هذا الشهر: {mask(monthWithdrawn)}
-            </span>
-          )}
         </div>
       )}
-
-      <div className="mt-3 grid grid-cols-2 gap-2">
-        <button
-          type="button"
-          onClick={onAddToSavings}
-          className="flex items-center justify-center gap-1.5 rounded-xl bg-blue-600 py-2.5 text-xs font-extrabold text-white shadow-xs hover:bg-blue-700 active:scale-[0.98]"
-        >
-          <Plus className="h-4 w-4" />
-          <span>حجز للتحويش</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={onWithdrawFromSavings}
-          className="flex items-center justify-center gap-1.5 rounded-xl bg-blue-50 py-2.5 text-xs font-extrabold text-blue-800 ring-1 ring-blue-200 hover:bg-blue-100 active:scale-[0.98]"
-        >
-          <ArrowDownToLine className="h-4 w-4" />
-          <span>سحب للمصروف</span>
-        </button>
-      </div>
     </section>
   );
 }
@@ -3606,7 +4650,11 @@ import {
   type RecurringBill,
   type Transaction,
 } from '../db/database';
-import { formatEGP } from '../utils/format';
+import {
+  formatEGP,
+  normalizeArabicText,
+  normalizeNumericInput,
+} from '../utils/format';
 
 interface RecurringBillsCardProps {
   bills: RecurringBill[];
@@ -3636,15 +4684,21 @@ export function RecurringBillsCard({
   const [newDefaultAmt, setNewDefaultAmt] = useState('');
 
   const billStatuses = bills.map((bill) => {
-    const matched = monthTransactions.filter(
-      (tx) =>
-        tx.type === 'expense' &&
-        tx.note.trim().toLowerCase().includes(bill.name.trim().toLowerCase()),
-    );
+    const billNameNorm = normalizeArabicText(bill.name);
+    const matched = monthTransactions.filter((tx) => {
+      if (tx.type !== 'expense') return false;
+      if (tx.recurringBillId === bill.id) return true;
+      if (!billNameNorm) return false;
+      return (
+        tx.categoryId === bill.categoryId &&
+        normalizeArabicText(tx.note).includes(billNameNorm)
+      );
+    });
     const paidAmount = matched.reduce((acc, t) => acc + t.amount, 0);
     return {
       bill,
       isPaid: matched.length > 0,
+      paymentCount: matched.length,
       paidAmount,
     };
   });
@@ -3658,7 +4712,7 @@ export function RecurringBillsCard({
       onToast('اكتبي اسم الالتزام أولاً');
       return;
     }
-    const parsedAmt = Number.parseFloat(newDefaultAmt);
+    const parsedAmt = Number.parseFloat(normalizeNumericInput(newDefaultAmt));
     const nextBill: RecurringBill = {
       id: `bill_${Date.now()}`,
       name: trimmed,
@@ -3724,7 +4778,7 @@ export function RecurringBillsCard({
 
       {expanded && (
         <div className="mt-3.5 space-y-2 border-t border-slate-100 pt-3">
-          {billStatuses.map(({ bill, isPaid, paidAmount }) => (
+          {billStatuses.map(({ bill, isPaid, paymentCount, paidAmount }) => (
             <div
               key={bill.id}
               className={`flex items-center justify-between gap-2 rounded-2xl px-3 py-2.5 ring-1 ${
@@ -3745,26 +4799,36 @@ export function RecurringBillsCard({
                   </p>
                   {isPaid ? (
                     <p className="tabular-nums-clean text-[11px] font-semibold text-emerald-700">
-                      مدفوع: {privacyMode ? `•••• ${currencySymbol}` : formatEGP(paidAmount, currencySymbol)}
+                      {paymentCount > 1
+                        ? `مدفوع (${paymentCount} دفعات): `
+                        : 'مدفوع: '}
+                      {privacyMode
+                        ? `•••• ${currencySymbol}`
+                        : formatEGP(paidAmount, currencySymbol)}
                     </p>
                   ) : bill.defaultAmount ? (
                     <p className="tabular-nums-clean text-[11px] text-slate-400">
-                      المعتاد: {privacyMode ? `•••• ${currencySymbol}` : formatEGP(bill.defaultAmount, currencySymbol)}
+                      المعتاد:{' '}
+                      {privacyMode
+                        ? `•••• ${currencySymbol}`
+                        : formatEGP(bill.defaultAmount, currencySymbol)}
                     </p>
                   ) : null}
                 </div>
               </div>
 
               <div className="flex shrink-0 items-center gap-1.5">
-                {!isPaid && (
-                  <button
-                    type="button"
-                    onClick={() => onPayBill(bill)}
-                    className="rounded-xl bg-[#0F766E] px-2.5 py-1.5 text-[11px] font-extrabold text-white active:scale-95"
-                  >
-                    تسجيل الدفع
-                  </button>
-                )}
+                <button
+                  type="button"
+                  onClick={() => onPayBill(bill)}
+                  className={
+                    isPaid
+                      ? 'rounded-xl bg-white px-2.5 py-1.5 text-[11px] font-extrabold text-teal-800 ring-1 ring-teal-200 hover:bg-teal-50 active:scale-95'
+                      : 'rounded-xl bg-[#0F766E] px-2.5 py-1.5 text-[11px] font-extrabold text-white active:scale-95'
+                  }
+                >
+                  {isPaid ? '+ دفعة' : 'تسجيل الدفع'}
+                </button>
                 <button
                   type="button"
                   onClick={() => handleDeleteBill(bill.id)}
@@ -3802,12 +4866,14 @@ export function RecurringBillsCard({
                   ))}
                 </select>
                 <input
-                  type="number"
+                  type="text"
                   inputMode="decimal"
                   value={newDefaultAmt}
-                  onChange={(e) => setNewDefaultAmt(e.target.value)}
+                  onChange={(e) =>
+                    setNewDefaultAmt(normalizeNumericInput(e.target.value))
+                  }
                   placeholder="المبلغ المعتاد (اختياري)"
-                  className="rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs font-bold text-slate-800 focus:border-teal-600 focus:outline-none"
+                  className="tabular-nums-clean rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs font-bold text-slate-800 focus:border-teal-600 focus:outline-none"
                 />
               </div>
               <div className="flex items-center gap-2">
@@ -4071,6 +5137,7 @@ import { useMemo, useState } from 'react';
 import { ArrowDownLeft, Clock, PiggyBank, ReceiptText, Search, X } from 'lucide-react';
 import {
   getCategoryIcon,
+  SAVINGS_CATEGORY_ID,
   SAVINGS_WITHDRAW_METHOD,
   type ExpenseCategory,
 } from '../constants/categories';
@@ -4079,6 +5146,7 @@ import {
   formatDateHeaderArabic,
   formatEGP,
   formatTimeArabic,
+  normalizeArabicText,
   toLocalDateKey,
 } from '../utils/format';
 
@@ -4107,7 +5175,7 @@ export function LedgerList({
   const [searchQuery, setSearchQuery] = useState('');
 
   const filteredTransactions = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
+    const q = normalizeArabicText(searchQuery);
 
     return [...transactions]
       .sort(
@@ -4129,7 +5197,7 @@ export function LedgerList({
             : 'استلام مصروف';
           const method = tx.paymentMethod ?? '';
           const note = tx.note ?? '';
-          const haystack = `${catName} ${method} ${note}`.toLowerCase();
+          const haystack = normalizeArabicText(`${catName} ${method} ${note}`);
           if (!haystack.includes(q)) return false;
         }
         return true;
@@ -4144,17 +5212,24 @@ export function LedgerList({
 
     for (const tx of filteredTransactions) {
       const dateKey = toLocalDateKey(tx.timestamp);
+      const isRealExpense =
+        tx.type === 'expense' && tx.categoryId !== SAVINGS_CATEGORY_ID;
+      const isRealIncome =
+        tx.type === 'income' && tx.paymentMethod !== SAVINGS_WITHDRAW_METHOD;
+      const spentDelta = isRealExpense ? tx.amount : 0;
+      const incomeDelta = isRealIncome ? tx.amount : 0;
+
       const existing = groups.get(dateKey);
       if (existing) {
         existing.items.push(tx);
-        if (tx.type === 'expense') existing.daySpent += tx.amount;
-        else existing.dayIncome += tx.amount;
+        existing.daySpent += spentDelta;
+        existing.dayIncome += incomeDelta;
       } else {
         groups.set(dateKey, {
           dateKey,
           items: [tx],
-          daySpent: tx.type === 'expense' ? tx.amount : 0,
-          dayIncome: tx.type === 'income' ? tx.amount : 0,
+          daySpent: spentDelta,
+          dayIncome: incomeDelta,
         });
       }
     }
@@ -4387,8 +5462,9 @@ export function LedgerList({
 ## `src/components/TransactionModal.tsx`
 
 ````ts
-import { useEffect, useRef, useState } from 'react';
-import { CalendarClock, Check, PiggyBank, Trash2, Wallet, X } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { CalendarClock, Check, PiggyBank, Plus, Trash2, Wallet, X } from 'lucide-react';
 import {
   getCategoryIcon,
   PAYMENT_METHODS,
@@ -4399,17 +5475,24 @@ import {
 import type { CurrencyOption } from '../constants/currencies';
 import {
   addTransaction,
+  db,
   deleteTransaction,
+  toMonthKeyFromIso,
   updateTransaction,
   type Transaction,
   type TransactionType,
 } from '../db/database';
+import { useModalBehavior } from '../hooks/useModalBehavior';
 import {
+  evaluateAmountExpression,
   formatDateTimeFullArabic,
   formatEGP,
+  formatMonthArabic,
   fromLocalDateTimeInputValue,
+  normalizeNumericInput,
   toLocalDateTimeInputValue,
 } from '../utils/format';
+import { computeSavingsBalanceAt } from '../utils/summary';
 
 export interface QuickNoteSuggestion {
   note: string;
@@ -4426,35 +5509,13 @@ interface TransactionModalProps {
   initialPaymentMethod?: string | null;
   initialNote?: string | null;
   initialAmount?: number | null;
+  initialRecurringBillId?: string | null;
   quickNotes?: QuickNoteSuggestion[];
   availableSavings: number;
   currency: CurrencyOption;
   onClose: () => void;
   onSuccess: (message: string) => void;
-}
-
-function normalizeNumericInput(raw: string): string {
-  const arabicDigits = '٠١٢٣٤٥٦٧٨٩';
-  const persianDigits = '۰۱۲۳۴۵۶۷۸۹';
-  let result = '';
-  for (const ch of raw) {
-    const arIdx = arabicDigits.indexOf(ch);
-    if (arIdx !== -1) {
-      result += String(arIdx);
-      continue;
-    }
-    const faIdx = persianDigits.indexOf(ch);
-    if (faIdx !== -1) {
-      result += String(faIdx);
-      continue;
-    }
-    if (ch === '٫' || ch === ',') {
-      result += '.';
-      continue;
-    }
-    result += ch;
-  }
-  return result.replace(/[^0-9.]/g, '');
+  onDeleted?: (deletedTx: Transaction) => void;
 }
 
 export function TransactionModal({
@@ -4466,11 +5527,13 @@ export function TransactionModal({
   initialPaymentMethod,
   initialNote,
   initialAmount,
+  initialRecurringBillId,
   quickNotes = [],
   availableSavings,
   currency,
   onClose,
   onSuccess,
+  onDeleted,
 }: TransactionModalProps) {
   const isEditing = Boolean(editingTransaction?.id);
   const activeType: TransactionType = editingTransaction?.type ?? mode;
@@ -4479,9 +5542,13 @@ export function TransactionModal({
   const [categoryId, setCategoryId] = useState<string>('');
   const [paymentMethod, setPaymentMethod] = useState<string>(PAYMENT_METHODS[0]);
   const [note, setNote] = useState('');
+  const [activeRecurringBillId, setActiveRecurringBillId] = useState<
+    string | undefined
+  >(undefined);
   const [dateTimeLocal, setDateTimeLocal] = useState('');
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
@@ -4495,6 +5562,7 @@ export function TransactionModal({
       setCategoryId(editingTransaction.categoryId ?? categories[0]?.id ?? '');
       setPaymentMethod(editingTransaction.paymentMethod ?? PAYMENT_METHODS[0]);
       setNote(editingTransaction.note ?? '');
+      setActiveRecurringBillId(editingTransaction.recurringBillId);
       setDateTimeLocal(toLocalDateTimeInputValue(editingTransaction.timestamp));
       setShowDatePicker(true);
     } else {
@@ -4502,11 +5570,13 @@ export function TransactionModal({
       setCategoryId(initialCategoryId || categories[0]?.id || '');
       setPaymentMethod(initialPaymentMethod || PAYMENT_METHODS[0]);
       setNote(initialNote || '');
+      setActiveRecurringBillId(initialRecurringBillId || undefined);
       setDateTimeLocal(toLocalDateTimeInputValue(new Date().toISOString()));
       setShowDatePicker(mode === 'income');
     }
 
     setConfirmDelete(false);
+    setConfirmDiscard(false);
     setErrorMsg(null);
     setIsSaving(false);
 
@@ -4525,50 +5595,76 @@ export function TransactionModal({
     initialPaymentMethod,
     initialNote,
     initialAmount,
+    initialRecurringBillId,
   ]);
+
+  const isExpense = activeType === 'expense';
+  const isSavingsDeposit = isExpense && categoryId === SAVINGS_CATEGORY_ID;
+  const isSavingsWithdraw =
+    !isExpense && paymentMethod === SAVINGS_WITHDRAW_METHOD;
+
+  const allTxsForSavings = useLiveQuery(
+    () =>
+      isOpen && isSavingsWithdraw
+        ? db.transactions.toArray()
+        : Promise.resolve<Transaction[] | undefined>(undefined),
+    [isOpen, isSavingsWithdraw],
+  );
+
+  const currentIsoPreview = fromLocalDateTimeInputValue(dateTimeLocal);
+
+  const maxWithdrawableSavings =
+    allTxsForSavings !== undefined
+      ? computeSavingsBalanceAt(
+          allTxsForSavings,
+          currentIsoPreview,
+          editingTransaction?.id,
+        )
+      : editingTransaction?.type === 'income' &&
+          editingTransaction.paymentMethod === SAVINGS_WITHDRAW_METHOD
+        ? availableSavings + editingTransaction.amount
+        : availableSavings;
+
+  const isDirty = isEditing
+    ? amountText.trim() !== String(editingTransaction?.amount ?? '') ||
+      note.trim() !== (editingTransaction?.note ?? '').trim()
+    : amountText.trim() !==
+        (initialAmount && initialAmount > 0 ? String(initialAmount) : '') ||
+      note.trim() !== (initialNote ?? '').trim();
+
+  const handleAttemptClose = useCallback(() => {
+    if (isSaving) return;
+    if (isDirty && !confirmDiscard) {
+      setConfirmDiscard(true);
+      return;
+    }
+    onClose();
+  }, [isSaving, isDirty, confirmDiscard, onClose]);
+
+  useModalBehavior(isOpen, handleAttemptClose);
 
   if (!isOpen) return null;
 
-  const maxWithdrawableSavings =
-    editingTransaction?.type === 'income' &&
-    editingTransaction.paymentMethod === SAVINGS_WITHDRAW_METHOD
-      ? availableSavings + editingTransaction.amount
-      : availableSavings;
-
-  const isSavingsDeposit = activeType === 'expense' && categoryId === SAVINGS_CATEGORY_ID;
-  const isSavingsWithdraw =
-    activeType === 'income' && paymentMethod === SAVINGS_WITHDRAW_METHOD;
+  const hasPlusExpr = amountText.includes('+');
+  const evaluatedSum = evaluateAmountExpression(amountText);
 
   const handleAmountChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const cleaned = normalizeNumericInput(e.target.value);
-    const parts = cleaned.split('.');
-    const formatted =
-      parts.length > 2 ? `${parts[0]}.${parts.slice(1).join('')}` : cleaned;
-    setAmountText(formatted);
+    const cleaned = normalizeNumericInput(e.target.value, isExpense);
+    setAmountText(cleaned);
+    if (confirmDiscard) setConfirmDiscard(false);
     if (errorMsg) setErrorMsg(null);
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const parsedAmount = Number.parseFloat(amountText);
+  const saveEntry = async (keepOpenForNext: boolean) => {
+    const parsedAmount = evaluateAmountExpression(amountText);
     if (!Number.isFinite(parsedAmount) || parsedAmount <= 0) {
       setErrorMsg('اكتبي مبلغ صحيح أكبر من صفر');
       amountInputRef.current?.focus();
       return;
     }
 
-    if (activeType === 'expense' && !categoryId) {
+    if (isExpense && !categoryId) {
       setErrorMsg('اختاري بند المصروف أولاً');
-      return;
-    }
-
-    if (isSavingsWithdraw && parsedAmount > maxWithdrawableSavings) {
-      setErrorMsg(
-        maxWithdrawableSavings <= 0
-          ? `رصيد التحويش الحالي 0 ${currency.symbol} — أضيفي مبلغاً للتحويش أولاً`
-          : `الحد الأقصى المتاح للسحب من التحويش هو ${formatEGP(maxWithdrawableSavings, currency.symbol)}`,
-      );
-      amountInputRef.current?.focus();
       return;
     }
 
@@ -4578,40 +5674,87 @@ export function TransactionModal({
     try {
       const isoTimestamp = fromLocalDateTimeInputValue(dateTimeLocal);
 
+      if (isSavingsWithdraw) {
+        const latestTxs = await db.transactions.toArray();
+        const exactAvailable = computeSavingsBalanceAt(
+          latestTxs,
+          isoTimestamp,
+          editingTransaction?.id,
+        );
+        if (parsedAmount > exactAvailable) {
+          setErrorMsg(
+            exactAvailable <= 0
+              ? `رصيد التحويش في هذا التاريخ هو 0 ${currency.symbol} — أضيفي تحويشاً قبله أولاً`
+              : `الحد الأقصى المتاح للسحب في هذا التاريخ هو ${formatEGP(exactAvailable, currency.symbol)}`,
+          );
+          setIsSaving(false);
+          amountInputRef.current?.focus();
+          return;
+        }
+      }
+
       if (isEditing && editingTransaction?.id !== undefined) {
+        const nextMonthKey = toMonthKeyFromIso(isoTimestamp);
         await updateTransaction(editingTransaction.id, {
           type: activeType,
           amount: parsedAmount,
-          categoryId: activeType === 'expense' ? categoryId : undefined,
-          paymentMethod: activeType === 'income' ? paymentMethod : undefined,
-          note,
-          timestamp: isoTimestamp,
-        });
-        onSuccess('تم حفظ التعديلات بنجاح ✓');
-      } else {
-        await addTransaction({
-          type: activeType,
-          amount: parsedAmount,
-          categoryId: activeType === 'expense' ? categoryId : undefined,
-          paymentMethod: activeType === 'income' ? paymentMethod : undefined,
+          categoryId: isExpense ? categoryId : undefined,
+          paymentMethod: !isExpense ? paymentMethod : undefined,
+          recurringBillId: isExpense ? activeRecurringBillId : undefined,
           note,
           timestamp: isoTimestamp,
         });
         onSuccess(
-          isSavingsDeposit
-            ? 'تم حجز المبلغ في صندوق التحويش ✓'
-            : isSavingsWithdraw
-              ? 'تم السحب من التحويش وإضافته للرصيد ✓'
-              : activeType === 'expense'
-                ? 'تم تسجيل المصروف بنجاح ✓'
-                : 'تمت إضافة الرصيد بنجاح ✓',
+          nextMonthKey !== editingTransaction.monthKey
+            ? `تم حفظ التعديلات ونقل العملية لشهر ${formatMonthArabic(nextMonthKey)} ✓`
+            : 'تم حفظ التعديلات بنجاح ✓',
         );
+        onClose();
+        return;
       }
+
+      await addTransaction({
+        type: activeType,
+        amount: parsedAmount,
+        categoryId: isExpense ? categoryId : undefined,
+        paymentMethod: !isExpense ? paymentMethod : undefined,
+        recurringBillId: isExpense ? activeRecurringBillId : undefined,
+        note,
+        timestamp: isoTimestamp,
+      });
+
+      if (keepOpenForNext && isExpense) {
+        onSuccess('تم حفظ المصروف — سجلي اللي بعده ✓');
+        setAmountText('');
+        setNote('');
+        setActiveRecurringBillId(undefined);
+        setConfirmDiscard(false);
+        setIsSaving(false);
+        setTimeout(() => {
+          amountInputRef.current?.focus();
+        }, 40);
+        return;
+      }
+
+      onSuccess(
+        isSavingsDeposit
+          ? 'تم حجز المبلغ في صندوق التحويش ✓'
+          : isSavingsWithdraw
+            ? 'تم السحب من التحويش وإضافته للرصيد ✓'
+            : isExpense
+              ? 'تم تسجيل المصروف بنجاح ✓'
+              : 'تمت إضافة الرصيد بنجاح ✓',
+      );
       onClose();
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'حدث خطأ أثناء الحفظ');
       setIsSaving(false);
     }
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    void saveEntry(false);
   };
 
   const handleDelete = async () => {
@@ -4623,8 +5766,13 @@ export function TransactionModal({
 
     setIsSaving(true);
     try {
+      const deletedCopy: Transaction = { ...editingTransaction };
       await deleteTransaction(editingTransaction.id);
-      onSuccess('تم حذف العملية بنجاح');
+      if (onDeleted) {
+        onDeleted(deletedCopy);
+      } else {
+        onSuccess('تم حذف العملية بنجاح');
+      }
       onClose();
     } catch {
       setErrorMsg('تعذر حذف العملية');
@@ -4632,16 +5780,13 @@ export function TransactionModal({
     }
   };
 
-  const isExpense = activeType === 'expense';
-  const currentIsoPreview = fromLocalDateTimeInputValue(dateTimeLocal);
-
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/45 backdrop-blur-[2px] sm:items-center sm:p-4"
+      className="no-print fixed inset-0 z-50 flex items-end justify-center bg-slate-900/45 backdrop-blur-[2px] sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-label={isExpense ? 'تسجيل مصروف' : 'استلام مصروف'}
-      onClick={onClose}
+      onClick={handleAttemptClose}
     >
       <div
         className="animate-sheet-up safe-bottom max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-white p-5 shadow-2xl sm:rounded-3xl"
@@ -4649,6 +5794,31 @@ export function TransactionModal({
       >
         {/* Drag Handle */}
         <div className="mx-auto mb-3 h-1.5 w-12 rounded-full bg-slate-200 sm:hidden" />
+
+        {/* Unsaved Changes Guard Banner */}
+        {confirmDiscard && (
+          <div className="mb-3 flex items-center justify-between gap-2 rounded-2xl border border-amber-300 bg-amber-50 p-3">
+            <span className="text-xs font-bold text-amber-900">
+              يوجد بيانات غير محفوظة — إغلاق بدون حفظ؟
+            </span>
+            <div className="flex shrink-0 items-center gap-1.5">
+              <button
+                type="button"
+                onClick={onClose}
+                className="rounded-xl bg-amber-600 px-3 py-1.5 text-xs font-extrabold text-white active:scale-95"
+              >
+                إغلاق
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmDiscard(false)}
+                className="rounded-xl bg-white px-2.5 py-1.5 text-xs font-bold text-slate-700 ring-1 ring-slate-200"
+              >
+                متابعة
+              </button>
+            </div>
+          </div>
+        )}
 
         {/* Header */}
         <div className="flex items-center justify-between gap-3">
@@ -4682,7 +5852,7 @@ export function TransactionModal({
                   : isSavingsWithdraw
                     ? 'يُخصم من التحويش ويُضاف إلى رصيد الشهر الحالي'
                     : isExpense
-                      ? 'اكتبي المبلغ واختاري البند في ثانية'
+                      ? 'اكتبي المبلغ (أو اجمعي مثل 35+40) واختاري البند'
                       : 'سجلي المبلغ اللي استلمتيه مع الطريقة والوقت'}
               </p>
             </div>
@@ -4690,7 +5860,7 @@ export function TransactionModal({
 
           <button
             type="button"
-            onClick={onClose}
+            onClick={handleAttemptClose}
             aria-label="إغلاق"
             className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-slate-500 hover:bg-slate-200 active:scale-95"
           >
@@ -4709,21 +5879,39 @@ export function TransactionModal({
                   : 'border-emerald-600/25 bg-emerald-50/30 focus-within:border-emerald-600'
             }`}
           >
-            <label
-              htmlFor="tx-amount"
-              className="block text-xs font-bold text-slate-500"
-            >
-              {isExpense
-                ? `المبلغ المدفوع (${currency.symbol})`
-                : `المبلغ المستلم (${currency.symbol})`}
-            </label>
+            <div className="flex items-center justify-between gap-2">
+              <label
+                htmlFor="tx-amount"
+                className="block text-xs font-bold text-slate-500"
+              >
+                {isExpense
+                  ? `المبلغ المدفوع (${currency.symbol})`
+                  : `المبلغ المستلم (${currency.symbol})`}
+              </label>
+              {isExpense && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (amountText && !amountText.endsWith('+')) {
+                      setAmountText((prev) => `${prev}+`);
+                    }
+                    amountInputRef.current?.focus();
+                  }}
+                  className="rounded-lg bg-white px-2 py-0.5 text-[11px] font-bold text-teal-800 ring-1 ring-teal-200 active:scale-95"
+                >
+                  {hasPlusExpr ? '+ رقم آخر' : '+ جمع أكثر من طلب'}
+                </button>
+              )}
+            </div>
+
             <div className="mt-1 flex items-center gap-2">
               <input
                 ref={amountInputRef}
                 id="tx-amount"
                 type="text"
                 inputMode="decimal"
-                placeholder="0"
+                maxLength={24}
+                placeholder={isExpense ? '0 أو 35+40' : '0'}
                 value={amountText}
                 onChange={handleAmountChange}
                 className="tabular-nums-clean w-full bg-transparent text-3xl font-extrabold text-slate-900 placeholder:text-slate-300 focus:outline-none"
@@ -4732,6 +5920,19 @@ export function TransactionModal({
                 {currency.symbol}
               </span>
             </div>
+
+            {hasPlusExpr && (
+              <div className="mt-2 flex items-center justify-between rounded-xl bg-white/90 px-3 py-1.5 text-xs font-bold ring-1 ring-teal-200/80">
+                <span className="text-slate-500">حاسبة السوق السريعة:</span>
+                {Number.isFinite(evaluatedSum) ? (
+                  <span className="tabular-nums-clean font-extrabold text-teal-800">
+                    المجموع: {formatEGP(evaluatedSum, currency.symbol)}
+                  </span>
+                ) : (
+                  <span className="text-amber-700">أكملي الرقم بعد علامة +</span>
+                )}
+              </div>
+            )}
           </div>
 
           {errorMsg && (
@@ -4740,7 +5941,7 @@ export function TransactionModal({
             </p>
           )}
 
-          {/* Quick Egyptian Banknote Amount Chips */}
+          {/* Quick Banknote Amount Chips */}
           {!isEditing && (
             <div className="flex flex-wrap items-center gap-1.5">
               <span className="text-[11px] font-bold text-slate-400">مبالغ سريعة:</span>
@@ -4751,6 +5952,7 @@ export function TransactionModal({
                     type="button"
                     onClick={() => {
                       setAmountText(String(preset));
+                      if (confirmDiscard) setConfirmDiscard(false);
                       if (errorMsg) setErrorMsg(null);
                     }}
                     className={`tabular-nums-clean rounded-xl px-2.5 py-1 text-xs font-extrabold transition-colors active:scale-95 ${
@@ -4856,9 +6058,9 @@ export function TransactionModal({
 
               {isSavingsWithdraw && (
                 <div className="mt-2 flex items-center justify-between rounded-xl bg-blue-50 px-3 py-2 text-xs font-bold text-blue-800 ring-1 ring-blue-200">
-                  <span>رصيد التحويش المتاح للسحب:</span>
+                  <span>رصيد التحويش المتاح في هذا التاريخ:</span>
                   <span className="tabular-nums-clean font-extrabold">
-                    {formatEGP(maxWithdrawableSavings, currency.symbol)}
+                    {formatEGP(Math.max(0, maxWithdrawableSavings), currency.symbol)}
                   </span>
                 </div>
               )}
@@ -4877,7 +6079,10 @@ export function TransactionModal({
               id="tx-note"
               type="text"
               value={note}
-              onChange={(e) => setNote(e.target.value)}
+              onChange={(e) => {
+                setNote(e.target.value);
+                if (confirmDiscard) setConfirmDiscard(false);
+              }}
               placeholder={
                 isSavingsDeposit
                   ? 'مثال: تحويش من مصروف الأسبوع'
@@ -4975,6 +6180,19 @@ export function TransactionModal({
             </span>
           </button>
 
+          {/* Secondary Save & Add Another Button (New Expense Only) */}
+          {!isEditing && isExpense && (
+            <button
+              type="button"
+              disabled={isSaving}
+              onClick={() => void saveEntry(true)}
+              className="flex w-full items-center justify-center gap-1.5 rounded-2xl border border-teal-200 bg-teal-50/70 py-3 text-sm font-extrabold text-teal-800 hover:bg-teal-100/70 active:scale-[0.98] disabled:opacity-60"
+            >
+              <Plus className="h-4 w-4" />
+              <span>حفظ وإضافة مصروف آخر</span>
+            </button>
+          )}
+
           {/* Delete button when editing */}
           {isEditing && (
             <div className="pt-1">
@@ -5020,24 +6238,43 @@ export function TransactionModal({
 
 ````ts
 import { useState } from 'react';
+import { Capacitor } from '@capacitor/core';
 import {
   Copy,
   FileSpreadsheet,
   FileText,
   Loader2,
   MessageCircle,
+  Printer,
   Share2,
   X,
 } from 'lucide-react';
-import type { MonthlyExportData } from '../utils/exportReports';
-import { markBackupCompleted } from '../db/database';
+import { useModalBehavior } from '../hooks/useModalBehavior';
+import type { MonthlyExportData } from '../utils/exportTypes';
 import { formatMonthArabic, generateWhatsAppSummary } from '../utils/format';
+import { copyTextToClipboard, shareTextContent } from '../utils/shareFile';
 
 interface ExportShareModalProps {
   isOpen: boolean;
   data: MonthlyExportData;
   onClose: () => void;
   onToast: (message: string) => void;
+}
+
+async function importWithChunkRecovery<T>(loader: () => Promise<T>): Promise<T> {
+  try {
+    return await loader();
+  } catch (err) {
+    const msg = err instanceof Error ? err.message.toLowerCase() : '';
+    if (
+      msg.includes('dynamically imported module') ||
+      msg.includes('chunk') ||
+      msg.includes('loading css')
+    ) {
+      window.location.reload();
+    }
+    throw err;
+  }
 }
 
 export function ExportShareModal({
@@ -5048,9 +6285,12 @@ export function ExportShareModal({
 }: ExportShareModalProps) {
   const [busyAction, setBusyAction] = useState<'pdf' | 'xlsx' | null>(null);
 
+  useModalBehavior(isOpen, onClose);
+
   if (!isOpen) return null;
 
   const monthTitle = formatMonthArabic(data.monthKey);
+  const isNative = Capacitor.isNativePlatform();
 
   const buildSummaryText = () =>
     generateWhatsAppSummary({
@@ -5060,29 +6300,16 @@ export function ExportShareModal({
       carryOverEnabled: data.carryOverEnabled,
       totalSpent: data.totalSpent,
       remaining: data.remaining,
+      monthSavingsAdded: data.monthSavingsAdded,
+      monthSavingsWithdrawn: data.monthSavingsWithdrawn,
       savingsBalance: data.savingsBalance,
       currencySymbol: data.currencySymbol,
       categoriesBreakdown: data.breakdown,
     });
 
-  const copySummaryToClipboard = async (text: string) => {
-    if (navigator.clipboard?.writeText) {
-      await navigator.clipboard.writeText(text);
-    } else {
-      const textarea = document.createElement('textarea');
-      textarea.value = text;
-      textarea.style.position = 'fixed';
-      textarea.style.opacity = '0';
-      document.body.appendChild(textarea);
-      textarea.select();
-      document.execCommand('copy');
-      document.body.removeChild(textarea);
-    }
-  };
-
   const handleCopyOnly = async () => {
     try {
-      await copySummaryToClipboard(buildSummaryText());
+      await copyTextToClipboard(buildSummaryText());
       onToast('تم نسخ ملخص الشهر للواتساب ✓');
       onClose();
     } catch {
@@ -5091,33 +6318,33 @@ export function ExportShareModal({
   };
 
   const handleWhatsAppShare = async () => {
-    const text = buildSummaryText();
-    if (typeof navigator.share === 'function') {
-      try {
-        await navigator.share({
-          title: `ملخص مصروف البيت - ${monthTitle}`,
-          text,
-        });
+    try {
+      const result = await shareTextContent(
+        `ملخص مصروف البيت - ${monthTitle}`,
+        buildSummaryText(),
+      );
+      if (result === 'shared') {
         onClose();
-        return;
-      } catch (err) {
-        if (err instanceof Error && err.name === 'AbortError') return;
+      } else if (result === 'copied') {
+        onToast('تم نسخ ملخص الشهر للواتساب ✓');
+        onClose();
       }
+    } catch {
+      onToast('تعذر مشاركة أو نسخ الملخص');
     }
-    await handleCopyOnly();
   };
 
   const handleExportPdf = async () => {
     setBusyAction('pdf');
     try {
-      const { exportMonthToPdf } = await import('../utils/exportReports');
+      const { exportMonthToPdf } = await importWithChunkRecovery(
+        () => import('../utils/exportPdf'),
+      );
       const result = await exportMonthToPdf(data);
       if (result === 'shared') {
-        await markBackupCompleted();
         onToast('تمت مشاركة ملف PDF ✓');
         onClose();
       } else if (result === 'downloaded') {
-        await markBackupCompleted();
         onToast('تم حفظ ملف PDF بنجاح ✓');
         onClose();
       }
@@ -5131,14 +6358,14 @@ export function ExportShareModal({
   const handleExportXlsx = async () => {
     setBusyAction('xlsx');
     try {
-      const { exportMonthToXlsx } = await import('../utils/exportReports');
+      const { exportMonthToXlsx } = await importWithChunkRecovery(
+        () => import('../utils/exportXlsx'),
+      );
       const result = await exportMonthToXlsx(data);
       if (result === 'shared') {
-        await markBackupCompleted();
         onToast('تمت مشاركة ملف Excel ✓');
         onClose();
       } else if (result === 'downloaded') {
-        await markBackupCompleted();
         onToast('تم حفظ ملف Excel (.xlsx) بنجاح ✓');
         onClose();
       }
@@ -5149,9 +6376,16 @@ export function ExportShareModal({
     }
   };
 
+  const handlePrintPage = () => {
+    onClose();
+    setTimeout(() => {
+      window.print();
+    }, 180);
+  };
+
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/45 backdrop-blur-[2px] sm:items-center sm:p-4"
+      className="no-print fixed inset-0 z-50 flex items-end justify-center bg-slate-900/45 backdrop-blur-[2px] sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-label="تصدير ومشاركة ملخص الشهر"
@@ -5249,7 +6483,7 @@ export function ExportShareModal({
                 تصدير / حفظ كملف PDF
               </p>
               <p className="text-xs text-slate-500">
-                تقرير منسق بالملخص وتفاصيل البنود وسجل العمليات للطباعة أو المشاركة
+                تقرير منسق بالملخص وتفاصيل البنود وسجل العمليات للمشاركة أو الحفظ
               </p>
             </div>
           </button>
@@ -5277,6 +6511,28 @@ export function ExportShareModal({
               </p>
             </div>
           </button>
+
+          {/* Selectable Print / Browser Save PDF */}
+          {!isNative && (
+            <button
+              type="button"
+              disabled={busyAction !== null}
+              onClick={handlePrintPage}
+              className="flex w-full items-center gap-3.5 rounded-2xl border border-slate-200 bg-slate-50/70 p-3 text-right transition-colors hover:bg-slate-100 active:scale-[0.99]"
+            >
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-slate-700 text-white">
+                <Printer className="h-4.5 w-4.5" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-extrabold text-slate-900">
+                  طباعة أو حفظ PDF بنص قابل للبحث
+                </p>
+                <p className="text-xs text-slate-500">
+                  يستخدم محرك طباعة المتصفح لإخراج نص عربي قابل للتحديد والنسخ
+                </p>
+              </div>
+            </button>
+          )}
         </div>
       </div>
     </div>
@@ -5331,6 +6587,8 @@ import {
   isNativeCapacitorApp,
   syncDailyReminderNotification,
 } from '../utils/notifications';
+import { useModalBehavior } from '../hooks/useModalBehavior';
+import { shareOrDownloadFile } from '../utils/shareFile';
 import { formatMonthArabic } from '../utils/format';
 
 interface SettingsModalProps {
@@ -5376,6 +6634,8 @@ export function SettingsModal({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [isBusy, setIsBusy] = useState(false);
 
+  useModalBehavior(isOpen, onClose);
+
   if (!isOpen) return null;
 
   const handleToggleCarryOver = async () => {
@@ -5419,42 +6679,18 @@ export function SettingsModal({
       const jsonStr = await exportBackupJson();
       const fileName = `masrouf-el-beit-backup-${new Date().toISOString().slice(0, 10)}.json`;
       const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8' });
-
-      // Web Share API with file fallback to download link (WebView & Capacitor safe)
-      const file = new File([blob], fileName, { type: 'application/json' });
-      const nav = navigator as Navigator & {
-        canShare?: (data?: ShareData) => boolean;
-      };
-
-      if (typeof nav.share === 'function' && nav.canShare?.({ files: [file] })) {
-        try {
-          await nav.share({
-            title: 'نسخة احتياطية - مصروف البيت',
-            files: [file],
-          });
-          await markBackupCompleted();
-          onToast('تمت مشاركة النسخة الاحتياطية ✓');
-          setIsBusy(false);
-          return;
-        } catch (shareErr) {
-          // If user cancelled or WebView rejected file share, fall through to download
-          if (shareErr instanceof Error && shareErr.name === 'AbortError') {
-            setIsBusy(false);
-            return;
-          }
-        }
+      const res = await shareOrDownloadFile(
+        blob,
+        fileName,
+        'نسخة احتياطية - مصروف البيت',
+      );
+      if (res === 'shared') {
+        await markBackupCompleted();
+        onToast('تمت مشاركة النسخة الاحتياطية ✓');
+      } else if (res === 'downloaded') {
+        await markBackupCompleted();
+        onToast('تم تنزيل ملف النسخة الاحتياطية ✓');
       }
-
-      const url = URL.createObjectURL(blob);
-      const anchor = document.createElement('a');
-      anchor.href = url;
-      anchor.download = fileName;
-      document.body.appendChild(anchor);
-      anchor.click();
-      document.body.removeChild(anchor);
-      setTimeout(() => URL.revokeObjectURL(url), 1500);
-      await markBackupCompleted();
-      onToast('تم تنزيل ملف النسخة الاحتياطية ✓');
     } catch {
       setErrorMsg('تعذر تصدير النسخة الاحتياطية');
     } finally {
@@ -5482,10 +6718,15 @@ export function SettingsModal({
     setIsBusy(true);
     setErrorMsg(null);
     try {
-      const { transactionsCount } = await importBackupJson(pendingImportText);
+      const { transactionsCount, skippedCount } =
+        await importBackupJson(pendingImportText);
       setPendingImportText(null);
       setPendingImportFileName('');
-      onToast(`تمت استعادة ${transactionsCount} عملية بنجاح ✓`);
+      onToast(
+        skippedCount > 0
+          ? `تمت استعادة ${transactionsCount} عملية (وتجاهل ${skippedCount} غير صالحة)`
+          : `تمت استعادة ${transactionsCount} عملية بنجاح ✓`,
+      );
       onClose();
     } catch (err) {
       setErrorMsg(
@@ -5595,7 +6836,7 @@ export function SettingsModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/45 backdrop-blur-[2px] sm:items-center sm:p-4"
+      className="no-print fixed inset-0 z-50 flex items-end justify-center bg-slate-900/45 backdrop-blur-[2px] sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-label="الإعدادات والنسخ الاحتياطي"
@@ -5674,31 +6915,33 @@ export function SettingsModal({
           </div>
 
           {/* Currency Selector */}
-          <div className="flex items-center justify-between gap-3 rounded-2xl bg-slate-50/90 p-3.5 ring-1 ring-slate-200/70">
-            <div className="flex items-start gap-2.5">
-              <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
-                <Coins className="h-4 w-4" />
-              </span>
-              <div>
-                <p className="text-sm font-bold text-slate-900">العملة المستخدمة</p>
-                <p className="mt-0.5 text-xs text-slate-500">
-                  اختاري عملة بلدك للعرض والتقارير
-                </p>
+          <div className="rounded-2xl bg-slate-50/90 p-3.5 ring-1 ring-slate-200/70">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-start gap-2.5">
+                <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
+                  <Coins className="h-4 w-4" />
+                </span>
+                <div>
+                  <p className="text-sm font-bold text-slate-900">العملة المستخدمة</p>
+                  <p className="mt-0.5 text-xs text-slate-500">
+                    لتغيير رمز العرض فقط — لا يحوّل المبالغ المسجلة سابقاً
+                  </p>
+                </div>
               </div>
-            </div>
 
-            <select
-              value={currencyCode}
-              onChange={(e) => void handleCurrencyChange(e.target.value)}
-              aria-label="العملة المستخدمة"
-              className="rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs font-extrabold text-slate-800 focus:border-teal-600 focus:outline-none"
-            >
-              {SUPPORTED_CURRENCIES.map((cur) => (
-                <option key={cur.code} value={cur.code}>
-                  {cur.label}
-                </option>
-              ))}
-            </select>
+              <select
+                value={currencyCode}
+                onChange={(e) => void handleCurrencyChange(e.target.value)}
+                aria-label="العملة المستخدمة"
+                className="rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs font-extrabold text-slate-800 focus:border-teal-600 focus:outline-none"
+              >
+                {SUPPORTED_CURRENCIES.map((cur) => (
+                  <option key={cur.code} value={cur.code}>
+                    {cur.label}
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
 
           {/* Carry Over Setting */}
@@ -6087,6 +7330,7 @@ export function SettingsModal({
 
 ````ts
 import { CheckCircle2, MoreVertical, Share, Smartphone, X } from 'lucide-react';
+import { useModalBehavior } from '../hooks/useModalBehavior';
 
 interface InstallGuideModalProps {
   isOpen: boolean;
@@ -6099,11 +7343,12 @@ export function InstallGuideModal({
   isInstalled,
   onClose,
 }: InstallGuideModalProps) {
+  useModalBehavior(isOpen, onClose);
   if (!isOpen) return null;
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/45 backdrop-blur-[2px] sm:items-center sm:p-4"
+      className="no-print fixed inset-0 z-50 flex items-end justify-center bg-slate-900/45 backdrop-blur-[2px] sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-label="تثبيت التطبيق على الموبايل"
@@ -6203,8 +7448,9 @@ android {
         applicationId "com.masroufelbeit.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 4
-        versionName "1.0.4"
+        def ciRun = System.getenv("GITHUB_RUN_NUMBER")
+        versionCode ciRun ? Math.max(5, ciRun.toInteger() + 10) : 5
+        versionName System.getenv("APP_VERSION_NAME") ?: "1.1.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -6310,7 +7556,6 @@ try {
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
 </manifest>
 ````
 

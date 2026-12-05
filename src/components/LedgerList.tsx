@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { ArrowDownLeft, Clock, PiggyBank, ReceiptText, Search, X } from 'lucide-react';
 import {
   getCategoryIcon,
+  SAVINGS_CATEGORY_ID,
   SAVINGS_WITHDRAW_METHOD,
   type ExpenseCategory,
 } from '../constants/categories';
@@ -10,6 +11,7 @@ import {
   formatDateHeaderArabic,
   formatEGP,
   formatTimeArabic,
+  normalizeArabicText,
   toLocalDateKey,
 } from '../utils/format';
 
@@ -38,7 +40,7 @@ export function LedgerList({
   const [searchQuery, setSearchQuery] = useState('');
 
   const filteredTransactions = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
+    const q = normalizeArabicText(searchQuery);
 
     return [...transactions]
       .sort(
@@ -60,7 +62,7 @@ export function LedgerList({
             : 'استلام مصروف';
           const method = tx.paymentMethod ?? '';
           const note = tx.note ?? '';
-          const haystack = `${catName} ${method} ${note}`.toLowerCase();
+          const haystack = normalizeArabicText(`${catName} ${method} ${note}`);
           if (!haystack.includes(q)) return false;
         }
         return true;
@@ -75,17 +77,24 @@ export function LedgerList({
 
     for (const tx of filteredTransactions) {
       const dateKey = toLocalDateKey(tx.timestamp);
+      const isRealExpense =
+        tx.type === 'expense' && tx.categoryId !== SAVINGS_CATEGORY_ID;
+      const isRealIncome =
+        tx.type === 'income' && tx.paymentMethod !== SAVINGS_WITHDRAW_METHOD;
+      const spentDelta = isRealExpense ? tx.amount : 0;
+      const incomeDelta = isRealIncome ? tx.amount : 0;
+
       const existing = groups.get(dateKey);
       if (existing) {
         existing.items.push(tx);
-        if (tx.type === 'expense') existing.daySpent += tx.amount;
-        else existing.dayIncome += tx.amount;
+        existing.daySpent += spentDelta;
+        existing.dayIncome += incomeDelta;
       } else {
         groups.set(dateKey, {
           dateKey,
           items: [tx],
-          daySpent: tx.type === 'expense' ? tx.amount : 0,
-          dayIncome: tx.type === 'income' ? tx.amount : 0,
+          daySpent: spentDelta,
+          dayIncome: incomeDelta,
         });
       }
     }

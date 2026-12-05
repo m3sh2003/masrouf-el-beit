@@ -67,3 +67,25 @@
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+
+@media print {
+  body {
+    background: #ffffff !important;
+    padding: 0 !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  header {
+    position: static !important;
+    border: none !important;
+    background: #ffffff !important;
+  }
+
+  section {
+    box-shadow: none !important;
+    break-inside: avoid;
+  }
+}

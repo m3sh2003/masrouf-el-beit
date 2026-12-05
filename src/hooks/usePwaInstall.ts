@@ -1,69 +1,90 @@
 import { useCallback, useEffect, useState } from 'react';
+import { Capacitor } from '@capacitor/core';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>;
 }
 
-export function usePwaInstall() {
-  const [deferredPrompt, setDeferredPrompt] =
-    useState<BeforeInstallPromptEvent | null>(null);
-  const [isInstalled, setIsInstalled] = useState<boolean>(() => {
-    if (typeof window === 'undefined') return false;
-    const standaloneMatch = window.matchMedia?.(
-      '(display-mode: standalone)',
-    ).matches;
-    const iosStandalone = Boolean(
-      (navigator as Navigator & { standalone?: boolean }).standalone,
-    );
-    return Boolean(standaloneMatch || iosStandalone);
+// Capture beforeinstallprompt at module load before React mounts
+let cachedPrompt: BeforeInstallPromptEvent | null = null;
+let installedFlag = Capacitor.isNativePlatform()
+  ? true
+  : typeof window !== 'undefined'
+    ? Boolean(
+        window.matchMedia?.('(display-mode: standalone)').matches ||
+          (navigator as Navigator & { standalone?: boolean }).standalone,
+      )
+    : false;
+
+const listeners = new Set<() => void>();
+
+function notifyListeners() {
+  for (const listener of listeners) listener();
+}
+
+if (typeof window !== 'undefined' && !Capacitor.isNativePlatform()) {
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    cachedPrompt = e as BeforeInstallPromptEvent;
+    notifyListeners();
   });
 
+  window.addEventListener('appinstalled', () => {
+    installedFlag = true;
+    cachedPrompt = null;
+    notifyListeners();
+  });
+}
+
+export function usePwaInstall() {
+  const [, setTick] = useState(0);
+
   useEffect(() => {
+    const onChange = () => setTick((t) => t + 1);
+    listeners.add(onChange);
+
+    if (Capacitor.isNativePlatform()) {
+      installedFlag = true;
+      return () => {
+        listeners.delete(onChange);
+      };
+    }
+
     const mediaQuery = window.matchMedia?.('(display-mode: standalone)');
     const handleDisplayChange = (e: MediaQueryListEvent) => {
-      if (e.matches) setIsInstalled(true);
+      if (e.matches) {
+        installedFlag = true;
+        notifyListeners();
+      }
     };
     mediaQuery?.addEventListener?.('change', handleDisplayChange);
 
-    const handleBeforeInstall = (e: Event) => {
-      e.preventDefault();
-      setDeferredPrompt(e as BeforeInstallPromptEvent);
-    };
-
-    const handleAppInstalled = () => {
-      setIsInstalled(true);
-      setDeferredPrompt(null);
-    };
-
-    window.addEventListener('beforeinstallprompt', handleBeforeInstall);
-    window.addEventListener('appinstalled', handleAppInstalled);
-
     return () => {
+      listeners.delete(onChange);
       mediaQuery?.removeEventListener?.('change', handleDisplayChange);
-      window.removeEventListener('beforeinstallprompt', handleBeforeInstall);
-      window.removeEventListener('appinstalled', handleAppInstalled);
     };
   }, []);
 
   const triggerInstall = useCallback(async (): Promise<
     'accepted' | 'dismissed' | 'manual'
   > => {
-    if (!deferredPrompt) {
+    if (!cachedPrompt) {
       return 'manual';
     }
-    await deferredPrompt.prompt();
-    const { outcome } = await deferredPrompt.userChoice;
+    await cachedPrompt.prompt();
+    const { outcome } = await cachedPrompt.userChoice;
     if (outcome === 'accepted') {
-      setDeferredPrompt(null);
-      setIsInstalled(true);
+      cachedPrompt = null;
+      installedFlag = true;
+      notifyListeners();
     }
     return outcome;
-  }, [deferredPrompt]);
+  }, []);
 
   return {
-    isInstalled,
-    canPromptNatively: Boolean(deferredPrompt),
+    isInstalled: installedFlag,
+    canPromptNatively: Boolean(cachedPrompt),
     triggerInstall,
   };
 }

@@ -33,9 +33,10 @@ jobs:
           echo "ANDROID_HOME=$ANDROID_HOME"
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null 2>&1 || true
 
-      - name: Install dependencies & build web bundle
+      - name: Install dependencies, run tests & build web bundle
         run: |
           npm install
+          npm test
           npm run build
           npx cap sync android
 
@@ -90,8 +91,8 @@ jobs:
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.${{ github.run_number }}
-          name: مصروف البيت v1.0.${{ github.run_number }}
+          tag_name: v1.1.${{ github.run_number }}
+          name: مصروف البيت v1.1.${{ github.run_number }}
           body: |
             تطبيق **مصروف البيت** للأندرويد (v1.1.0).
             - للتثبيت المباشر على الموبايل: نزّل ملف `masrouf-el-beit.apk`.

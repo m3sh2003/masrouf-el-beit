@@ -1,3 +1,4 @@
+import { Capacitor } from '@capacitor/core';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import {
@@ -35,6 +36,7 @@ import {
   getCurrencyByCode,
 } from './constants/currencies';
 import {
+  addTransaction,
   db,
   DEFAULT_RECURRING_BILLS,
   exportBackupJson,
@@ -47,13 +49,17 @@ import {
   type TransactionType,
 } from './db/database';
 import { usePwaInstall } from './hooks/usePwaInstall';
+import { syncDailyReminderNotification } from './utils/notifications';
 import { shareOrDownloadFile } from './utils/shareFile';
 import {
   formatMonthArabic,
   getCurrentMonthKey,
   shiftMonthKey,
 } from './utils/format';
-import { computeMonthSummary } from './utils/summary';
+import {
+  computeMonthSummary,
+  computePrevMonthSpentForPeriod,
+} from './utils/summary';
 
 const STARTER_EXPENSE_NOTES: QuickNoteSuggestion[] = [
   { note: 'عيش', categoryId: 'bakery' },
@@ -85,18 +91,22 @@ export default function App() {
   const [installGuideOpen, setInstallGuideOpen] = useState(false);
   const [showFloatingAdd, setShowFloatingAdd] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [undoDeletedTx, setUndoDeletedTx] = useState<Transaction | null>(null);
   const toastTimerRef = useRef<number | null>(null);
+  const reminderSyncedRef = useRef(false);
 
   const { isInstalled, canPromptNatively, triggerInstall } = usePwaInstall();
 
-  const showToast = useCallback((msg: string) => {
+  const showToast = useCallback((msg: string, undoTx: Transaction | null = null) => {
     setToastMessage(msg);
+    setUndoDeletedTx(undoTx);
     if (toastTimerRef.current !== null) {
       window.clearTimeout(toastTimerRef.current);
     }
     toastTimerRef.current = window.setTimeout(() => {
       setToastMessage(null);
-    }, 2600);
+      setUndoDeletedTx(null);
+    }, undoTx ? 5000 : 2600);
   }, []);
 
   useEffect(() => {
@@ -118,6 +128,7 @@ export default function App() {
       [monthKey],
     ) ?? [];
 
+  const currentRealMonth = getCurrentMonthKey();
   const prevMonthKey = useMemo(() => shiftMonthKey(monthKey, -1), [monthKey]);
   const prevMonthSpent =
     useLiveQuery(async () => {
@@ -125,16 +136,13 @@ export default function App() {
         .where('monthKey')
         .equals(prevMonthKey)
         .toArray();
-      let spent = 0;
-      for (const tx of prevTxs) {
-        if (tx.type === 'expense' && tx.categoryId !== SAVINGS_CATEGORY_ID) {
-          spent += tx.amount;
-        }
-      }
-      return Math.round(spent * 100) / 100;
-    }, [prevMonthKey]) ?? 0;
+      const maxDay =
+        monthKey === currentRealMonth ? new Date().getDate() : undefined;
+      return computePrevMonthSpentForPeriod(prevTxs, maxDay);
+    }, [prevMonthKey, monthKey, currentRealMonth]) ?? 0;
 
-  const allSettings = useLiveQuery(() => db.settings.toArray(), []) ?? [];
+  const rawSettingsQuery = useLiveQuery(() => db.settings.toArray(), []);
+  const allSettings = rawSettingsQuery ?? [];
   const settingsMap = useMemo(() => {
     const m = new Map<string, unknown>();
     for (const s of allSettings) m.set(s.key, s.value);
@@ -146,6 +154,14 @@ export default function App() {
   const dailyReminderEnabled = Boolean(
     settingsMap.get(SETTINGS_KEYS.DAILY_REMINDER_ENABLED),
   );
+
+  useEffect(() => {
+    if (rawSettingsQuery === undefined || reminderSyncedRef.current) return;
+    reminderSyncedRef.current = true;
+    if (Capacitor.isNativePlatform() && dailyReminderEnabled) {
+      void syncDailyReminderNotification(true);
+    }
+  }, [rawSettingsQuery, dailyReminderEnabled]);
   const currencyCode =
     (settingsMap.get(SETTINGS_KEYS.CURRENCY) as string | undefined) ??
     DEFAULT_CURRENCY_CODE;
@@ -295,7 +311,6 @@ export default function App() {
     [monthKey, monthTransactions, carryOverEnabled, priorBalance, categoriesMap],
   );
 
-  const currentRealMonth = getCurrentMonthKey();
   const shouldShowBackupReminder = useMemo(() => {
     if (recentMeta.totalCount < 3) return false;
     if (backupDismissedMonth === currentRealMonth) return false;
@@ -382,7 +397,7 @@ export default function App() {
               </div>
             </div>
 
-            <div className="flex items-center gap-1.5">
+            <div className="no-print flex items-center gap-1.5">
               {!isInstalled && (
                 <button
                   type="button"
@@ -419,7 +434,7 @@ export default function App() {
           </div>
 
           {/* Month Switcher */}
-          <div className="mt-3 flex items-center justify-between gap-1 rounded-2xl bg-white p-1.5 shadow-xs ring-1 ring-slate-200/75">
+          <div className="no-print mt-3 flex items-center justify-between gap-1 rounded-2xl bg-white p-1.5 shadow-xs ring-1 ring-slate-200/75">
             <button
               type="button"
               onClick={() => setMonthKey((m) => shiftMonthKey(m, -1))}
@@ -472,7 +487,7 @@ export default function App() {
         />
 
         {/* Primary Action Buttons */}
-        <section aria-label="إجراءات سريعة" className="grid grid-cols-2 gap-3">
+        <section aria-label="إجراءات سريعة" className="no-print grid grid-cols-2 gap-3">
           <button
             type="button"
             onClick={() => openNewModal('expense')}
@@ -542,7 +557,7 @@ export default function App() {
 
         {/* Gentle Monthly Backup Reminder */}
         {shouldShowBackupReminder && (
-          <div className="flex items-center justify-between gap-2.5 rounded-2xl border border-amber-200 bg-amber-50/80 px-3.5 py-2.5">
+          <div className="no-print flex items-center justify-between gap-2.5 rounded-2xl border border-amber-200 bg-amber-50/80 px-3.5 py-2.5">
             <div className="flex min-w-0 items-center gap-2">
               <ShieldCheck className="h-5 w-5 shrink-0 text-amber-700" />
               <p className="text-xs font-bold text-amber-900">
@@ -606,7 +621,7 @@ export default function App() {
             type="button"
             onClick={() => openNewModal('expense')}
             aria-label="تسجيل مصروف سريع"
-            className="fixed bottom-5 left-5 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-[#0F766E] text-white shadow-xl shadow-teal-900/25 ring-4 ring-white transition-transform hover:bg-teal-800 active:scale-90"
+            className="no-print fixed bottom-5 left-5 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-[#0F766E] text-white shadow-xl shadow-teal-900/25 ring-4 ring-white transition-transform hover:bg-teal-800 active:scale-90"
           >
             <Plus className="h-7 w-7" />
           </button>
@@ -640,6 +655,7 @@ export default function App() {
           setTxInitialRecurringBillId(null);
         }}
         onSuccess={showToast}
+        onDeleted={(deletedTx) => showToast('تم حذف العملية', deletedTx)}
       />
 
       {/* Export & Share Modal (WhatsApp / PDF / Excel) */}
@@ -686,14 +702,36 @@ export default function App() {
         onClose={() => setInstallGuideOpen(false)}
       />
 
-      {/* Non-intrusive Toast */}
+      {/* Non-intrusive Toast + Undo Snackbar */}
       {toastMessage && (
         <div
           role="status"
           aria-live="polite"
-          className="animate-toast-in fixed bottom-6 left-1/2 z-50 -translate-x-1/2 whitespace-nowrap rounded-full bg-slate-900/92 px-4 py-2.5 text-xs font-bold text-white shadow-lg backdrop-blur-sm"
+          className="no-print animate-toast-in fixed bottom-6 left-1/2 z-50 flex -translate-x-1/2 items-center gap-3 whitespace-nowrap rounded-full bg-slate-900/92 px-4 py-2.5 text-xs font-bold text-white shadow-lg backdrop-blur-sm"
         >
-          {toastMessage}
+          <span>{toastMessage}</span>
+          {undoDeletedTx && (
+            <button
+              type="button"
+              onClick={() => {
+                const tx = undoDeletedTx;
+                setUndoDeletedTx(null);
+                void addTransaction({
+                  type: tx.type,
+                  amount: tx.amount,
+                  categoryId: tx.categoryId,
+                  paymentMethod: tx.paymentMethod,
+                  recurringBillId: tx.recurringBillId,
+                  note: tx.note,
+                  timestamp: tx.timestamp,
+                  monthKey: tx.monthKey,
+                }).then(() => showToast('تم استرجاع العملية ✓'));
+              }}
+              className="rounded-full bg-emerald-500 px-2.5 py-1 text-[11px] font-extrabold text-white active:scale-95"
+            >
+              تراجع
+            </button>
+          )}
         </div>
       )}
     </div>

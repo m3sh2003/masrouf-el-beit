@@ -1,10 +1,8 @@
-import * as XLSX from 'xlsx';
 import {
   MISC_CATEGORY,
   SAVINGS_WITHDRAW_METHOD,
-  type ExpenseCategory,
 } from '../constants/categories';
-import type { Transaction } from '../db/database';
+import type { MonthlyExportData } from './exportTypes';
 import {
   formatDateHeaderArabic,
   formatEGP,
@@ -12,147 +10,8 @@ import {
   formatNumber,
   formatTimeArabic,
   toLocalDateKey,
-  type CategorySummaryRow,
 } from './format';
 import { shareOrDownloadFile } from './shareFile';
-
-export interface MonthlyExportData {
-  monthKey: string;
-  monthIncome: number;
-  carriedOver: number;
-  carryOverEnabled: boolean;
-  totalSpent: number;
-  remaining: number;
-  monthSavingsAdded?: number;
-  monthSavingsWithdrawn?: number;
-  savingsBalance: number;
-  currencySymbol: string;
-  breakdown: CategorySummaryRow[];
-  transactions: Transaction[];
-  categoriesMap: Map<string, ExpenseCategory>;
-}
-
-export async function exportMonthToXlsx(
-  data: MonthlyExportData,
-): Promise<'shared' | 'downloaded' | 'cancelled'> {
-  const monthTitle = formatMonthArabic(data.monthKey);
-  const wb = XLSX.utils.book_new();
-  wb.Workbook = { Views: [{ RTL: true }] };
-
-  // Sheet 1: Monthly Summary + Category Breakdown
-  const sym = data.currencySymbol || 'ج.م';
-  const summaryRows: (string | number)[][] = [
-    ['تقرير مصروف البيت', monthTitle],
-    [],
-    ['البند', `القيمة (${sym})`],
-    ['إجمالي المصروف المستلم', Math.round(data.monthIncome * 100) / 100],
-  ];
-
-  if (data.carryOverEnabled && data.carriedOver !== 0) {
-    summaryRows.push([
-      'مرحل من الشهر السابق',
-      Math.round(data.carriedOver * 100) / 100,
-    ]);
-  }
-
-  if (data.monthSavingsWithdrawn && data.monthSavingsWithdrawn > 0) {
-    summaryRows.push([
-      'مسحوب من التحويش',
-      Math.round(data.monthSavingsWithdrawn * 100) / 100,
-    ]);
-  }
-
-  summaryRows.push(
-    ['إجمالي اللي اتصرف فعلياً', Math.round(data.totalSpent * 100) / 100],
-  );
-
-  if (data.monthSavingsAdded && data.monthSavingsAdded > 0) {
-    summaryRows.push([
-      'محجوز للتحويش هذا الشهر',
-      Math.round(data.monthSavingsAdded * 100) / 100,
-    ]);
-  }
-
-  summaryRows.push(
-    ['المتبقي حالياً', Math.round(data.remaining * 100) / 100],
-    ['رصيد التحويش المتراكم', Math.round(data.savingsBalance * 100) / 100],
-    [],
-    ['تفاصيل المصاريف حسب البند', `المبلغ (${sym})`, 'النسبة (%)', 'عدد العمليات'],
-  );
-
-  for (const row of data.breakdown) {
-    summaryRows.push([
-      row.category.name,
-      Math.round(row.total * 100) / 100,
-      `${row.percentage.toFixed(1)}%`,
-      row.count,
-    ]);
-  }
-
-  const wsSummary = XLSX.utils.aoa_to_sheet(summaryRows);
-  wsSummary['!views'] = [{ RTL: true }];
-  wsSummary['!cols'] = [{ wch: 28 }, { wch: 18 }, { wch: 14 }, { wch: 14 }];
-  XLSX.utils.book_append_sheet(wb, wsSummary, 'ملخص الشهر');
-
-  // Sheet 2: Full Chronological Transactions Ledger
-  const sortedTxs = [...data.transactions].sort(
-    (a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime(),
-  );
-
-  const ledgerRows: (string | number)[][] = [
-    ['التاريخ', 'الوقت', 'النوع', 'البند / طريقة الاستلام', `المبلغ (${sym})`, 'ملاحظة'],
-  ];
-
-  for (const tx of sortedTxs) {
-    const dateStr = toLocalDateKey(tx.timestamp);
-    const timeStr = formatTimeArabic(tx.timestamp);
-    const typeLabel =
-      tx.type === 'income'
-        ? tx.paymentMethod === SAVINGS_WITHDRAW_METHOD
-          ? 'سحب تحويش'
-          : 'مستلم'
-        : 'مصروف';
-    const catOrMethod =
-      tx.type === 'income'
-        ? tx.paymentMethod || 'كاش'
-        : (data.categoriesMap.get(tx.categoryId || MISC_CATEGORY.id)?.name ??
-          MISC_CATEGORY.name);
-
-    ledgerRows.push([
-      dateStr,
-      timeStr,
-      typeLabel,
-      catOrMethod,
-      Math.round(tx.amount * 100) / 100,
-      tx.note || '',
-    ]);
-  }
-
-  const wsLedger = XLSX.utils.aoa_to_sheet(ledgerRows);
-  wsLedger['!views'] = [{ RTL: true }];
-  wsLedger['!cols'] = [
-    { wch: 14 },
-    { wch: 12 },
-    { wch: 10 },
-    { wch: 26 },
-    { wch: 15 },
-    { wch: 32 },
-  ];
-  XLSX.utils.book_append_sheet(wb, wsLedger, 'سجل العمليات');
-
-  const arrayBuffer = XLSX.write(wb, { bookType: 'xlsx', type: 'array' }) as ArrayBuffer;
-  const blob = new Blob([arrayBuffer], {
-    type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-  });
-
-  return shareOrDownloadFile(
-    blob,
-    `masrouf-el-beit-${data.monthKey}.xlsx`,
-    `تقرير مصروف البيت - ${monthTitle}`,
-  );
-}
-
-// --- Pure JS JPEG-to-PDF 1.4 Builder (A4 Portrait, Multi-Page, Arabic-perfect via Canvas) ---
 
 function base64ToBytes(base64: string): Uint8Array {
   const binary = atob(base64);
@@ -182,29 +41,19 @@ function buildPdfFromJpegPages(
   pushText('%PDF-1.4\n%\xFF\xFF\xFF\xFF\n');
 
   const pageCount = pages.length;
-  // Object layout:
-  // 1: Catalog
-  // 2: Pages
-  // For each page i (0..pageCount-1):
-  //   pageObj = 3 + i*3
-  //   contentObj = 4 + i*3
-  //   imageObj = 5 + i*3
   const pageObjIds: number[] = [];
   for (let i = 0; i < pageCount; i++) {
     pageObjIds.push(3 + i * 3);
   }
 
-  // 1: Catalog
   offsets[1] = byteOffset;
   pushText('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
 
-  // 2: Pages
   offsets[2] = byteOffset;
   pushText(
     `2 0 obj\n<< /Type /Pages /Kids [${pageObjIds.map((id) => `${id} 0 R`).join(' ')}] /Count ${pageCount} >>\nendobj\n`,
   );
 
-  // A4 in points: 595.28 x 841.89
   const a4W = 595.28;
   const a4H = 841.89;
 
@@ -216,19 +65,16 @@ function buildPdfFromJpegPages(
 
     const contentStream = `q\n${a4W.toFixed(2)} 0 0 ${a4H.toFixed(2)} 0 0 cm\n/Im0 Do\nQ\n`;
 
-    // Page object
     offsets[pageId] = byteOffset;
     pushText(
       `${pageId} 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${a4W} ${a4H}] /Resources << /XObject << /Im0 ${imgId} 0 R >> >> /Contents ${contentId} 0 R >>\nendobj\n`,
     );
 
-    // Content stream object
     offsets[contentId] = byteOffset;
     pushText(
       `${contentId} 0 obj\n<< /Length ${contentStream.length} >>\nstream\n${contentStream}endstream\nendobj\n`,
     );
 
-    // Image XObject
     offsets[imgId] = byteOffset;
     pushText(
       `${imgId} 0 obj\n<< /Type /XObject /Subtype /Image /Width ${widthPx} /Height ${heightPx} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpegBytes.length} >>\nstream\n`,
@@ -276,6 +122,13 @@ function drawRoundedRect(
   ctx.lineTo(x, y + r);
   ctx.quadraticCurveTo(x, y, x + r, y);
   ctx.closePath();
+}
+
+function truncateNote(raw: string, maxChars = 32): string {
+  const clean = raw.trim();
+  if (!clean) return '—';
+  if (clean.length <= maxChars) return clean;
+  return `${clean.slice(0, maxChars - 1)}…`;
 }
 
 export async function exportMonthToPdf(
@@ -329,7 +182,6 @@ export async function exportMonthToPdf(
     ctx = next.ctx;
     pages.push(canvas);
 
-    // Compact continuation header
     ctx.fillStyle = '#0F766E';
     ctx.font = `700 24px ${FONT}`;
     ctx.textAlign = 'right';
@@ -343,7 +195,6 @@ export async function exportMonthToPdf(
     return 118;
   };
 
-  // --- Header Banner ---
   drawRoundedRect(ctx, MARGIN, 48, CONTENT_W, 132, 24);
   ctx.fillStyle = '#0F766E';
   ctx.fill();
@@ -363,7 +214,6 @@ export async function exportMonthToPdf(
 
   let y = 210;
 
-  // --- Summary Cards (3 columns) ---
   const sym = data.currencySymbol || 'ج.م';
   const cardGap = 20;
   const cardW = (CONTENT_W - cardGap * 2) / 3;
@@ -415,7 +265,11 @@ export async function exportMonthToPdf(
 
   y += 142;
 
-  if (data.savingsBalance > 0 || (data.monthSavingsAdded ?? 0) > 0 || (data.monthSavingsWithdrawn ?? 0) > 0) {
+  if (
+    data.savingsBalance > 0 ||
+    (data.monthSavingsAdded ?? 0) > 0 ||
+    (data.monthSavingsWithdrawn ?? 0) > 0
+  ) {
     drawRoundedRect(ctx, MARGIN, y, CONTENT_W, 56, 14);
     ctx.fillStyle = '#EFF6FF';
     ctx.fill();
@@ -447,7 +301,6 @@ export async function exportMonthToPdf(
     y += 18;
   }
 
-  // --- Category Breakdown Section ---
   ctx.textAlign = 'right';
   ctx.fillStyle = '#0F172A';
   ctx.font = `800 28px ${FONT}`;
@@ -464,7 +317,6 @@ export async function exportMonthToPdf(
     ctx.fillText('لا توجد مصروفات مسجلة في هذا الشهر', W / 2, y + 44);
     y += 100;
   } else {
-    // Table Header
     drawRoundedRect(ctx, MARGIN, y, CONTENT_W, 50, 12);
     ctx.fillStyle = '#F1F5F9';
     ctx.fill();
@@ -485,7 +337,6 @@ export async function exportMonthToPdf(
       ctx.fillStyle = '#FFFFFF';
       ctx.fillRect(MARGIN, y, CONTENT_W, 50);
 
-      // Colored dot
       ctx.beginPath();
       ctx.arc(W - MARGIN - 24, y + 25, 8, 0, Math.PI * 2);
       ctx.fillStyle = row.category.color;
@@ -521,7 +372,6 @@ export async function exportMonthToPdf(
     y += 28;
   }
 
-  // --- Transactions Ledger Table ---
   y = ensureSpace(130, y);
   ctx.textAlign = 'right';
   ctx.fillStyle = '#0F172A';
@@ -576,7 +426,7 @@ export async function exportMonthToPdf(
         : (data.categoriesMap.get(tx.categoryId || MISC_CATEGORY.id)?.name ??
           MISC_CATEGORY.name);
       const dateTime = `${toLocalDateKey(tx.timestamp)} • ${formatTimeArabic(tx.timestamp)}`;
-      const noteText = (tx.note || '—').slice(0, 34);
+      const noteText = truncateNote(tx.note, 32);
 
       ctx.textAlign = 'right';
       ctx.fillStyle = '#0F172A';

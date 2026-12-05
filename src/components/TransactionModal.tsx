@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useLiveQuery } from 'dexie-react-hooks';
 import { CalendarClock, Check, PiggyBank, Plus, Trash2, Wallet, X } from 'lucide-react';
 import {
   getCategoryIcon,
@@ -10,19 +11,24 @@ import {
 import type { CurrencyOption } from '../constants/currencies';
 import {
   addTransaction,
+  db,
   deleteTransaction,
+  toMonthKeyFromIso,
   updateTransaction,
   type Transaction,
   type TransactionType,
 } from '../db/database';
+import { useModalBehavior } from '../hooks/useModalBehavior';
 import {
   evaluateAmountExpression,
   formatDateTimeFullArabic,
   formatEGP,
+  formatMonthArabic,
   fromLocalDateTimeInputValue,
   normalizeNumericInput,
   toLocalDateTimeInputValue,
 } from '../utils/format';
+import { computeSavingsBalanceAt } from '../utils/summary';
 
 export interface QuickNoteSuggestion {
   note: string;
@@ -45,6 +51,7 @@ interface TransactionModalProps {
   currency: CurrencyOption;
   onClose: () => void;
   onSuccess: (message: string) => void;
+  onDeleted?: (deletedTx: Transaction) => void;
 }
 
 export function TransactionModal({
@@ -62,6 +69,7 @@ export function TransactionModal({
   currency,
   onClose,
   onSuccess,
+  onDeleted,
 }: TransactionModalProps) {
   const isEditing = Boolean(editingTransaction?.id);
   const activeType: TransactionType = editingTransaction?.type ?? mode;
@@ -76,6 +84,7 @@ export function TransactionModal({
   const [dateTimeLocal, setDateTimeLocal] = useState('');
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
@@ -103,6 +112,7 @@ export function TransactionModal({
     }
 
     setConfirmDelete(false);
+    setConfirmDiscard(false);
     setErrorMsg(null);
     setIsSaving(false);
 
@@ -124,18 +134,52 @@ export function TransactionModal({
     initialRecurringBillId,
   ]);
 
-  if (!isOpen) return null;
-
-  const maxWithdrawableSavings =
-    editingTransaction?.type === 'income' &&
-    editingTransaction.paymentMethod === SAVINGS_WITHDRAW_METHOD
-      ? availableSavings + editingTransaction.amount
-      : availableSavings;
-
   const isExpense = activeType === 'expense';
   const isSavingsDeposit = isExpense && categoryId === SAVINGS_CATEGORY_ID;
   const isSavingsWithdraw =
     !isExpense && paymentMethod === SAVINGS_WITHDRAW_METHOD;
+
+  const allTxsForSavings = useLiveQuery(
+    () =>
+      isOpen && isSavingsWithdraw
+        ? db.transactions.toArray()
+        : Promise.resolve<Transaction[] | undefined>(undefined),
+    [isOpen, isSavingsWithdraw],
+  );
+
+  const currentIsoPreview = fromLocalDateTimeInputValue(dateTimeLocal);
+
+  const maxWithdrawableSavings =
+    allTxsForSavings !== undefined
+      ? computeSavingsBalanceAt(
+          allTxsForSavings,
+          currentIsoPreview,
+          editingTransaction?.id,
+        )
+      : editingTransaction?.type === 'income' &&
+          editingTransaction.paymentMethod === SAVINGS_WITHDRAW_METHOD
+        ? availableSavings + editingTransaction.amount
+        : availableSavings;
+
+  const isDirty = isEditing
+    ? amountText.trim() !== String(editingTransaction?.amount ?? '') ||
+      note.trim() !== (editingTransaction?.note ?? '').trim()
+    : amountText.trim() !==
+        (initialAmount && initialAmount > 0 ? String(initialAmount) : '') ||
+      note.trim() !== (initialNote ?? '').trim();
+
+  const handleAttemptClose = useCallback(() => {
+    if (isSaving) return;
+    if (isDirty && !confirmDiscard) {
+      setConfirmDiscard(true);
+      return;
+    }
+    onClose();
+  }, [isSaving, isDirty, confirmDiscard, onClose]);
+
+  useModalBehavior(isOpen, handleAttemptClose);
+
+  if (!isOpen) return null;
 
   const hasPlusExpr = amountText.includes('+');
   const evaluatedSum = evaluateAmountExpression(amountText);
@@ -143,6 +187,7 @@ export function TransactionModal({
   const handleAmountChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const cleaned = normalizeNumericInput(e.target.value, isExpense);
     setAmountText(cleaned);
+    if (confirmDiscard) setConfirmDiscard(false);
     if (errorMsg) setErrorMsg(null);
   };
 
@@ -159,23 +204,33 @@ export function TransactionModal({
       return;
     }
 
-    if (isSavingsWithdraw && parsedAmount > maxWithdrawableSavings) {
-      setErrorMsg(
-        maxWithdrawableSavings <= 0
-          ? `رصيد التحويش الحالي 0 ${currency.symbol} — أضيفي مبلغاً للتحويش أولاً`
-          : `الحد الأقصى المتاح للسحب من التحويش هو ${formatEGP(maxWithdrawableSavings, currency.symbol)}`,
-      );
-      amountInputRef.current?.focus();
-      return;
-    }
-
     setIsSaving(true);
     setErrorMsg(null);
 
     try {
       const isoTimestamp = fromLocalDateTimeInputValue(dateTimeLocal);
 
+      if (isSavingsWithdraw) {
+        const latestTxs = await db.transactions.toArray();
+        const exactAvailable = computeSavingsBalanceAt(
+          latestTxs,
+          isoTimestamp,
+          editingTransaction?.id,
+        );
+        if (parsedAmount > exactAvailable) {
+          setErrorMsg(
+            exactAvailable <= 0
+              ? `رصيد التحويش في هذا التاريخ هو 0 ${currency.symbol} — أضيفي تحويشاً قبله أولاً`
+              : `الحد الأقصى المتاح للسحب في هذا التاريخ هو ${formatEGP(exactAvailable, currency.symbol)}`,
+          );
+          setIsSaving(false);
+          amountInputRef.current?.focus();
+          return;
+        }
+      }
+
       if (isEditing && editingTransaction?.id !== undefined) {
+        const nextMonthKey = toMonthKeyFromIso(isoTimestamp);
         await updateTransaction(editingTransaction.id, {
           type: activeType,
           amount: parsedAmount,
@@ -185,7 +240,11 @@ export function TransactionModal({
           note,
           timestamp: isoTimestamp,
         });
-        onSuccess('تم حفظ التعديلات بنجاح ✓');
+        onSuccess(
+          nextMonthKey !== editingTransaction.monthKey
+            ? `تم حفظ التعديلات ونقل العملية لشهر ${formatMonthArabic(nextMonthKey)} ✓`
+            : 'تم حفظ التعديلات بنجاح ✓',
+        );
         onClose();
         return;
       }
@@ -205,6 +264,7 @@ export function TransactionModal({
         setAmountText('');
         setNote('');
         setActiveRecurringBillId(undefined);
+        setConfirmDiscard(false);
         setIsSaving(false);
         setTimeout(() => {
           amountInputRef.current?.focus();
@@ -242,8 +302,13 @@ export function TransactionModal({
 
     setIsSaving(true);
     try {
+      const deletedCopy: Transaction = { ...editingTransaction };
       await deleteTransaction(editingTransaction.id);
-      onSuccess('تم حذف العملية بنجاح');
+      if (onDeleted) {
+        onDeleted(deletedCopy);
+      } else {
+        onSuccess('تم حذف العملية بنجاح');
+      }
       onClose();
     } catch {
       setErrorMsg('تعذر حذف العملية');
@@ -251,15 +316,13 @@ export function TransactionModal({
     }
   };
 
-  const currentIsoPreview = fromLocalDateTimeInputValue(dateTimeLocal);
-
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/45 backdrop-blur-[2px] sm:items-center sm:p-4"
+      className="no-print fixed inset-0 z-50 flex items-end justify-center bg-slate-900/45 backdrop-blur-[2px] sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-label={isExpense ? 'تسجيل مصروف' : 'استلام مصروف'}
-      onClick={onClose}
+      onClick={handleAttemptClose}
     >
       <div
         className="animate-sheet-up safe-bottom max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-white p-5 shadow-2xl sm:rounded-3xl"
@@ -267,6 +330,31 @@ export function TransactionModal({
       >
         {/* Drag Handle */}
         <div className="mx-auto mb-3 h-1.5 w-12 rounded-full bg-slate-200 sm:hidden" />
+
+        {/* Unsaved Changes Guard Banner */}
+        {confirmDiscard && (
+          <div className="mb-3 flex items-center justify-between gap-2 rounded-2xl border border-amber-300 bg-amber-50 p-3">
+            <span className="text-xs font-bold text-amber-900">
+              يوجد بيانات غير محفوظة — إغلاق بدون حفظ؟
+            </span>
+            <div className="flex shrink-0 items-center gap-1.5">
+              <button
+                type="button"
+                onClick={onClose}
+                className="rounded-xl bg-amber-600 px-3 py-1.5 text-xs font-extrabold text-white active:scale-95"
+              >
+                إغلاق
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmDiscard(false)}
+                className="rounded-xl bg-white px-2.5 py-1.5 text-xs font-bold text-slate-700 ring-1 ring-slate-200"
+              >
+                متابعة
+              </button>
+            </div>
+          </div>
+        )}
 
         {/* Header */}
         <div className="flex items-center justify-between gap-3">
@@ -308,7 +396,7 @@ export function TransactionModal({
 
           <button
             type="button"
-            onClick={onClose}
+            onClick={handleAttemptClose}
             aria-label="إغلاق"
             className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-slate-500 hover:bg-slate-200 active:scale-95"
           >
@@ -336,7 +424,7 @@ export function TransactionModal({
                   ? `المبلغ المدفوع (${currency.symbol})`
                   : `المبلغ المستلم (${currency.symbol})`}
               </label>
-              {isExpense && !hasPlusExpr && (
+              {isExpense && (
                 <button
                   type="button"
                   onClick={() => {
@@ -347,7 +435,7 @@ export function TransactionModal({
                   }}
                   className="rounded-lg bg-white px-2 py-0.5 text-[11px] font-bold text-teal-800 ring-1 ring-teal-200 active:scale-95"
                 >
-                  + جمع أكثر من طلب
+                  {hasPlusExpr ? '+ رقم آخر' : '+ جمع أكثر من طلب'}
                 </button>
               )}
             </div>
@@ -358,6 +446,7 @@ export function TransactionModal({
                 id="tx-amount"
                 type="text"
                 inputMode="decimal"
+                maxLength={24}
                 placeholder={isExpense ? '0 أو 35+40' : '0'}
                 value={amountText}
                 onChange={handleAmountChange}
@@ -388,7 +477,7 @@ export function TransactionModal({
             </p>
           )}
 
-          {/* Quick Egyptian Banknote Amount Chips */}
+          {/* Quick Banknote Amount Chips */}
           {!isEditing && (
             <div className="flex flex-wrap items-center gap-1.5">
               <span className="text-[11px] font-bold text-slate-400">مبالغ سريعة:</span>
@@ -399,6 +488,7 @@ export function TransactionModal({
                     type="button"
                     onClick={() => {
                       setAmountText(String(preset));
+                      if (confirmDiscard) setConfirmDiscard(false);
                       if (errorMsg) setErrorMsg(null);
                     }}
                     className={`tabular-nums-clean rounded-xl px-2.5 py-1 text-xs font-extrabold transition-colors active:scale-95 ${
@@ -504,9 +594,9 @@ export function TransactionModal({
 
               {isSavingsWithdraw && (
                 <div className="mt-2 flex items-center justify-between rounded-xl bg-blue-50 px-3 py-2 text-xs font-bold text-blue-800 ring-1 ring-blue-200">
-                  <span>رصيد التحويش المتاح للسحب:</span>
+                  <span>رصيد التحويش المتاح في هذا التاريخ:</span>
                   <span className="tabular-nums-clean font-extrabold">
-                    {formatEGP(maxWithdrawableSavings, currency.symbol)}
+                    {formatEGP(Math.max(0, maxWithdrawableSavings), currency.symbol)}
                   </span>
                 </div>
               )}
@@ -525,7 +615,10 @@ export function TransactionModal({
               id="tx-note"
               type="text"
               value={note}
-              onChange={(e) => setNote(e.target.value)}
+              onChange={(e) => {
+                setNote(e.target.value);
+                if (confirmDiscard) setConfirmDiscard(false);
+              }}
               placeholder={
                 isSavingsDeposit
                   ? 'مثال: تحويش من مصروف الأسبوع'

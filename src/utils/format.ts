@@ -25,6 +25,16 @@ const ARABIC_WEEKDAYS = [
   'السبت',
 ] as const;
 
+export function normalizeArabicText(raw: string): string {
+  return raw
+    .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
+    .replace(/[أإآ]/g, 'ا')
+    .replace(/ة/g, 'ه')
+    .replace(/ى/g, 'ي')
+    .trim()
+    .toLowerCase();
+}
+
 export function normalizeNumericInput(raw: string, allowPlus = false): string {
   const arabicDigits = '٠١٢٣٤٥٦٧٨٩';
   const persianDigits = '۰۱۲۳۴۵۶۷۸۹';

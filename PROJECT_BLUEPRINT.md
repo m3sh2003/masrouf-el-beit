@@ -70,11 +70,15 @@
 │   ├── db/
 │   │   └── database.ts        # Dexie schema + CRUD + JSON export/import + Settings keys
 │   ├── hooks/
-│   │   └── usePwaInstall.ts   # التقاط beforeinstallprompt واكتشاف وضع standalone
+│   │   ├── useModalBehavior.ts # قفل تمرير الخلفية وإغلاق المودال بزر Escape
+│   │   └── usePwaInstall.ts    # التقاط beforeinstallprompt مبكراً واكتشاف وضع standalone/APK
 │   ├── utils/
-│   │   ├── format.ts          # تنسيق الأرقام والعملة والتواريخ العربية وملخص الواتساب
-│   │   ├── shareFile.ts       # Web Share API مع fallback للتنزيل <a download>
-│   │   ├── exportReports.ts   # تصدير Excel (.xlsx) و PDF (Canvas-2D -> PDF 1.4)
+│   │   ├── format.ts          # تنسيق الأرقام والعملة والتواريخ والتطبيع العربي وملخص الواتساب
+│   │   ├── shareFile.ts       # مشاركة الملفات والنصوص عبر Capacitor Share أو Web Share
+│   │   ├── exportTypes.ts     # واجهة MonthlyExportData المشتركة
+│   │   ├── exportPdf.ts       # تصدير PDF خفيف (Canvas-2D -> PDF 1.4) بدون تحميل xlsx
+│   │   ├── exportXlsx.ts      # تصدير Excel (.xlsx) كـ chunk منفصل يُحمّل عند الطلب
+│   │   ├── summary.ts         # الحسابات الشهرية وفصل التحويش ورصيد التاريخ الفعلي
 │   │   └── notifications.ts   # جدولة وإلغاء الإشعار اليومي الساعة 9 مساءً في Capacitor
 │   └── components/
 │       ├── HeroSummary.tsx        # بطاقة الرصيد الحية + عين الخصوصية + مصروف النهارده + المتوسط

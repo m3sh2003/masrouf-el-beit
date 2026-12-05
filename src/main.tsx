@@ -6,8 +6,20 @@ import '@fontsource/cairo/600.css';
 import '@fontsource/cairo/700.css';
 import '@fontsource/cairo/800.css';
 import { registerSW } from 'virtual:pwa-register';
+import './hooks/usePwaInstall';
 import App from './App.tsx';
 import './index.css';
+
+// Reload safely only when an existing SW controller is replaced by a newer deployment
+if ('serviceWorker' in navigator) {
+  const hadController = Boolean(navigator.serviceWorker.controller);
+  let refreshing = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadController || refreshing) return;
+    refreshing = true;
+    window.location.reload();
+  });
+}
 
 registerSW({ immediate: true });
 navigator.storage?.persist?.().catch(() => {});

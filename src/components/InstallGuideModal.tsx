@@ -1,4 +1,5 @@
 import { CheckCircle2, MoreVertical, Share, Smartphone, X } from 'lucide-react';
+import { useModalBehavior } from '../hooks/useModalBehavior';
 
 interface InstallGuideModalProps {
   isOpen: boolean;
@@ -11,11 +12,12 @@ export function InstallGuideModal({
   isInstalled,
   onClose,
 }: InstallGuideModalProps) {
+  useModalBehavior(isOpen, onClose);
   if (!isOpen) return null;
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/45 backdrop-blur-[2px] sm:items-center sm:p-4"
+      className="no-print fixed inset-0 z-50 flex items-end justify-center bg-slate-900/45 backdrop-blur-[2px] sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-label="تثبيت التطبيق على الموبايل"

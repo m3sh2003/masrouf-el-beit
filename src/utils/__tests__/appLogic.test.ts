@@ -7,8 +7,16 @@ import {
   type ExpenseCategory,
 } from '../../constants/categories';
 import type { Transaction } from '../../db/database';
-import { evaluateAmountExpression, normalizeNumericInput } from '../format';
-import { computeMonthSummary } from '../summary';
+import {
+  evaluateAmountExpression,
+  normalizeArabicText,
+  normalizeNumericInput,
+} from '../format';
+import {
+  computeMonthSummary,
+  computePrevMonthSpentForPeriod,
+  computeSavingsBalanceAt,
+} from '../summary';
 
 describe('normalizeNumericInput & evaluateAmountExpression', () => {
   it('converts Arabic and Persian numerals and decimals', () => {
@@ -110,5 +118,86 @@ describe('computeMonthSummary (savings separation & MISC fallback)', () => {
     expect(summary.breakdown[0].percentage).toBeCloseTo(60, 5);
     expect(summary.breakdown[1].category.id).toBe(MISC_CATEGORY.id);
     expect(summary.breakdown[1].percentage).toBeCloseTo(40, 5);
+  });
+
+  it('computes same-period previous month spending excluding savings', () => {
+    const prevTxs: Transaction[] = [
+      {
+        id: 1,
+        type: 'expense',
+        amount: 300,
+        categoryId: 'veg_fruit',
+        note: 'يوم 2',
+        timestamp: '2026-11-02T12:00:00.000Z',
+        monthKey: '2026-11',
+      },
+      {
+        id: 2,
+        type: 'expense',
+        amount: 1000,
+        categoryId: SAVINGS_CATEGORY_ID,
+        note: 'تحويش يوم 3',
+        timestamp: '2026-11-03T12:00:00.000Z',
+        monthKey: '2026-11',
+      },
+      {
+        id: 3,
+        type: 'expense',
+        amount: 500,
+        categoryId: 'groceries',
+        note: 'يوم 20',
+        timestamp: '2026-11-20T12:00:00.000Z',
+        monthKey: '2026-11',
+      },
+    ];
+
+    expect(computePrevMonthSpentForPeriod(prevTxs, 5)).toBe(300);
+    expect(computePrevMonthSpentForPeriod(prevTxs)).toBe(800);
+  });
+
+  it('normalizes Arabic letters (alef, taa marbuta, yaa, tashkeel)', () => {
+    expect(normalizeArabicText('أَخْبَارٌ وإِنْتَرْنِت')).toBe('اخبار وانترنت');
+    expect(normalizeArabicText('فاتورة كهرباء')).toBe('فاتوره كهرباء');
+    expect(normalizeArabicText('شاي وقهوة وملبّس')).toBe('شاي وقهوه وملبس');
+    expect(normalizeArabicText('مستشفى ومشتريات')).toBe('مستشفي ومشتريات');
+  });
+
+  it('computes savings balance accurately at a historical timestamp', () => {
+    const txs: Transaction[] = [
+      {
+        id: 1,
+        type: 'expense',
+        amount: 400,
+        categoryId: SAVINGS_CATEGORY_ID,
+        note: 'حجز 1',
+        timestamp: '2026-11-05T10:00:00.000Z',
+        monthKey: '2026-11',
+      },
+      {
+        id: 2,
+        type: 'income',
+        amount: 150,
+        paymentMethod: SAVINGS_WITHDRAW_METHOD,
+        note: 'سحب 1',
+        timestamp: '2026-11-10T10:00:00.000Z',
+        monthKey: '2026-11',
+      },
+      {
+        id: 3,
+        type: 'expense',
+        amount: 1000,
+        categoryId: SAVINGS_CATEGORY_ID,
+        note: 'حجز ديسمبر',
+        timestamp: '2026-12-01T10:00:00.000Z',
+        monthKey: '2026-12',
+      },
+    ];
+
+    // Before Dec 1 deposit, balance on Nov 15 is 400 - 150 = 250
+    expect(computeSavingsBalanceAt(txs, '2026-11-15T10:00:00.000Z')).toBe(250);
+    // Editing withdrawal id=2 excludes its 150 -> available at Nov 10 is 400
+    expect(computeSavingsBalanceAt(txs, '2026-11-10T10:00:00.000Z', 2)).toBe(400);
+    // After Dec 1 deposit -> 1250
+    expect(computeSavingsBalanceAt(txs, '2026-12-05T10:00:00.000Z')).toBe(1250);
   });
 });

@@ -108,3 +108,48 @@ export function computeMonthSummary(params: {
     breakdown,
   };
 }
+
+export function computePrevMonthSpentForPeriod(
+  prevMonthTransactions: Transaction[],
+  maxDayOfMonth?: number,
+): number {
+  let spent = 0;
+  for (const tx of prevMonthTransactions) {
+    if (tx.type !== 'expense' || tx.categoryId === SAVINGS_CATEGORY_ID) {
+      continue;
+    }
+    if (maxDayOfMonth !== undefined) {
+      const dayNum = Number(toLocalDateKey(tx.timestamp).split('-')[2]);
+      if (dayNum > maxDayOfMonth) continue;
+    }
+    spent += tx.amount;
+  }
+  return Math.round(spent * 100) / 100;
+}
+
+export function computeSavingsBalanceAt(
+  allTransactions: Transaction[],
+  targetIsoTimestamp: string,
+  excludeTxId?: number,
+): number {
+  const targetMs = new Date(targetIsoTimestamp).getTime();
+  const limitMs = Number.isNaN(targetMs) ? Date.now() : targetMs;
+  let balance = 0;
+
+  for (const tx of allTransactions) {
+    if (excludeTxId !== undefined && tx.id === excludeTxId) continue;
+    const txMs = new Date(tx.timestamp).getTime();
+    if (Number.isNaN(txMs) || txMs > limitMs) continue;
+
+    if (tx.type === 'expense' && tx.categoryId === SAVINGS_CATEGORY_ID) {
+      balance += tx.amount;
+    } else if (
+      tx.type === 'income' &&
+      tx.paymentMethod === SAVINGS_WITHDRAW_METHOD
+    ) {
+      balance -= tx.amount;
+    }
+  }
+
+  return Math.round(balance * 100) / 100;
+}
