@@ -11,6 +11,21 @@ import {
   type CategorySummaryRow,
 } from './format';
 
+export interface SavingsStatsResult {
+  balance: number;
+  monthAdded: number;
+  monthWithdrawn: number;
+}
+
+export function resolveExpenseCategoryId(
+  rawCategoryId: string | undefined,
+  categoriesMap: Map<string, ExpenseCategory>,
+): string {
+  if (rawCategoryId === SAVINGS_CATEGORY_ID) return SAVINGS_CATEGORY_ID;
+  if (rawCategoryId && categoriesMap.has(rawCategoryId)) return rawCategoryId;
+  return MISC_CATEGORY.id;
+}
+
 export interface MonthSummaryResult {
   monthIncome: number;
   carriedOver: number;
@@ -68,7 +83,7 @@ export function computeMonthSummary(params: {
       todaySpent += tx.amount;
     }
 
-    const catId = tx.categoryId || MISC_CATEGORY.id;
+    const catId = resolveExpenseCategoryId(tx.categoryId, categoriesMap);
     const prev = categoryTotals.get(catId);
     if (prev) {
       prev.total += tx.amount;
@@ -152,4 +167,30 @@ export function computeSavingsBalanceAt(
   }
 
   return Math.round(balance * 100) / 100;
+}
+
+export function computeSavingsStats(
+  upToMonthTxs: Transaction[],
+  monthKey: string,
+): SavingsStatsResult {
+  let balance = 0;
+  let monthAdded = 0;
+  let monthWithdrawn = 0;
+  for (const tx of upToMonthTxs) {
+    if (tx.type === 'expense' && tx.categoryId === SAVINGS_CATEGORY_ID) {
+      balance += tx.amount;
+      if (tx.monthKey === monthKey) monthAdded += tx.amount;
+    } else if (
+      tx.type === 'income' &&
+      tx.paymentMethod === SAVINGS_WITHDRAW_METHOD
+    ) {
+      balance -= tx.amount;
+      if (tx.monthKey === monthKey) monthWithdrawn += tx.amount;
+    }
+  }
+  return {
+    balance: Math.round(balance * 100) / 100,
+    monthAdded: Math.round(monthAdded * 100) / 100,
+    monthWithdrawn: Math.round(monthWithdrawn * 100) / 100,
+  };
 }

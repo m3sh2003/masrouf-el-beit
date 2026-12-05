@@ -48,6 +48,7 @@ export async function syncDailyReminderNotification(
               minute: 0,
             },
             repeats: true,
+            allowWhileIdle: true,
           },
         },
       ],

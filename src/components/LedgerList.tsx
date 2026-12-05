@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import {
   getCategoryIcon,
+  MISC_CATEGORY,
   SAVINGS_CATEGORY_ID,
   SAVINGS_WITHDRAW_METHOD,
   type ExpenseCategory,
@@ -24,6 +25,7 @@ import {
   normalizeArabicText,
   toLocalDateKey,
 } from '../utils/format';
+import { resolveExpenseCategoryId } from '../utils/summary';
 
 export type LedgerFilterTab = 'all' | 'expense' | 'income';
 
@@ -61,7 +63,10 @@ export function LedgerList({
       )
       .filter((tx) => {
         if (selectedCategoryId) {
-          if (tx.type !== 'expense' || tx.categoryId !== selectedCategoryId) {
+          if (
+            tx.type !== 'expense' ||
+            resolveExpenseCategoryId(tx.categoryId, categoriesMap) !== selectedCategoryId
+          ) {
             return false;
           }
         }
@@ -69,9 +74,12 @@ export function LedgerList({
         if (filterTab === 'income' && tx.type !== 'income') return false;
 
         if (q) {
-          const catName = tx.categoryId
-            ? (categoriesMap.get(tx.categoryId)?.name ?? '')
-            : 'استلام مصروف';
+          const catName =
+            tx.type === 'expense'
+              ? (categoriesMap.get(
+                  resolveExpenseCategoryId(tx.categoryId, categoriesMap),
+                )?.name ?? MISC_CATEGORY.name)
+              : 'استلام مصروف';
           const method = tx.paymentMethod ?? '';
           const note = tx.note ?? '';
           const haystack = normalizeArabicText(`${catName} ${method} ${note}`);

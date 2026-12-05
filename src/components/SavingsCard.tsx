@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import {
+  AlertTriangle,
   ArrowDownToLine,
   Check,
   ChevronDown,
@@ -76,18 +77,22 @@ export function SavingsCard({
     onToast('تم مسح هدف التحويش');
   };
 
+  const hasDeficit = savingsBalance < 0;
+  const deficitAmount = Math.abs(savingsBalance);
   const goalPct =
     savingsGoal && savingsGoal.targetAmount > 0
-      ? Math.min(100, Math.round((savingsBalance / savingsGoal.targetAmount) * 100))
+      ? Math.max(0, Math.min(100, Math.round((savingsBalance / savingsGoal.targetAmount) * 100)))
       : 0;
   const remainingForGoal = savingsGoal
-    ? Math.max(0, savingsGoal.targetAmount - savingsBalance)
+    ? Math.max(0, savingsGoal.targetAmount - Math.max(0, savingsBalance))
     : 0;
 
   return (
     <section
       aria-label="صندوق التحويش والادخار"
-      className="rounded-3xl bg-white p-4 shadow-sm ring-1 ring-blue-900/10"
+      className={`rounded-3xl bg-white p-4 shadow-sm ring-1 ${
+        hasDeficit ? 'ring-rose-300' : 'ring-blue-900/10'
+      }`}
     >
       {/* Collapsible Header */}
       <button
@@ -96,17 +101,27 @@ export function SavingsCard({
         className="flex w-full items-center justify-between gap-3 text-right"
       >
         <div className="flex min-w-0 items-center gap-2.5">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-blue-50 text-blue-700">
+          <span
+            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl ${
+              hasDeficit ? 'bg-rose-50 text-rose-600' : 'bg-blue-50 text-blue-700'
+            }`}
+          >
             <PiggyBank className="h-5 w-5" />
           </span>
           <div className="min-w-0">
             <h2 className="text-sm font-extrabold text-slate-900">
               صندوق التحويش والادخار
             </h2>
-            <p className="truncate text-[11px] font-medium text-slate-500">
-              {savingsGoal && savingsGoal.targetAmount > 0
-                ? `${savingsGoal.title} (${goalPct}%)`
-                : 'رصيد متراكم منفصل عن مصروف الشهر'}
+            <p
+              className={`truncate text-[11px] font-medium ${
+                hasDeficit ? 'font-bold text-rose-600' : 'text-slate-500'
+              }`}
+            >
+              {hasDeficit
+                ? `عجز في التحويش بمقدار ${mask(deficitAmount)}`
+                : savingsGoal && savingsGoal.targetAmount > 0
+                  ? `${savingsGoal.title} (${goalPct}%)`
+                  : 'رصيد متراكم منفصل عن مصروف الشهر'}
             </p>
           </div>
         </div>
@@ -114,7 +129,9 @@ export function SavingsCard({
         <div className="flex shrink-0 items-center gap-2">
           <p
             dir="ltr"
-            className="tabular-nums-clean text-base font-extrabold text-blue-700"
+            className={`tabular-nums-clean text-base font-extrabold ${
+              hasDeficit ? 'text-rose-600' : 'text-blue-700'
+            }`}
           >
             {mask(savingsBalance)}
           </p>
@@ -139,6 +156,18 @@ export function SavingsCard({
       {/* Expanded Body */}
       {expanded && (
         <div className="mt-3 border-t border-slate-100 pt-3">
+          {hasDeficit && (
+            <div className="mb-3 flex items-start gap-2 rounded-2xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-800">
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
+              <span>
+                يوجد عجز في صندوق التحويش بمقدار{' '}
+                <span className="tabular-nums-clean font-extrabold">
+                  {mask(deficitAmount)}
+                </span>{' '}
+                نتيجة تعديل أو حذف إيداع سابق.
+              </span>
+            </div>
+          )}
           {/* Savings Goal Progress or Prompt */}
           {!editingGoal && savingsGoal && savingsGoal.targetAmount > 0 && (
             <div className="rounded-2xl bg-blue-50/60 p-2.5 ring-1 ring-blue-100">

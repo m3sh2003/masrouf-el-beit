@@ -31,9 +31,10 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Install dependencies & build PWA
+      - name: Install dependencies, test & build PWA
         run: |
-          npm install
+          npm ci
+          npm test
           npm run build
 
       - name: Setup Pages

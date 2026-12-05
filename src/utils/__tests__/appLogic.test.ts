@@ -16,6 +16,8 @@ import {
   computeMonthSummary,
   computePrevMonthSpentForPeriod,
   computeSavingsBalanceAt,
+  computeSavingsStats,
+  resolveExpenseCategoryId,
 } from '../summary';
 
 describe('normalizeNumericInput & evaluateAmountExpression', () => {
@@ -29,6 +31,15 @@ describe('normalizeNumericInput & evaluateAmountExpression', () => {
     expect(evaluateAmountExpression('35+40+25')).toBe(100);
     expect(evaluateAmountExpression('٢٥+٤٠.٥')).toBe(65.5);
     expect(evaluateAmountExpression('185.25')).toBe(185.25);
+  });
+
+  it('distinguishes English thousands commas from decimal commas', () => {
+    expect(normalizeNumericInput('1,000')).toBe('1000');
+    expect(normalizeNumericInput('1,250,000')).toBe('1250000');
+    expect(normalizeNumericInput('1,250.50')).toBe('1250.50');
+    expect(normalizeNumericInput('12,5')).toBe('12.5');
+    expect(normalizeNumericInput('0,500')).toBe('0.500');
+    expect(evaluateAmountExpression('1,000+2,500+35,5')).toBe(3535.5);
   });
 
   it('returns NaN for incomplete, zero, or invalid expressions', () => {
@@ -199,5 +210,41 @@ describe('computeMonthSummary (savings separation & MISC fallback)', () => {
     expect(computeSavingsBalanceAt(txs, '2026-11-10T10:00:00.000Z', 2)).toBe(400);
     // After Dec 1 deposit -> 1250
     expect(computeSavingsBalanceAt(txs, '2026-12-05T10:00:00.000Z')).toBe(1250);
+  });
+
+  it('resolves deleted custom categories to MISC_CATEGORY and exposes negative savings deficit', () => {
+    expect(resolveExpenseCategoryId('deleted_custom_cat', categoriesMap)).toBe(
+      MISC_CATEGORY.id,
+    );
+    expect(resolveExpenseCategoryId('veg_fruit', categoriesMap)).toBe('veg_fruit');
+    expect(resolveExpenseCategoryId(SAVINGS_CATEGORY_ID, categoriesMap)).toBe(
+      SAVINGS_CATEGORY_ID,
+    );
+
+    const deficitTxs: Transaction[] = [
+      {
+        id: 1,
+        type: 'expense',
+        amount: 300,
+        categoryId: SAVINGS_CATEGORY_ID,
+        note: 'إيداع مخفّض لاحقاً',
+        timestamp: '2026-12-01T10:00:00.000Z',
+        monthKey: '2026-12',
+      },
+      {
+        id: 2,
+        type: 'income',
+        amount: 500,
+        paymentMethod: SAVINGS_WITHDRAW_METHOD,
+        note: 'سحب سابق',
+        timestamp: '2026-12-02T10:00:00.000Z',
+        monthKey: '2026-12',
+      },
+    ];
+    expect(computeSavingsStats(deficitTxs, '2026-12')).toEqual({
+      balance: -200,
+      monthAdded: 300,
+      monthWithdrawn: 500,
+    });
   });
 });

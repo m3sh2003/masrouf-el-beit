@@ -1,6 +1,6 @@
-# مصروف البيت (Masrouf El-Beit) v1.2.0 — Full Verbatim Source Code Bundle
+# مصروف البيت (Masrouf El-Beit) v1.3.0 — Full Verbatim Source Code Bundle
 
-> يحتوي هذا الملف على الكود المصدري الكامل والحرفي لجميع ملفات المشروع المحدّث لإصدار **v1.2.0** (48 ملفاً)، لتسليمه مباشرة إلى أي وكيل ذكاء اصطناعي لإعادة إنشاء التطبيق 1:1 بدون أخطاء. راجع [PROJECT_BLUEPRINT.md](PROJECT_BLUEPRINT.md) للتوثيق المعماري والمنطقي الكامل.
+> يحتوي هذا الملف على الكود المصدري الكامل والحرفي لجميع ملفات المشروع المحدّث لإصدار **v1.3.0** (49 ملفاً)، لتسليمه مباشرة إلى أي وكيل ذكاء اصطناعي لإعادة إنشاء التطبيق 1:1 بدون أخطاء. راجع [PROJECT_BLUEPRINT.md](PROJECT_BLUEPRINT.md) للتوثيق المعماري والمنطقي الكامل.
 
 ## فهرس الملفات
 1. `package.json`
@@ -51,7 +51,8 @@
 46. `android/app/src/main/res/values/ic_launcher_background.xml`
 47. `android/app/src/main/res/values/strings.xml`
 48. `android/app/src/main/res/xml/shortcuts.xml`
-49. `scripts/generate-icons` (سكربت توليد أيقونات PWA و Android mipmap/splash)
+49. `android/app/src/main/res/xml/data_extraction_rules.xml`
+50. `scripts/generate-icons` (سكربت توليد أيقونات PWA و Android mipmap/splash)
 
 ---
 ## `package.json`
@@ -60,7 +61,7 @@
 {
   "name": "masrouf-el-beit",
   "private": true,
-  "version": "1.2.0",
+  "version": "1.3.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -80,7 +81,7 @@
     "lucide-react": "^0.475.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
-    "xlsx": "^0.18.5"
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
   },
   "devDependencies": {
     "@capacitor/cli": "^7.0.1",
@@ -332,7 +333,7 @@ jobs:
 
       - name: Install dependencies, run tests & build web bundle
         run: |
-          npm install
+          npm ci
           npm test
           npm run build
           npx cap sync android
@@ -354,7 +355,7 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-          APP_VERSION_NAME: "1.2.${{ github.run_number }}"
+          APP_VERSION_NAME: "1.3.${{ github.run_number }}"
         run: |
           cd android
           chmod +x gradlew
@@ -368,10 +369,13 @@ jobs:
         run: |
           if [ "$RELEASE_SIGNED" = "true" ]; then
             cp android/app/build/outputs/apk/release/app-release.apk masrouf-el-beit.apk
+            cp android/app/build/outputs/bundle/release/app-release.aab masrouf-el-beit.aab
+            echo "AAB_FILENAME=masrouf-el-beit.aab" >> "$GITHUB_ENV"
           else
             cp android/app/build/outputs/apk/debug/app-debug.apk masrouf-el-beit.apk
+            cp android/app/build/outputs/bundle/release/app-release.aab masrouf-el-beit-unsigned.aab
+            echo "AAB_FILENAME=masrouf-el-beit-unsigned.aab" >> "$GITHUB_ENV"
           fi
-          cp android/app/build/outputs/bundle/release/app-release.aab masrouf-el-beit.aab
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
@@ -383,20 +387,20 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: masrouf-el-beit-aab
-          path: masrouf-el-beit.aab
+          path: ${{ env.AAB_FILENAME }}
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.2.${{ github.run_number }}
-          name: مصروف البيت v1.2.${{ github.run_number }}
+          tag_name: v1.3.${{ github.run_number }}
+          name: مصروف البيت v1.3.${{ github.run_number }}
           body: |
-            تطبيق **مصروف البيت** للأندرويد (v1.2.0).
+            تطبيق **مصروف البيت** للأندرويد (v1.3.0).
             - للتثبيت المباشر على الموبايل: نزّل ملف `masrouf-el-beit.apk`.
-            - للرفع على متجر Google Play: ملف `masrouf-el-beit.aab` (التوقيع التلقائي: `${{ env.RELEASE_SIGNED }}` — يجب أن يكون `true` لقبوله في Google Play).
+            - للرفع على متجر Google Play: ملف `${{ env.AAB_FILENAME }}` (التوقيع التلقائي: `${{ env.RELEASE_SIGNED }}` — يجب أن يكون `true` لقبوله في Google Play).
           files: |
             masrouf-el-beit.apk
-            masrouf-el-beit.aab
+            ${{ env.AAB_FILENAME }}
           make_latest: true
 ````
 
@@ -436,9 +440,10 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Install dependencies & build PWA
+      - name: Install dependencies, test & build PWA
         run: |
-          npm install
+          npm ci
+          npm test
           npm run build
 
       - name: Setup Pages
@@ -876,6 +881,7 @@ import {
 import {
   computeMonthSummary,
   computePrevMonthSpentForPeriod,
+  computeSavingsStats,
 } from './utils/summary';
 
 const STARTER_EXPENSE_NOTES: QuickNoteSuggestion[] = [
@@ -1166,26 +1172,7 @@ export default function App() {
         .where('monthKey')
         .belowOrEqual(monthKey)
         .toArray();
-      let balance = 0;
-      let monthAdded = 0;
-      let monthWithdrawn = 0;
-      for (const tx of upToMonthTxs) {
-        if (tx.type === 'expense' && tx.categoryId === SAVINGS_CATEGORY_ID) {
-          balance += tx.amount;
-          if (tx.monthKey === monthKey) monthAdded += tx.amount;
-        } else if (
-          tx.type === 'income' &&
-          tx.paymentMethod === SAVINGS_WITHDRAW_METHOD
-        ) {
-          balance -= tx.amount;
-          if (tx.monthKey === monthKey) monthWithdrawn += tx.amount;
-        }
-      }
-      return {
-        balance: Math.max(0, Math.round(balance * 100) / 100),
-        monthAdded: Math.round(monthAdded * 100) / 100,
-        monthWithdrawn: Math.round(monthWithdrawn * 100) / 100,
-      };
+      return computeSavingsStats(upToMonthTxs, monthKey);
     }, [monthKey]) ?? { balance: 0, monthAdded: 0, monthWithdrawn: 0 };
 
   const summary = useMemo(
@@ -2742,6 +2729,26 @@ import { useEffect, useRef } from 'react';
 let activeModalCount = 0;
 let previousOverflow = '';
 
+const FOCUSABLE_SELECTOR = [
+  'a[href]',
+  'button:not([disabled])',
+  'input:not([disabled]):not([type="hidden"])',
+  'select:not([disabled])',
+  'textarea:not([disabled])',
+  '[tabindex]:not([tabindex="-1"])',
+].join(',');
+
+function getActiveDialog(): HTMLElement | null {
+  const dialogs = document.querySelectorAll<HTMLElement>('[role="dialog"]');
+  return dialogs.length > 0 ? dialogs[dialogs.length - 1] : null;
+}
+
+function getFocusableElements(container: HTMLElement): HTMLElement[] {
+  return Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
+    (el) => el.offsetParent !== null || el === document.activeElement,
+  );
+}
+
 export function useModalBehavior(isOpen: boolean, onClose: () => void) {
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
@@ -2749,26 +2756,70 @@ export function useModalBehavior(isOpen: boolean, onClose: () => void) {
   useEffect(() => {
     if (!isOpen) return;
 
+    const previouslyFocused =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+
     if (activeModalCount === 0) {
       previousOverflow = document.body.style.overflow;
       document.body.style.overflow = 'hidden';
     }
     activeModalCount += 1;
 
+    // Ensure keyboard focus enters the dialog if not already moved inside (e.g. amount input)
+    const rafId = window.requestAnimationFrame(() => {
+      const dialog = getActiveDialog();
+      if (dialog && !dialog.contains(document.activeElement)) {
+        const focusables = getFocusableElements(dialog);
+        if (focusables.length > 0) {
+          focusables[0].focus();
+        }
+      }
+    });
+
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault();
         onCloseRef.current();
+        return;
+      }
+
+      if (e.key === 'Tab') {
+        const dialog = getActiveDialog();
+        if (!dialog) return;
+        const focusables = getFocusableElements(dialog);
+        if (focusables.length === 0) {
+          e.preventDefault();
+          return;
+        }
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        const current = document.activeElement as HTMLElement | null;
+
+        if (e.shiftKey) {
+          if (!current || current === first || !dialog.contains(current)) {
+            e.preventDefault();
+            last.focus();
+          }
+        } else {
+          if (!current || current === last || !dialog.contains(current)) {
+            e.preventDefault();
+            first.focus();
+          }
+        }
       }
     };
 
     window.addEventListener('keydown', handleKeyDown);
 
     return () => {
+      window.cancelAnimationFrame(rafId);
       window.removeEventListener('keydown', handleKeyDown);
       activeModalCount = Math.max(0, activeModalCount - 1);
       if (activeModalCount === 0) {
         document.body.style.overflow = previousOverflow;
+      }
+      if (previouslyFocused && document.contains(previouslyFocused)) {
+        previouslyFocused.focus();
       }
     };
   }, [isOpen]);
@@ -2910,6 +2961,29 @@ export function normalizeArabicText(raw: string): string {
     .toLowerCase();
 }
 
+function normalizeSingleNumericTerm(term: string): string {
+  const cleaned = term.replace(/[^0-9.,]/g, '');
+  if (!cleaned) return '';
+
+  // Distinguish pasted English thousands separators (e.g. 1,000 or 1,250,000.50) from decimal commas (e.g. 12,5)
+  if (/^[1-9]\d{0,2}(,\d{3})+(\.\d*)?$/.test(cleaned)) {
+    const noCommas = cleaned.replace(/,/g, '');
+    const dotParts = noCommas.split('.');
+    return dotParts.length > 2
+      ? `${dotParts[0]}.${dotParts.slice(1).join('')}`
+      : noCommas;
+  }
+
+  const normalized = cleaned.includes('.')
+    ? cleaned.replace(/,/g, '')
+    : cleaned.replace(/,/g, '.');
+
+  const dotParts = normalized.split('.');
+  return dotParts.length > 2
+    ? `${dotParts[0]}.${dotParts.slice(1).join('')}`
+    : normalized;
+}
+
 export function normalizeNumericInput(raw: string, allowPlus = false): string {
   const arabicDigits = '٠١٢٣٤٥٦٧٨٩';
   const persianDigits = '۰۱۲۳۴۵۶۷۸۹';
@@ -2925,31 +2999,23 @@ export function normalizeNumericInput(raw: string, allowPlus = false): string {
       result += String(faIdx);
       continue;
     }
-    if (ch === '٫' || ch === ',') {
+    if (ch === '٫') {
       result += '.';
       continue;
     }
     result += ch;
   }
-  const stripped = allowPlus
-    ? result.replace(/[^0-9.+]/g, '')
-    : result.replace(/[^0-9.]/g, '');
 
   if (!allowPlus) {
-    const parts = stripped.split('.');
-    return parts.length > 2 ? `${parts[0]}.${parts.slice(1).join('')}` : stripped;
+    return normalizeSingleNumericTerm(result);
   }
 
-  // Collapse consecutive '+' and keep at most one '.' per '+'-separated term
-  return stripped
+  // Collapse consecutive '+' and normalize each '+'-separated term independently
+  return result
+    .replace(/[^0-9.,+]/g, '')
     .replace(/\++/g, '+')
     .split('+')
-    .map((term) => {
-      const dotParts = term.split('.');
-      return dotParts.length > 2
-        ? `${dotParts[0]}.${dotParts.slice(1).join('')}`
-        : term;
-    })
+    .map((term) => normalizeSingleNumericTerm(term))
     .join('+');
 }
 
@@ -3177,6 +3243,21 @@ import {
   type CategorySummaryRow,
 } from './format';
 
+export interface SavingsStatsResult {
+  balance: number;
+  monthAdded: number;
+  monthWithdrawn: number;
+}
+
+export function resolveExpenseCategoryId(
+  rawCategoryId: string | undefined,
+  categoriesMap: Map<string, ExpenseCategory>,
+): string {
+  if (rawCategoryId === SAVINGS_CATEGORY_ID) return SAVINGS_CATEGORY_ID;
+  if (rawCategoryId && categoriesMap.has(rawCategoryId)) return rawCategoryId;
+  return MISC_CATEGORY.id;
+}
+
 export interface MonthSummaryResult {
   monthIncome: number;
   carriedOver: number;
@@ -3234,7 +3315,7 @@ export function computeMonthSummary(params: {
       todaySpent += tx.amount;
     }
 
-    const catId = tx.categoryId || MISC_CATEGORY.id;
+    const catId = resolveExpenseCategoryId(tx.categoryId, categoriesMap);
     const prev = categoryTotals.get(catId);
     if (prev) {
       prev.total += tx.amount;
@@ -3318,6 +3399,32 @@ export function computeSavingsBalanceAt(
   }
 
   return Math.round(balance * 100) / 100;
+}
+
+export function computeSavingsStats(
+  upToMonthTxs: Transaction[],
+  monthKey: string,
+): SavingsStatsResult {
+  let balance = 0;
+  let monthAdded = 0;
+  let monthWithdrawn = 0;
+  for (const tx of upToMonthTxs) {
+    if (tx.type === 'expense' && tx.categoryId === SAVINGS_CATEGORY_ID) {
+      balance += tx.amount;
+      if (tx.monthKey === monthKey) monthAdded += tx.amount;
+    } else if (
+      tx.type === 'income' &&
+      tx.paymentMethod === SAVINGS_WITHDRAW_METHOD
+    ) {
+      balance -= tx.amount;
+      if (tx.monthKey === monthKey) monthWithdrawn += tx.amount;
+    }
+  }
+  return {
+    balance: Math.round(balance * 100) / 100,
+    monthAdded: Math.round(monthAdded * 100) / 100,
+    monthWithdrawn: Math.round(monthWithdrawn * 100) / 100,
+  };
 }
 ````
 
@@ -4220,6 +4327,7 @@ export async function syncDailyReminderNotification(
               minute: 0,
             },
             repeats: true,
+            allowWhileIdle: true,
           },
         },
       ],
@@ -4253,6 +4361,8 @@ import {
   computeMonthSummary,
   computePrevMonthSpentForPeriod,
   computeSavingsBalanceAt,
+  computeSavingsStats,
+  resolveExpenseCategoryId,
 } from '../summary';
 
 describe('normalizeNumericInput & evaluateAmountExpression', () => {
@@ -4266,6 +4376,15 @@ describe('normalizeNumericInput & evaluateAmountExpression', () => {
     expect(evaluateAmountExpression('35+40+25')).toBe(100);
     expect(evaluateAmountExpression('٢٥+٤٠.٥')).toBe(65.5);
     expect(evaluateAmountExpression('185.25')).toBe(185.25);
+  });
+
+  it('distinguishes English thousands commas from decimal commas', () => {
+    expect(normalizeNumericInput('1,000')).toBe('1000');
+    expect(normalizeNumericInput('1,250,000')).toBe('1250000');
+    expect(normalizeNumericInput('1,250.50')).toBe('1250.50');
+    expect(normalizeNumericInput('12,5')).toBe('12.5');
+    expect(normalizeNumericInput('0,500')).toBe('0.500');
+    expect(evaluateAmountExpression('1,000+2,500+35,5')).toBe(3535.5);
   });
 
   it('returns NaN for incomplete, zero, or invalid expressions', () => {
@@ -4436,6 +4555,42 @@ describe('computeMonthSummary (savings separation & MISC fallback)', () => {
     expect(computeSavingsBalanceAt(txs, '2026-11-10T10:00:00.000Z', 2)).toBe(400);
     // After Dec 1 deposit -> 1250
     expect(computeSavingsBalanceAt(txs, '2026-12-05T10:00:00.000Z')).toBe(1250);
+  });
+
+  it('resolves deleted custom categories to MISC_CATEGORY and exposes negative savings deficit', () => {
+    expect(resolveExpenseCategoryId('deleted_custom_cat', categoriesMap)).toBe(
+      MISC_CATEGORY.id,
+    );
+    expect(resolveExpenseCategoryId('veg_fruit', categoriesMap)).toBe('veg_fruit');
+    expect(resolveExpenseCategoryId(SAVINGS_CATEGORY_ID, categoriesMap)).toBe(
+      SAVINGS_CATEGORY_ID,
+    );
+
+    const deficitTxs: Transaction[] = [
+      {
+        id: 1,
+        type: 'expense',
+        amount: 300,
+        categoryId: SAVINGS_CATEGORY_ID,
+        note: 'إيداع مخفّض لاحقاً',
+        timestamp: '2026-12-01T10:00:00.000Z',
+        monthKey: '2026-12',
+      },
+      {
+        id: 2,
+        type: 'income',
+        amount: 500,
+        paymentMethod: SAVINGS_WITHDRAW_METHOD,
+        note: 'سحب سابق',
+        timestamp: '2026-12-02T10:00:00.000Z',
+        monthKey: '2026-12',
+      },
+    ];
+    expect(computeSavingsStats(deficitTxs, '2026-12')).toEqual({
+      balance: -200,
+      monthAdded: 300,
+      monthWithdrawn: 500,
+    });
   });
 });
 ````
@@ -4705,6 +4860,7 @@ export function HeroSummary({
 ````tsx
 import { useState } from 'react';
 import {
+  AlertTriangle,
   ArrowDownToLine,
   Check,
   ChevronDown,
@@ -4781,18 +4937,22 @@ export function SavingsCard({
     onToast('تم مسح هدف التحويش');
   };
 
+  const hasDeficit = savingsBalance < 0;
+  const deficitAmount = Math.abs(savingsBalance);
   const goalPct =
     savingsGoal && savingsGoal.targetAmount > 0
-      ? Math.min(100, Math.round((savingsBalance / savingsGoal.targetAmount) * 100))
+      ? Math.max(0, Math.min(100, Math.round((savingsBalance / savingsGoal.targetAmount) * 100)))
       : 0;
   const remainingForGoal = savingsGoal
-    ? Math.max(0, savingsGoal.targetAmount - savingsBalance)
+    ? Math.max(0, savingsGoal.targetAmount - Math.max(0, savingsBalance))
     : 0;
 
   return (
     <section
       aria-label="صندوق التحويش والادخار"
-      className="rounded-3xl bg-white p-4 shadow-sm ring-1 ring-blue-900/10"
+      className={`rounded-3xl bg-white p-4 shadow-sm ring-1 ${
+        hasDeficit ? 'ring-rose-300' : 'ring-blue-900/10'
+      }`}
     >
       {/* Collapsible Header */}
       <button
@@ -4801,17 +4961,27 @@ export function SavingsCard({
         className="flex w-full items-center justify-between gap-3 text-right"
       >
         <div className="flex min-w-0 items-center gap-2.5">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-blue-50 text-blue-700">
+          <span
+            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl ${
+              hasDeficit ? 'bg-rose-50 text-rose-600' : 'bg-blue-50 text-blue-700'
+            }`}
+          >
             <PiggyBank className="h-5 w-5" />
           </span>
           <div className="min-w-0">
             <h2 className="text-sm font-extrabold text-slate-900">
               صندوق التحويش والادخار
             </h2>
-            <p className="truncate text-[11px] font-medium text-slate-500">
-              {savingsGoal && savingsGoal.targetAmount > 0
-                ? `${savingsGoal.title} (${goalPct}%)`
-                : 'رصيد متراكم منفصل عن مصروف الشهر'}
+            <p
+              className={`truncate text-[11px] font-medium ${
+                hasDeficit ? 'font-bold text-rose-600' : 'text-slate-500'
+              }`}
+            >
+              {hasDeficit
+                ? `عجز في التحويش بمقدار ${mask(deficitAmount)}`
+                : savingsGoal && savingsGoal.targetAmount > 0
+                  ? `${savingsGoal.title} (${goalPct}%)`
+                  : 'رصيد متراكم منفصل عن مصروف الشهر'}
             </p>
           </div>
         </div>
@@ -4819,7 +4989,9 @@ export function SavingsCard({
         <div className="flex shrink-0 items-center gap-2">
           <p
             dir="ltr"
-            className="tabular-nums-clean text-base font-extrabold text-blue-700"
+            className={`tabular-nums-clean text-base font-extrabold ${
+              hasDeficit ? 'text-rose-600' : 'text-blue-700'
+            }`}
           >
             {mask(savingsBalance)}
           </p>
@@ -4844,6 +5016,18 @@ export function SavingsCard({
       {/* Expanded Body */}
       {expanded && (
         <div className="mt-3 border-t border-slate-100 pt-3">
+          {hasDeficit && (
+            <div className="mb-3 flex items-start gap-2 rounded-2xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-800">
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
+              <span>
+                يوجد عجز في صندوق التحويش بمقدار{' '}
+                <span className="tabular-nums-clean font-extrabold">
+                  {mask(deficitAmount)}
+                </span>{' '}
+                نتيجة تعديل أو حذف إيداع سابق.
+              </span>
+            </div>
+          )}
           {/* Savings Goal Progress or Prompt */}
           {!editingGoal && savingsGoal && savingsGoal.targetAmount > 0 && (
             <div className="rounded-2xl bg-blue-50/60 p-2.5 ring-1 ring-blue-100">
@@ -5045,6 +5229,7 @@ export function RecurringBillsCard({
     categories.find((c) => c.id === 'bills')?.id ?? categories[0]?.id ?? 'bills',
   );
   const [newDefaultAmt, setNewDefaultAmt] = useState('');
+  const [confirmDeleteBillId, setConfirmDeleteBillId] = useState<string | null>(null);
 
   const billStatuses = bills.map((bill) => {
     const billNameNorm = normalizeArabicText(bill.name);
@@ -5094,6 +5279,7 @@ export function RecurringBillsCard({
       SETTINGS_KEYS.RECURRING_BILLS,
       bills.filter((b) => b.id !== id),
     );
+    setConfirmDeleteBillId(null);
     onToast('تم حذف الالتزام');
   };
 
@@ -5192,14 +5378,33 @@ export function RecurringBillsCard({
                 >
                   {isPaid ? '+ دفعة' : 'تسجيل الدفع'}
                 </button>
-                <button
-                  type="button"
-                  onClick={() => handleDeleteBill(bill.id)}
-                  aria-label={`حذف ${bill.name}`}
-                  className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                </button>
+                {confirmDeleteBillId === bill.id ? (
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteBill(bill.id)}
+                      className="rounded-lg bg-rose-600 px-2 py-1 text-[10px] font-extrabold text-white active:scale-95"
+                    >
+                      تأكيد الحذف
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmDeleteBillId(null)}
+                      className="rounded-lg bg-white px-2 py-1 text-[10px] font-bold text-slate-600 ring-1 ring-slate-200"
+                    >
+                      إلغاء
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDeleteBillId(bill.id)}
+                    aria-label={`حذف ${bill.name}`}
+                    className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                )}
               </div>
             </div>
           ))}
@@ -5537,6 +5742,7 @@ import {
 } from 'lucide-react';
 import {
   getCategoryIcon,
+  MISC_CATEGORY,
   SAVINGS_CATEGORY_ID,
   SAVINGS_WITHDRAW_METHOD,
   type ExpenseCategory,
@@ -5551,6 +5757,7 @@ import {
   normalizeArabicText,
   toLocalDateKey,
 } from '../utils/format';
+import { resolveExpenseCategoryId } from '../utils/summary';
 
 export type LedgerFilterTab = 'all' | 'expense' | 'income';
 
@@ -5588,7 +5795,10 @@ export function LedgerList({
       )
       .filter((tx) => {
         if (selectedCategoryId) {
-          if (tx.type !== 'expense' || tx.categoryId !== selectedCategoryId) {
+          if (
+            tx.type !== 'expense' ||
+            resolveExpenseCategoryId(tx.categoryId, categoriesMap) !== selectedCategoryId
+          ) {
             return false;
           }
         }
@@ -5596,9 +5806,12 @@ export function LedgerList({
         if (filterTab === 'income' && tx.type !== 'income') return false;
 
         if (q) {
-          const catName = tx.categoryId
-            ? (categoriesMap.get(tx.categoryId)?.name ?? '')
-            : 'استلام مصروف';
+          const catName =
+            tx.type === 'expense'
+              ? (categoriesMap.get(
+                  resolveExpenseCategoryId(tx.categoryId, categoriesMap),
+                )?.name ?? MISC_CATEGORY.name)
+              : 'استلام مصروف';
           const method = tx.paymentMethod ?? '';
           const note = tx.note ?? '';
           const haystack = normalizeArabicText(`${catName} ${method} ${note}`);
@@ -7480,6 +7693,7 @@ export function SettingsModal({
   const [pendingImportText, setPendingImportText] = useState<string | null>(null);
   const [pendingImportFileName, setPendingImportFileName] = useState<string>('');
   const [confirmResetMonth, setConfirmResetMonth] = useState(false);
+  const [confirmDeleteCatId, setConfirmDeleteCatId] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [isBusy, setIsBusy] = useState(false);
   const [includeReceiptsInBackup, setIncludeReceiptsInBackup] = useState(true);
@@ -7703,6 +7917,12 @@ export function SettingsModal({
   const handleDeleteCustomCategory = async (catId: string) => {
     if (categories.length <= 1) return;
     await saveCategories(categories.filter((c) => c.id !== catId));
+    if (catId in categoryBudgets) {
+      const nextBudgets = { ...categoryBudgets };
+      delete nextBudgets[catId];
+      await setSetting(SETTINGS_KEYS.CATEGORY_BUDGETS, nextBudgets);
+    }
+    setConfirmDeleteCatId(null);
     onToast('تم حذف البند');
   };
 
@@ -8050,16 +8270,34 @@ export function SettingsModal({
                           >
                             <Pencil className="h-3.5 w-3.5" />
                           </button>
-                          {cat.isCustom && (
-                            <button
-                              type="button"
-                              onClick={() => handleDeleteCustomCategory(cat.id)}
-                              aria-label={`حذف ${cat.name}`}
-                              className="rounded-lg p-1.5 text-rose-500 hover:bg-rose-50"
-                            >
-                              <Trash2 className="h-3.5 w-3.5" />
-                            </button>
-                          )}
+                          {cat.isCustom &&
+                            (confirmDeleteCatId === cat.id ? (
+                              <div className="flex items-center gap-1">
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteCustomCategory(cat.id)}
+                                  className="rounded-lg bg-rose-600 px-2 py-1 text-[10px] font-extrabold text-white active:scale-95"
+                                >
+                                  تأكيد
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setConfirmDeleteCatId(null)}
+                                  className="rounded-lg bg-slate-100 px-2 py-1 text-[10px] font-bold text-slate-600"
+                                >
+                                  إلغاء
+                                </button>
+                              </div>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => setConfirmDeleteCatId(cat.id)}
+                                aria-label={`حذف ${cat.name}`}
+                                className="rounded-lg p-1.5 text-rose-500 hover:bg-rose-50"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </button>
+                            ))}
                         </div>
                       </div>
                     );
@@ -8356,7 +8594,7 @@ android {
         targetSdkVersion rootProject.ext.targetSdkVersion
         def ciRun = System.getenv("GITHUB_RUN_NUMBER")
         versionCode ciRun ? Math.max(5, ciRun.toInteger() + 10) : 5
-        versionName System.getenv("APP_VERSION_NAME") ?: "1.2.0"
+        versionName System.getenv("APP_VERSION_NAME") ?: "1.3.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -8424,7 +8662,9 @@ try {
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <application
-        android:allowBackup="true"
+        android:allowBackup="false"
+        android:fullBackupContent="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher_round"
@@ -8588,6 +8828,28 @@ public class MainActivity extends BridgeActivity {
             android:targetClass="com.masroufelbeit.app.MainActivity" />
     </shortcut>
 </shortcuts>
+````
+
+## `android/app/src/main/res/xml/data_extraction_rules.xml`
+
+````xml
+<?xml version="1.0" encoding="utf-8"?>
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="root" />
+        <exclude domain="file" />
+        <exclude domain="database" />
+        <exclude domain="sharedpref" />
+        <exclude domain="external" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="root" />
+        <exclude domain="file" />
+        <exclude domain="database" />
+        <exclude domain="sharedpref" />
+        <exclude domain="external" />
+    </device-transfer>
+</data-extraction-rules>
 ````
 
 ---

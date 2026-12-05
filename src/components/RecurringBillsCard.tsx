@@ -47,6 +47,7 @@ export function RecurringBillsCard({
     categories.find((c) => c.id === 'bills')?.id ?? categories[0]?.id ?? 'bills',
   );
   const [newDefaultAmt, setNewDefaultAmt] = useState('');
+  const [confirmDeleteBillId, setConfirmDeleteBillId] = useState<string | null>(null);
 
   const billStatuses = bills.map((bill) => {
     const billNameNorm = normalizeArabicText(bill.name);
@@ -96,6 +97,7 @@ export function RecurringBillsCard({
       SETTINGS_KEYS.RECURRING_BILLS,
       bills.filter((b) => b.id !== id),
     );
+    setConfirmDeleteBillId(null);
     onToast('تم حذف الالتزام');
   };
 
@@ -194,14 +196,33 @@ export function RecurringBillsCard({
                 >
                   {isPaid ? '+ دفعة' : 'تسجيل الدفع'}
                 </button>
-                <button
-                  type="button"
-                  onClick={() => handleDeleteBill(bill.id)}
-                  aria-label={`حذف ${bill.name}`}
-                  className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                </button>
+                {confirmDeleteBillId === bill.id ? (
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteBill(bill.id)}
+                      className="rounded-lg bg-rose-600 px-2 py-1 text-[10px] font-extrabold text-white active:scale-95"
+                    >
+                      تأكيد الحذف
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmDeleteBillId(null)}
+                      className="rounded-lg bg-white px-2 py-1 text-[10px] font-bold text-slate-600 ring-1 ring-slate-200"
+                    >
+                      إلغاء
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDeleteBillId(bill.id)}
+                    aria-label={`حذف ${bill.name}`}
+                    className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                )}
               </div>
             </div>
           ))}

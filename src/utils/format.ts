@@ -35,6 +35,29 @@ export function normalizeArabicText(raw: string): string {
     .toLowerCase();
 }
 
+function normalizeSingleNumericTerm(term: string): string {
+  const cleaned = term.replace(/[^0-9.,]/g, '');
+  if (!cleaned) return '';
+
+  // Distinguish pasted English thousands separators (e.g. 1,000 or 1,250,000.50) from decimal commas (e.g. 12,5)
+  if (/^[1-9]\d{0,2}(,\d{3})+(\.\d*)?$/.test(cleaned)) {
+    const noCommas = cleaned.replace(/,/g, '');
+    const dotParts = noCommas.split('.');
+    return dotParts.length > 2
+      ? `${dotParts[0]}.${dotParts.slice(1).join('')}`
+      : noCommas;
+  }
+
+  const normalized = cleaned.includes('.')
+    ? cleaned.replace(/,/g, '')
+    : cleaned.replace(/,/g, '.');
+
+  const dotParts = normalized.split('.');
+  return dotParts.length > 2
+    ? `${dotParts[0]}.${dotParts.slice(1).join('')}`
+    : normalized;
+}
+
 export function normalizeNumericInput(raw: string, allowPlus = false): string {
   const arabicDigits = '٠١٢٣٤٥٦٧٨٩';
   const persianDigits = '۰۱۲۳۴۵۶۷۸۹';
@@ -50,31 +73,23 @@ export function normalizeNumericInput(raw: string, allowPlus = false): string {
       result += String(faIdx);
       continue;
     }
-    if (ch === '٫' || ch === ',') {
+    if (ch === '٫') {
       result += '.';
       continue;
     }
     result += ch;
   }
-  const stripped = allowPlus
-    ? result.replace(/[^0-9.+]/g, '')
-    : result.replace(/[^0-9.]/g, '');
 
   if (!allowPlus) {
-    const parts = stripped.split('.');
-    return parts.length > 2 ? `${parts[0]}.${parts.slice(1).join('')}` : stripped;
+    return normalizeSingleNumericTerm(result);
   }
 
-  // Collapse consecutive '+' and keep at most one '.' per '+'-separated term
-  return stripped
+  // Collapse consecutive '+' and normalize each '+'-separated term independently
+  return result
+    .replace(/[^0-9.,+]/g, '')
     .replace(/\++/g, '+')
     .split('+')
-    .map((term) => {
-      const dotParts = term.split('.');
-      return dotParts.length > 2
-        ? `${dotParts[0]}.${dotParts.slice(1).join('')}`
-        : term;
-    })
+    .map((term) => normalizeSingleNumericTerm(term))
     .join('+');
 }
 

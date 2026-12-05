@@ -95,6 +95,7 @@ export function SettingsModal({
   const [pendingImportText, setPendingImportText] = useState<string | null>(null);
   const [pendingImportFileName, setPendingImportFileName] = useState<string>('');
   const [confirmResetMonth, setConfirmResetMonth] = useState(false);
+  const [confirmDeleteCatId, setConfirmDeleteCatId] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [isBusy, setIsBusy] = useState(false);
   const [includeReceiptsInBackup, setIncludeReceiptsInBackup] = useState(true);
@@ -318,6 +319,12 @@ export function SettingsModal({
   const handleDeleteCustomCategory = async (catId: string) => {
     if (categories.length <= 1) return;
     await saveCategories(categories.filter((c) => c.id !== catId));
+    if (catId in categoryBudgets) {
+      const nextBudgets = { ...categoryBudgets };
+      delete nextBudgets[catId];
+      await setSetting(SETTINGS_KEYS.CATEGORY_BUDGETS, nextBudgets);
+    }
+    setConfirmDeleteCatId(null);
     onToast('تم حذف البند');
   };
 
@@ -665,16 +672,34 @@ export function SettingsModal({
                           >
                             <Pencil className="h-3.5 w-3.5" />
                           </button>
-                          {cat.isCustom && (
-                            <button
-                              type="button"
-                              onClick={() => handleDeleteCustomCategory(cat.id)}
-                              aria-label={`حذف ${cat.name}`}
-                              className="rounded-lg p-1.5 text-rose-500 hover:bg-rose-50"
-                            >
-                              <Trash2 className="h-3.5 w-3.5" />
-                            </button>
-                          )}
+                          {cat.isCustom &&
+                            (confirmDeleteCatId === cat.id ? (
+                              <div className="flex items-center gap-1">
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteCustomCategory(cat.id)}
+                                  className="rounded-lg bg-rose-600 px-2 py-1 text-[10px] font-extrabold text-white active:scale-95"
+                                >
+                                  تأكيد
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setConfirmDeleteCatId(null)}
+                                  className="rounded-lg bg-slate-100 px-2 py-1 text-[10px] font-bold text-slate-600"
+                                >
+                                  إلغاء
+                                </button>
+                              </div>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => setConfirmDeleteCatId(cat.id)}
+                                aria-label={`حذف ${cat.name}`}
+                                className="rounded-lg p-1.5 text-rose-500 hover:bg-rose-50"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </button>
+                            ))}
                         </div>
                       </div>
                     );

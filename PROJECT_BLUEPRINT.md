@@ -25,7 +25,7 @@
 | التنسيق | Tailwind CSS + `@tailwindcss/vite` | `^4.0.9` | CSS v4 بدون `tailwind.config.js` مع دعم `safe-area-inset` |
 | قاعدة البيانات | `dexie` + `dexie-react-hooks` | `^4.0.11` / `^1.1.7` | IndexedDB محلي وتحديث لحظي تلقائي (`useLiveQuery`) |
 | الأيقونات | `lucide-react` | `^0.475.0` | أيقونات متجهية خفيفة |
-| تصدير Excel | `xlsx` (SheetJS) | `^0.18.5` | إنشاء ملفات `.xlsx` متعددة الأوراق باتجاه RTL (تُحمّل بـ Dynamic Import) |
+| تصدير Excel | `xlsx` (SheetJS CDN) | `0.20.3` | إنشاء ملفات `.xlsx` متعددة الأوراق باتجاه RTL (تُحمّل بـ Dynamic Import وخالية من CVEs) |
 | PWA | `vite-plugin-pwa` + `workbox-*` | `^0.21.1` / `^7.3.0` | `injectManifest` عبر `src/sw.ts` + تخزين خط Cairo أوفلاين |
 | تغليف أندرويد | `@capacitor/core`, `@capacitor/cli`, `@capacitor/android` | `^7.0.1` | تغليف `dist/` داخل Android WebView |
 | الإشعارات المحلية | `@capacitor/local-notifications` | `^7.0.0` | تذكير يومي الساعة 9:00 مساءً في نسخة الـ APK |
@@ -46,11 +46,12 @@
 │   ├── app/build.gradle       # versionCode/Name + signingConfigs.release عبر متغيرات البيئة
 │   ├── variables.gradle
 │   └── app/src/main/
-│       ├── AndroidManifest.xml          # supportsRtl="true" + POST_NOTIFICATIONS + meta-data shortcuts
+│       ├── AndroidManifest.xml          # allowBackup="false" + dataExtractionRules + meta-data shortcuts
 │       ├── java/com/masroufelbeit/app/MainActivity.java # استقبال اختصارات أندرويد السريعة وتمريرها لـ JS
 │       └── res/
 │           ├── values/strings.xml       # app_name = مصروف البيت + نصوص الاختصارات السريعة
 │           ├── xml/shortcuts.xml        # اختصارات أندرويد (مصروف جديد / استلام مبلغ)
+│           ├── xml/data_extraction_rules.xml # منع النسخ السحابي ونقل الجهاز (API 31+)
 │           ├── values/ic_launcher_background.xml  # #0F766E
 │           ├── mipmap-{mdpi..xxxhdpi}/  # ic_launcher, ic_launcher_round, ic_launcher_foreground
 │           └── drawable*/splash.png     # شاشات البداية المخصصة
@@ -168,6 +169,12 @@
    - **تحويل العملات الأجنبية (`SAR`, `USD`, `AED`, `KWD`, `JOD`, `QAR`):** محوّل عملات مدمج في `TransactionModal` يحفظ آخر سعر صرف (`exchangeRates`)، ويدعم إلحاق المبالغ السريعة في حاسبة السوق (`+`)، ويوثق القيمة الأجنبية وسعر الصرف في `LedgerList` وتقارير PDF وExcel.
    - **اختصارات أندرويد السريعة (`shortcuts.xml` + `MainActivity.java`):** اختصاران عند الضغط المطوّل على أيقونة التطبيق («مصروف جديد» و«استلام مبلغ») عبر `WebViewListener.onPageLoaded` لدعم التشغيل البارد والدافئ، مع تعطيل Service Worker داخل حزمة APK.
    - **إرفاق صور الفواتير أوفلاين (`db.receipts` + `imageCompress.ts`):** ضغط صور الفواتير محلياً (`JPEG <= 1024px`)، معاينة بالحجم الكامل، شارة كاميرا في السجل، استعادة مع Undo الحذف، وخيار تضمين أو استبعاد الصور عند تصدير `JSON v3`.
+8. **إصلاحات الموثوقية والخصوصية قبل الإطلاق (`v1.3.0`):**
+   - تمييز فواصل الآلاف (`1,000` -> `1000`) عن الفواصل العشرية (`12,5` -> `12.5`) في `normalizeNumericInput`.
+   - توحيد حل معرّف البند (`resolveExpenseCategoryId`) بين التحليل والسجل لإظهار عمليات البنود المحذوفة تحت «طوارئ ونثريات».
+   - إظهار عجز التحويش بالسالب مع بانر تحذير أحمر في `SavingsCard` بدل إخفائه خلف `Math.max(0)`.
+   - تأكيد حذف من خطوتين للبنود المخصصة والالتزامات الثابتة + تنظيف `categoryBudgets` تلقائياً + حصر التركيز (Focus Trap) في النوافذ (`useModalBehavior`).
+   - إغلاق النسخ السحابي في أندرويد (`allowBackup="false"` + `data_extraction_rules.xml`) + `allowWhileIdle: true` للإشعار اليومي + الترقية إلى SheetJS `0.20.3` + تثبيت `package-lock.json` وتشغيل `npm ci && npm test` في مساري CI وتسمية `masrouf-el-beit-unsigned.aab` للـ AAB غير الموقّع.
 
 ---
 

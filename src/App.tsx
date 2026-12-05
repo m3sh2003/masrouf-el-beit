@@ -60,6 +60,7 @@ import {
 import {
   computeMonthSummary,
   computePrevMonthSpentForPeriod,
+  computeSavingsStats,
 } from './utils/summary';
 
 const STARTER_EXPENSE_NOTES: QuickNoteSuggestion[] = [
@@ -350,26 +351,7 @@ export default function App() {
         .where('monthKey')
         .belowOrEqual(monthKey)
         .toArray();
-      let balance = 0;
-      let monthAdded = 0;
-      let monthWithdrawn = 0;
-      for (const tx of upToMonthTxs) {
-        if (tx.type === 'expense' && tx.categoryId === SAVINGS_CATEGORY_ID) {
-          balance += tx.amount;
-          if (tx.monthKey === monthKey) monthAdded += tx.amount;
-        } else if (
-          tx.type === 'income' &&
-          tx.paymentMethod === SAVINGS_WITHDRAW_METHOD
-        ) {
-          balance -= tx.amount;
-          if (tx.monthKey === monthKey) monthWithdrawn += tx.amount;
-        }
-      }
-      return {
-        balance: Math.max(0, Math.round(balance * 100) / 100),
-        monthAdded: Math.round(monthAdded * 100) / 100,
-        monthWithdrawn: Math.round(monthWithdrawn * 100) / 100,
-      };
+      return computeSavingsStats(upToMonthTxs, monthKey);
     }, [monthKey]) ?? { balance: 0, monthAdded: 0, monthWithdrawn: 0 };
 
   const summary = useMemo(
