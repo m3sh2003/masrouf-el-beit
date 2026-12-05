@@ -46,9 +46,11 @@
 │   ├── app/build.gradle       # versionCode/Name + signingConfigs.release عبر متغيرات البيئة
 │   ├── variables.gradle
 │   └── app/src/main/
-│       ├── AndroidManifest.xml          # supportsRtl="true" + POST_NOTIFICATIONS + SCHEDULE_EXACT_ALARM
+│       ├── AndroidManifest.xml          # supportsRtl="true" + POST_NOTIFICATIONS + meta-data shortcuts
+│       ├── java/com/masroufelbeit/app/MainActivity.java # استقبال اختصارات أندرويد السريعة وتمريرها لـ JS
 │       └── res/
-│           ├── values/strings.xml       # app_name = مصروف البيت
+│           ├── values/strings.xml       # app_name = مصروف البيت + نصوص الاختصارات السريعة
+│           ├── xml/shortcuts.xml        # اختصارات أندرويد (مصروف جديد / استلام مبلغ)
 │           ├── values/ic_launcher_background.xml  # #0F766E
 │           ├── mipmap-{mdpi..xxxhdpi}/  # ic_launcher, ic_launcher_round, ic_launcher_foreground
 │           └── drawable*/splash.png     # شاشات البداية المخصصة
@@ -78,6 +80,7 @@
 │   │   ├── exportTypes.ts     # واجهة MonthlyExportData المشتركة
 │   │   ├── exportPdf.ts       # تصدير PDF خفيف (Canvas-2D -> PDF 1.4) بدون تحميل xlsx
 │   │   ├── exportXlsx.ts      # تصدير Excel (.xlsx) كـ chunk منفصل يُحمّل عند الطلب
+│   │   ├── imageCompress.ts   # ضغط صور الفواتير محلياً (Canvas-2D JPEG max 1024px)
 │   │   ├── summary.ts         # الحسابات الشهرية وفصل التحويش ورصيد التاريخ الفعلي
 │   │   └── notifications.ts   # جدولة وإلغاء الإشعار اليومي الساعة 9 مساءً في Capacitor
 │   └── components/
@@ -101,10 +104,10 @@
 
 ## 4. قاعدة البيانات والقواعد الحسابية (`src/db/database.ts` و `src/App.tsx`)
 
-### أ. الجداول (IndexedDB: `MasroufElBeitDB`)
+### أ. الجداول (IndexedDB: `MasroufElBeitDB` — الإصدار 3)
 1. `transactions`:
    - الفهارس: `++id, type, categoryId, timestamp, monthKey`
-   - الحقول: `id?`, `type: 'income' | 'expense'`, `amount: number`, `categoryId?: string`, `paymentMethod?: string`, `note: string`, `timestamp: string (ISO)`, `monthKey: string (YYYY-MM)`.
+   - الحقول: `id?`, `type: 'income' | 'expense'`, `amount: number`, `categoryId?: string`, `paymentMethod?: string`, `recurringBillId?: string`, `foreignAmount?: number`, `foreignCurrency?: string`, `exchangeRate?: number`, `note: string`, `timestamp: string (ISO)`, `monthKey: string (YYYY-MM)`.
 2. `settings`:
    - الفهرس: `key`
    - المفاتيح (`SETTINGS_KEYS`):
@@ -112,11 +115,15 @@
      - `categories: ExpenseCategory[]` — البنود المخصصة/المعدلة.
      - `privacyMode: boolean` — إخفاء الأرقام المالية (`••••`).
      - `savingsGoal: { title: string; targetAmount: number } | null` — هدف التحويش.
-     - `lastBackupAt: string` — تاريخ آخر نسخة احتياطية (`JSON` أو `PDF` أو `Excel`).
-     - `backupDismissedMonth: string` — شهر تأجيل تذكير النسخ الاحتياطي.
+     - `lastBackupAt: string` — تاريخ آخر نسخة احتياطية (`JSON`).
+     - `backupDismissedMonth: string` — شهر تأجيل تذكير النسخ الاحتياطية.
      - `recurringBills: RecurringBill[]` — قائمة الالتزامات الثابتة.
      - `dailyReminderEnabled: boolean` — تذكير الساعة 9 مساءً في الـ APK.
      - `currency: string` — كود العملة (`EGP` افتراضياً).
+     - `categoryBudgets: Record<string, number>` — السقف الشهري المستهدف لكل بند مصروف.
+     - `exchangeRates: Record<string, number>` — آخر أسعار صرف محفوظة لكل عملة أجنبية.
+3. `receipts`:
+   - الفهرس: `txId` (يربط كل صورة فاتورة مضغوطة `Blob` بـ `transaction.id`).
 
 ### ب. القواعد الحسابية (Business Logic)
 1. **ميزانية الشهر والرصيد المتبقي:**
@@ -156,6 +163,11 @@
    - مشاركة ملفات PDF/Excel/JSON أصلية في الأندرويد عبر `@capacitor/filesystem` و`@capacitor/share`.
    - ترقية Dexie إلى `version(2)` مع `recurringBillId` ودعم تعدد الدفعات للالتزام الواحد، وقصر `markBackupCompleted()` على النسخ الاحتياطية JSON مع تشديد التحقق عند الاستيراد.
    - طيّ `SavingsCard` افتراضياً + حاسبة السوق (`35+40+25`) + زر «حفظ وإضافة مصروف آخر» + مقارنة صرف الشهر السابق + إزالة `SCHEDULE_EXACT_ALARM` + اختبارات `Vitest`.
+7. **حزمة ميزات v1.2.0 (الميزانيات، تعدد العملات، اختصارات أندرويد، صور الفواتير):**
+   - **ميزانية مستهدفة لكل بند (`categoryBudgets`):** تحديد سقف شهري لكل بند في `SettingsModal`، مع شريط تقدم وحالة ملونة («اقترب من السقف» / «تجاوز السقف») داخل `AnalyticsCard`.
+   - **تحويل العملات الأجنبية (`SAR`, `USD`, `AED`, `KWD`, `JOD`, `QAR`):** محوّل عملات مدمج في `TransactionModal` يحفظ آخر سعر صرف (`exchangeRates`)، ويسجل القيمة الأجنبية وسعر الصرف في العملية مع شارة توضيحية في `LedgerList` وتوثيقها في تقارير Excel.
+   - **اختصارات أندرويد السريعة (`shortcuts.xml` + `MainActivity.java`):** اختصاران عند الضغط المطوّل على أيقونة التطبيق («مصروف جديد» و«استلام مبلغ») لفتح `TransactionModal` مباشرة بالنوع المحدد.
+   - **إرفاق صور الفواتير أوفلاين (`db.receipts` + `imageCompress.ts`):** ضغط صور الفواتير محلياً (`JPEG <= 1024px`)، معاينة بالحجم الكامل، شارة كاميرا في السجل، استعادة مع Undo الحذف، وتضمينها بالترميز داخل النسخة الاحتياطية `JSON v3`.
 
 ---
 

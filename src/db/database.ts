@@ -11,9 +11,19 @@ export interface Transaction {
   categoryId?: string;
   paymentMethod?: string;
   recurringBillId?: string;
+  foreignAmount?: number;
+  foreignCurrency?: string;
+  exchangeRate?: number;
   note: string;
   timestamp: string;
   monthKey: string;
+}
+
+export interface ReceiptRecord {
+  txId: number;
+  blob: Blob;
+  mimeType: string;
+  updatedAt: string;
 }
 
 export interface AppSetting {
@@ -24,6 +34,7 @@ export interface AppSetting {
 export const SETTINGS_KEYS = {
   CARRY_OVER_ENABLED: 'carryOverEnabled',
   CATEGORIES: 'categories',
+  CATEGORY_BUDGETS: 'categoryBudgets',
   PRIVACY_MODE: 'privacyMode',
   SAVINGS_GOAL: 'savingsGoal',
   LAST_BACKUP_AT: 'lastBackupAt',
@@ -31,6 +42,7 @@ export const SETTINGS_KEYS = {
   RECURRING_BILLS: 'recurringBills',
   DAILY_REMINDER_ENABLED: 'dailyReminderEnabled',
   CURRENCY: 'currency',
+  EXCHANGE_RATES: 'exchangeRates',
 } as const;
 
 export interface SavingsGoal {
@@ -55,6 +67,7 @@ export const DEFAULT_RECURRING_BILLS: RecurringBill[] = [
 class MasroufDatabase extends Dexie {
   transactions!: Table<Transaction, number>;
   settings!: Table<AppSetting, string>;
+  receipts!: Table<ReceiptRecord, number>;
 
   constructor() {
     super('MasroufElBeitDB');
@@ -65,6 +78,11 @@ class MasroufDatabase extends Dexie {
     this.version(2).stores({
       transactions: '++id, type, categoryId, timestamp, monthKey, recurringBillId',
       settings: 'key',
+    });
+    this.version(3).stores({
+      transactions: '++id, type, categoryId, timestamp, monthKey, recurringBillId',
+      settings: 'key',
+      receipts: 'txId',
     });
   }
 }
@@ -82,6 +100,12 @@ export function toMonthKeyFromIso(isoTimestamp: string): string {
   return `${year}-${month}`;
 }
 
+function sanitizeOptionalPositive(val: unknown): number | undefined {
+  if (val === undefined || val === null) return undefined;
+  const num = Math.round(Number(val) * 10000) / 10000;
+  return Number.isFinite(num) && num > 0 ? num : undefined;
+}
+
 export async function addTransaction(
   input: Omit<Transaction, 'id' | 'monthKey'> & { monthKey?: string },
 ): Promise<number> {
@@ -95,6 +119,12 @@ export async function addTransaction(
 
   const timestamp = input.timestamp || new Date().toISOString();
   const monthKey = input.monthKey || toMonthKeyFromIso(timestamp);
+  const foreignAmount = sanitizeOptionalPositive(input.foreignAmount);
+  const exchangeRate = sanitizeOptionalPositive(input.exchangeRate);
+  const foreignCurrency =
+    foreignAmount && exchangeRate && typeof input.foreignCurrency === 'string'
+      ? input.foreignCurrency
+      : undefined;
 
   return db.transactions.add({
     type: input.type,
@@ -105,6 +135,9 @@ export async function addTransaction(
       input.type === 'expense' && input.recurringBillId
         ? input.recurringBillId
         : undefined,
+    foreignAmount: foreignCurrency ? Math.round(foreignAmount! * 100) / 100 : undefined,
+    foreignCurrency,
+    exchangeRate: foreignCurrency ? exchangeRate : undefined,
     note: input.note.trim(),
     timestamp,
     monthKey,
@@ -130,6 +163,24 @@ export async function updateTransaction(
   const nextTimestamp = updates.timestamp ?? existing.timestamp;
   const nextMonthKey = toMonthKeyFromIso(nextTimestamp);
 
+  const nextForeignAmount =
+    'foreignAmount' in updates
+      ? sanitizeOptionalPositive(updates.foreignAmount)
+      : existing.foreignAmount;
+  const nextExchangeRate =
+    'exchangeRate' in updates
+      ? sanitizeOptionalPositive(updates.exchangeRate)
+      : existing.exchangeRate;
+  const nextForeignCurrency =
+    'foreignCurrency' in updates
+      ? updates.foreignCurrency
+      : existing.foreignCurrency;
+
+  const hasValidFx =
+    Boolean(nextForeignCurrency) &&
+    nextForeignAmount !== undefined &&
+    nextExchangeRate !== undefined;
+
   await db.transactions.update(id, {
     ...updates,
     type: nextType,
@@ -143,15 +194,45 @@ export async function updateTransaction(
       nextType === 'expense'
         ? (updates.recurringBillId ?? existing.recurringBillId)
         : undefined,
+    foreignAmount: hasValidFx ? Math.round(nextForeignAmount! * 100) / 100 : undefined,
+    foreignCurrency: hasValidFx ? nextForeignCurrency : undefined,
+    exchangeRate: hasValidFx ? nextExchangeRate : undefined,
   });
 }
 
 export async function deleteTransaction(id: number): Promise<void> {
-  await db.transactions.delete(id);
+  await db.transaction('rw', db.transactions, db.receipts, async () => {
+    await db.transactions.delete(id);
+    await db.receipts.delete(id);
+  });
 }
 
 export async function resetMonthTransactions(monthKey: string): Promise<number> {
-  return db.transactions.where('monthKey').equals(monthKey).delete();
+  return db.transaction('rw', db.transactions, db.receipts, async () => {
+    const txs = await db.transactions.where('monthKey').equals(monthKey).toArray();
+    const ids = txs.map((t) => t.id).filter((id): id is number => id !== undefined);
+    if (ids.length > 0) {
+      await db.receipts.bulkDelete(ids);
+    }
+    return db.transactions.where('monthKey').equals(monthKey).delete();
+  });
+}
+
+export async function saveReceipt(txId: number, blob: Blob): Promise<void> {
+  await db.receipts.put({
+    txId,
+    blob,
+    mimeType: blob.type || 'image/jpeg',
+    updatedAt: new Date().toISOString(),
+  });
+}
+
+export async function getReceipt(txId: number): Promise<ReceiptRecord | undefined> {
+  return db.receipts.get(txId);
+}
+
+export async function deleteReceipt(txId: number): Promise<void> {
+  await db.receipts.delete(txId);
 }
 
 export async function getSetting<T>(key: string, fallback: T): Promise<T> {
@@ -183,29 +264,99 @@ export async function markBackupCompleted(): Promise<void> {
   await setSetting(SETTINGS_KEYS.LAST_BACKUP_AT, new Date().toISOString());
 }
 
+export interface BackupReceiptItem {
+  txIndex: number;
+  dataUrl: string;
+  mimeType: string;
+}
+
 export interface BackupPayload {
   app: string;
   version: number;
   exportedAt: string;
   transactions: Transaction[];
   settings: AppSetting[];
+  receipts?: BackupReceiptItem[];
+}
+
+async function blobToDataUrl(blob: Blob): Promise<string> {
+  if (typeof FileReader !== 'undefined') {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error('Failed to encode blob'));
+      reader.onload = () => resolve(String(reader.result || ''));
+      reader.readAsDataURL(blob);
+    });
+  }
+  const buf = await blob.arrayBuffer();
+  const bytes = new Uint8Array(buf);
+  let binary = '';
+  for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+  return `data:${blob.type || 'image/jpeg'};base64,${btoa(binary)}`;
+}
+
+function dataUrlToBlob(dataUrl: string, mimeType: string): Blob | null {
+  const commaIdx = dataUrl.indexOf(',');
+  if (commaIdx < 0) return null;
+  const base64 = dataUrl.slice(commaIdx + 1);
+  try {
+    const binary = atob(base64);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+    return new Blob([bytes], { type: mimeType || 'image/jpeg' });
+  } catch {
+    return null;
+  }
 }
 
 export async function exportBackupJson(): Promise<string> {
-  const [transactions, settings] = await Promise.all([
+  const [transactions, settings, receipts] = await Promise.all([
     db.transactions.toArray(),
     db.settings.toArray(),
+    db.receipts.toArray(),
   ]);
+
+  const txIdToIndex = new Map<number, number>();
+  transactions.forEach((tx, idx) => {
+    if (tx.id !== undefined) txIdToIndex.set(tx.id, idx);
+  });
+
+  const serializedReceipts: BackupReceiptItem[] = [];
+  for (const r of receipts) {
+    const txIndex = txIdToIndex.get(r.txId);
+    if (txIndex === undefined) continue;
+    const dataUrl = await blobToDataUrl(r.blob);
+    if (dataUrl) {
+      serializedReceipts.push({
+        txIndex,
+        dataUrl,
+        mimeType: r.mimeType || 'image/jpeg',
+      });
+    }
+  }
 
   const payload: BackupPayload = {
     app: 'مصروف البيت',
-    version: 2,
+    version: 3,
     exportedAt: new Date().toISOString(),
     transactions,
     settings,
+    ...(serializedReceipts.length > 0 ? { receipts: serializedReceipts } : {}),
   };
 
   return JSON.stringify(payload, null, 2);
+}
+
+function sanitizeNumberRecord(val: unknown): Record<string, number> | null {
+  if (!val || typeof val !== 'object' || Array.isArray(val)) return null;
+  const out: Record<string, number> = {};
+  for (const [k, v] of Object.entries(val as Record<string, unknown>)) {
+    const num = Math.round(Number(v) * 10000) / 10000;
+    if (typeof k === 'string' && k.trim() && Number.isFinite(num) && num > 0) {
+      out[k] = num;
+    }
+  }
+  return out;
 }
 
 function sanitizeSetting(entry: Partial<AppSetting>): AppSetting | null {
@@ -223,6 +374,12 @@ function sanitizeSetting(entry: Partial<AppSetting>): AppSetting | null {
         SUPPORTED_CURRENCIES.some((c) => c.code === value)
         ? { key, value }
         : null;
+
+    case SETTINGS_KEYS.CATEGORY_BUDGETS:
+    case SETTINGS_KEYS.EXCHANGE_RATES: {
+      const clean = sanitizeNumberRecord(value);
+      return clean ? { key, value: clean } : null;
+    }
 
     case SETTINGS_KEYS.LAST_BACKUP_AT:
       return typeof value === 'string' && !Number.isNaN(new Date(value).getTime())
@@ -309,9 +466,11 @@ export async function importBackupJson(
   }
 
   const sanitizedTransactions: Transaction[] = [];
+  const origIndexToNewIndex = new Map<number, number>();
   let skippedCount = 0;
 
-  for (const item of candidate.transactions) {
+  for (let idx = 0; idx < candidate.transactions.length; idx++) {
+    const item = candidate.transactions[idx];
     if (!item || typeof item !== 'object') {
       skippedCount += 1;
       continue;
@@ -346,6 +505,16 @@ export async function importBackupJson(
       continue;
     }
 
+    const foreignAmount = sanitizeOptionalPositive(t.foreignAmount);
+    const exchangeRate = sanitizeOptionalPositive(t.exchangeRate);
+    const foreignCurrency =
+      foreignAmount && exchangeRate && typeof t.foreignCurrency === 'string'
+        ? t.foreignCurrency
+        : undefined;
+
+    const newIndex = sanitizedTransactions.length;
+    origIndexToNewIndex.set(idx, newIndex);
+
     sanitizedTransactions.push({
       type: t.type,
       amount,
@@ -360,6 +529,9 @@ export async function importBackupJson(
         t.recurringBillId.trim()
           ? t.recurringBillId.trim()
           : undefined,
+      foreignAmount: foreignCurrency ? Math.round(foreignAmount! * 100) / 100 : undefined,
+      foreignCurrency,
+      exchangeRate: foreignCurrency ? exchangeRate : undefined,
       note: typeof t.note === 'string' ? t.note.trim() : '',
       timestamp,
       monthKey,
@@ -381,11 +553,39 @@ export async function importBackupJson(
     }
   }
 
-  await db.transaction('rw', db.transactions, db.settings, async () => {
+  await db.transaction('rw', db.transactions, db.settings, db.receipts, async () => {
     await db.transactions.clear();
     await db.settings.clear();
+    await db.receipts.clear();
+
     if (sanitizedTransactions.length > 0) {
-      await db.transactions.bulkAdd(sanitizedTransactions);
+      const insertedIds = (await db.transactions.bulkAdd(sanitizedTransactions, {
+        allKeys: true,
+      })) as number[];
+
+      if (Array.isArray(candidate.receipts)) {
+        const receiptsToInsert: ReceiptRecord[] = [];
+        const nowIso = new Date().toISOString();
+        for (const r of candidate.receipts) {
+          if (!r || typeof r !== 'object' || typeof r.txIndex !== 'number') continue;
+          const mappedIdx = origIndexToNewIndex.get(r.txIndex);
+          if (mappedIdx === undefined) continue;
+          const newTxId = insertedIds[mappedIdx];
+          if (newTxId === undefined || typeof r.dataUrl !== 'string') continue;
+          const blob = dataUrlToBlob(r.dataUrl, r.mimeType || 'image/jpeg');
+          if (blob) {
+            receiptsToInsert.push({
+              txId: newTxId,
+              blob,
+              mimeType: blob.type,
+              updatedAt: nowIso,
+            });
+          }
+        }
+        if (receiptsToInsert.length > 0) {
+          await db.receipts.bulkPut(receiptsToInsert);
+        }
+      }
     }
     if (sanitizedSettings.length > 0) {
       await db.settings.bulkPut(sanitizedSettings);

@@ -1,6 +1,6 @@
-# مصروف البيت (Masrouf El-Beit) v1.1.0 — Full Verbatim Source Code Bundle
+# مصروف البيت (Masrouf El-Beit) v1.2.0 — Full Verbatim Source Code Bundle
 
-> يحتوي هذا الملف على الكود المصدري الكامل والحرفي لجميع ملفات المشروع المحدّث لإصدار **v1.1.0** (45 ملفاً)، لتسليمه مباشرة إلى أي وكيل ذكاء اصطناعي لإعادة إنشاء التطبيق 1:1 بدون أخطاء. راجع [PROJECT_BLUEPRINT.md](PROJECT_BLUEPRINT.md) للتوثيق المعماري والمنطقي الكامل.
+> يحتوي هذا الملف على الكود المصدري الكامل والحرفي لجميع ملفات المشروع المحدّث لإصدار **v1.2.0** (48 ملفاً)، لتسليمه مباشرة إلى أي وكيل ذكاء اصطناعي لإعادة إنشاء التطبيق 1:1 بدون أخطاء. راجع [PROJECT_BLUEPRINT.md](PROJECT_BLUEPRINT.md) للتوثيق المعماري والمنطقي الكامل.
 
 ## فهرس الملفات
 1. `package.json`
@@ -33,22 +33,25 @@
 28. `src/utils/exportTypes.ts`
 29. `src/utils/exportPdf.ts`
 30. `src/utils/exportXlsx.ts`
-31. `src/utils/notifications.ts`
-32. `src/utils/__tests__/appLogic.test.ts`
-33. `src/components/HeroSummary.tsx`
-34. `src/components/SavingsCard.tsx`
-35. `src/components/RecurringBillsCard.tsx`
-36. `src/components/AnalyticsCard.tsx`
-37. `src/components/LedgerList.tsx`
-38. `src/components/TransactionModal.tsx`
-39. `src/components/ExportShareModal.tsx`
-40. `src/components/SettingsModal.tsx`
-41. `src/components/InstallGuideModal.tsx`
-42. `android/app/build.gradle`
-43. `android/app/src/main/AndroidManifest.xml`
-44. `android/app/src/main/res/values/ic_launcher_background.xml`
-45. `android/app/src/main/res/values/strings.xml`
-46. `scripts/generate-icons` (سكربت توليد أيقونات PWA و Android mipmap/splash)
+31. `src/utils/imageCompress.ts`
+32. `src/utils/notifications.ts`
+33. `src/utils/__tests__/appLogic.test.ts`
+34. `src/components/HeroSummary.tsx`
+35. `src/components/SavingsCard.tsx`
+36. `src/components/RecurringBillsCard.tsx`
+37. `src/components/AnalyticsCard.tsx`
+38. `src/components/LedgerList.tsx`
+39. `src/components/TransactionModal.tsx`
+40. `src/components/ExportShareModal.tsx`
+41. `src/components/SettingsModal.tsx`
+42. `src/components/InstallGuideModal.tsx`
+43. `android/app/build.gradle`
+44. `android/app/src/main/AndroidManifest.xml`
+45. `android/app/src/main/java/com/masroufelbeit/app/MainActivity.java`
+46. `android/app/src/main/res/values/ic_launcher_background.xml`
+47. `android/app/src/main/res/values/strings.xml`
+48. `android/app/src/main/res/xml/shortcuts.xml`
+49. `scripts/generate-icons` (سكربت توليد أيقونات PWA و Android mipmap/splash)
 
 ---
 ## `package.json`
@@ -57,7 +60,7 @@
 {
   "name": "masrouf-el-beit",
   "private": true,
-  "version": "1.1.0",
+  "version": "1.2.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -96,7 +99,6 @@
 }
 ````
 
----
 ## `tsconfig.json`
 
 ````json
@@ -109,7 +111,6 @@
 }
 ````
 
----
 ## `tsconfig.app.json`
 
 ````json
@@ -137,7 +138,6 @@
 }
 ````
 
----
 ## `tsconfig.node.json`
 
 ````json
@@ -163,7 +163,6 @@
 }
 ````
 
----
 ## `vite.config.ts`
 
 ````ts
@@ -228,7 +227,6 @@ export default defineConfig({
 });
 ````
 
----
 ## `capacitor.config.ts`
 
 ````ts
@@ -251,10 +249,9 @@ const config: CapacitorConfig = {
 export default config;
 ````
 
----
 ## `index.html`
 
-````xml
+````html
 <!doctype html>
 <html lang="ar" dir="rtl">
   <head>
@@ -279,10 +276,9 @@ export default config;
 </html>
 ````
 
----
 ## `.gitignore`
 
-````text
+````gitignore
 node_modules/
 dist/
 .DS_Store
@@ -296,7 +292,6 @@ android/local.properties
 *.keystore
 ````
 
----
 ## `.github/workflows/build-apk.yml`
 
 ````yaml
@@ -359,7 +354,7 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-          APP_VERSION_NAME: "1.1.${{ github.run_number }}"
+          APP_VERSION_NAME: "1.2.${{ github.run_number }}"
         run: |
           cd android
           chmod +x gradlew
@@ -393,10 +388,10 @@ jobs:
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.1.${{ github.run_number }}
-          name: مصروف البيت v1.1.${{ github.run_number }}
+          tag_name: v1.2.${{ github.run_number }}
+          name: مصروف البيت v1.2.${{ github.run_number }}
           body: |
-            تطبيق **مصروف البيت** للأندرويد (v1.1.0).
+            تطبيق **مصروف البيت** للأندرويد (v1.2.0).
             - للتثبيت المباشر على الموبايل: نزّل ملف `masrouf-el-beit.apk`.
             - للرفع على متجر Google Play: ملف `masrouf-el-beit.aab` (التوقيع التلقائي: `${{ env.RELEASE_SIGNED }}` — يجب أن يكون `true` لقبوله في Google Play).
           files: |
@@ -405,7 +400,6 @@ jobs:
           make_latest: true
 ````
 
----
 ## `.github/workflows/deploy-pages.yml`
 
 ````yaml
@@ -460,7 +454,6 @@ jobs:
         uses: actions/deploy-pages@v4
 ````
 
----
 ## `.github/dependabot.yml`
 
 ````yaml
@@ -476,10 +469,9 @@ updates:
       interval: "weekly"
 ````
 
----
 ## `public/icon.svg`
 
-````xml
+````svg
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="512" y2="512" gradientUnits="userSpaceOnUse">
@@ -502,10 +494,9 @@ updates:
 </svg>
 ````
 
----
 ## `public/privacy.html`
 
-````xml
+````html
 <!doctype html>
 <html lang="ar" dir="rtl">
   <head>
@@ -630,7 +621,6 @@ updates:
 </html>
 ````
 
----
 ## `src/vite-env.d.ts`
 
 ````ts
@@ -638,7 +628,6 @@ updates:
 /// <reference types="vite-plugin-pwa/client" />
 ````
 
----
 ## `src/index.css`
 
 ````css
@@ -735,10 +724,9 @@ updates:
 }
 ````
 
----
 ## `src/main.tsx`
 
-````ts
+````tsx
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import '@fontsource/cairo/400.css';
@@ -772,7 +760,6 @@ createRoot(document.getElementById('root')!).render(
 );
 ````
 
----
 ## `src/sw.ts`
 
 ````ts
@@ -809,10 +796,9 @@ sw.addEventListener('activate', (event) => {
 });
 ````
 
----
 ## `src/App.tsx`
 
-````ts
+````tsx
 import { Capacitor } from '@capacitor/core';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -856,6 +842,7 @@ import {
   DEFAULT_RECURRING_BILLS,
   exportBackupJson,
   markBackupCompleted,
+  saveReceipt,
   setSetting,
   SETTINGS_KEYS,
   type RecurringBill,
@@ -888,6 +875,12 @@ const STARTER_INCOME_NOTES: QuickNoteSuggestion[] = [
   { note: 'تحويل إنستاباي', paymentMethod: 'إنستاباي (InstaPay)' },
 ];
 
+declare global {
+  interface Window {
+    __MASROUF_QUICK_ACTION__?: TransactionType;
+  }
+}
+
 export default function App() {
   const [monthKey, setMonthKey] = useState<string>(() => getCurrentMonthKey());
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
@@ -906,23 +899,29 @@ export default function App() {
   const [installGuideOpen, setInstallGuideOpen] = useState(false);
   const [showFloatingAdd, setShowFloatingAdd] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
-  const [undoDeletedTx, setUndoDeletedTx] = useState<Transaction | null>(null);
+  const [undoDeletedData, setUndoDeletedData] = useState<{
+    tx: Transaction;
+    receiptBlob?: Blob;
+  } | null>(null);
   const toastTimerRef = useRef<number | null>(null);
   const reminderSyncedRef = useRef(false);
 
   const { isInstalled, canPromptNatively, triggerInstall } = usePwaInstall();
 
-  const showToast = useCallback((msg: string, undoTx: Transaction | null = null) => {
-    setToastMessage(msg);
-    setUndoDeletedTx(undoTx);
-    if (toastTimerRef.current !== null) {
-      window.clearTimeout(toastTimerRef.current);
-    }
-    toastTimerRef.current = window.setTimeout(() => {
-      setToastMessage(null);
-      setUndoDeletedTx(null);
-    }, undoTx ? 5000 : 2600);
-  }, []);
+  const showToast = useCallback(
+    (msg: string, undoData: { tx: Transaction; receiptBlob?: Blob } | null = null) => {
+      setToastMessage(msg);
+      setUndoDeletedData(undoData);
+      if (toastTimerRef.current !== null) {
+        window.clearTimeout(toastTimerRef.current);
+      }
+      toastTimerRef.current = window.setTimeout(() => {
+        setToastMessage(null);
+        setUndoDeletedData(null);
+      }, undoData ? 5000 : 2600);
+    },
+    [],
+  );
 
   useEffect(() => {
     const onScroll = () => {
@@ -936,12 +935,63 @@ export default function App() {
     setSelectedCategoryId(null);
   }, [monthKey]);
 
+  const openNewModal = useCallback(
+    (
+      mode: TransactionType,
+      opts?: {
+        categoryId?: string;
+        paymentMethod?: string;
+        note?: string;
+        amount?: number;
+        recurringBillId?: string;
+      },
+    ) => {
+      setEditingTx(null);
+      setTxModalMode(mode);
+      setTxInitialCategoryId(opts?.categoryId ?? null);
+      setTxInitialPaymentMethod(opts?.paymentMethod ?? null);
+      setTxInitialNote(opts?.note ?? null);
+      setTxInitialAmount(opts?.amount ?? null);
+      setTxInitialRecurringBillId(opts?.recurringBillId ?? null);
+      setSettingsOpen(false);
+      setExportModalOpen(false);
+      setInstallGuideOpen(false);
+      setTxModalOpen(true);
+    },
+    [],
+  );
+
+  // Listen for Android App Shortcuts (cold launch + warm resume)
+  useEffect(() => {
+    const handleQuickAction = (type?: TransactionType) => {
+      if (type === 'expense' || type === 'income') {
+        window.__MASROUF_QUICK_ACTION__ = undefined;
+        openNewModal(type);
+      }
+    };
+
+    if (window.__MASROUF_QUICK_ACTION__) {
+      handleQuickAction(window.__MASROUF_QUICK_ACTION__);
+    }
+
+    const onEvent = (e: Event) => {
+      const detail = (e as CustomEvent<TransactionType>).detail;
+      handleQuickAction(detail);
+    };
+    window.addEventListener('masroufQuickAction', onEvent);
+    return () => window.removeEventListener('masroufQuickAction', onEvent);
+  }, [openNewModal]);
+
   // Live database queries
   const monthTransactions =
     useLiveQuery(
       () => db.transactions.where('monthKey').equals(monthKey).toArray(),
       [monthKey],
     ) ?? [];
+
+  const receiptKeys =
+    useLiveQuery(() => db.receipts.toCollection().primaryKeys(), []) ?? [];
+  const receiptTxIds = useMemo(() => new Set(receiptKeys), [receiptKeys]);
 
   const currentRealMonth = getCurrentMonthKey();
   const prevMonthKey = useMemo(() => shiftMonthKey(monthKey, -1), [monthKey]);
@@ -977,6 +1027,7 @@ export default function App() {
       void syncDailyReminderNotification(true);
     }
   }, [rawSettingsQuery, dailyReminderEnabled]);
+
   const currencyCode =
     (settingsMap.get(SETTINGS_KEYS.CURRENCY) as string | undefined) ??
     DEFAULT_CURRENCY_CODE;
@@ -984,6 +1035,14 @@ export default function App() {
     () => getCurrencyByCode(currencyCode),
     [currencyCode],
   );
+  const categoryBudgets =
+    (settingsMap.get(SETTINGS_KEYS.CATEGORY_BUDGETS) as
+      | Record<string, number>
+      | undefined) ?? {};
+  const exchangeRates =
+    (settingsMap.get(SETTINGS_KEYS.EXCHANGE_RATES) as
+      | Record<string, number>
+      | undefined) ?? {};
   const savingsGoal =
     (settingsMap.get(SETTINGS_KEYS.SAVINGS_GOAL) as SavingsGoal | null | undefined) ??
     null;
@@ -1133,26 +1192,6 @@ export default function App() {
     const ageMs = Date.now() - new Date(lastBackupAt).getTime();
     return ageMs > 25 * 24 * 60 * 60 * 1000;
   }, [recentMeta.totalCount, backupDismissedMonth, currentRealMonth, lastBackupAt]);
-
-  const openNewModal = (
-    mode: TransactionType,
-    opts?: {
-      categoryId?: string;
-      paymentMethod?: string;
-      note?: string;
-      amount?: number;
-      recurringBillId?: string;
-    },
-  ) => {
-    setEditingTx(null);
-    setTxModalMode(mode);
-    setTxInitialCategoryId(opts?.categoryId ?? null);
-    setTxInitialPaymentMethod(opts?.paymentMethod ?? null);
-    setTxInitialNote(opts?.note ?? null);
-    setTxInitialAmount(opts?.amount ?? null);
-    setTxInitialRecurringBillId(opts?.recurringBillId ?? null);
-    setTxModalOpen(true);
-  };
 
   const openEditModal = (tx: Transaction) => {
     setEditingTx(tx);
@@ -1411,6 +1450,7 @@ export default function App() {
           selectedCategoryId={selectedCategoryId}
           privacyMode={privacyMode}
           currencySymbol={activeCurrency.symbol}
+          categoryBudgets={categoryBudgets}
           onSelectCategory={setSelectedCategoryId}
         />
 
@@ -1421,6 +1461,7 @@ export default function App() {
           selectedCategoryId={selectedCategoryId}
           privacyMode={privacyMode}
           currencySymbol={activeCurrency.symbol}
+          receiptTxIds={receiptTxIds}
           onClearCategoryFilter={() => setSelectedCategoryId(null)}
           onEditTransaction={openEditModal}
         />
@@ -1460,6 +1501,7 @@ export default function App() {
         }
         availableSavings={savingsStats.balance}
         currency={activeCurrency}
+        exchangeRates={exchangeRates}
         onClose={() => {
           setTxModalOpen(false);
           setEditingTx(null);
@@ -1470,7 +1512,12 @@ export default function App() {
           setTxInitialRecurringBillId(null);
         }}
         onSuccess={showToast}
-        onDeleted={(deletedTx) => showToast('تم حذف العملية', deletedTx)}
+        onDeleted={(deletedTx, deletedReceiptBlob) =>
+          showToast('تم حذف العملية', {
+            tx: deletedTx,
+            receiptBlob: deletedReceiptBlob,
+          })
+        }
       />
 
       {/* Export & Share Modal (WhatsApp / PDF / Excel) */}
@@ -1502,7 +1549,9 @@ export default function App() {
         carryOverEnabled={carryOverEnabled}
         dailyReminderEnabled={dailyReminderEnabled}
         currencyCode={currencyCode}
+        currencySymbol={activeCurrency.symbol}
         categories={categories}
+        categoryBudgets={categoryBudgets}
         isAppInstalled={isInstalled}
         canPromptInstall={canPromptNatively}
         onInstallApp={handleInstallApp}
@@ -1525,22 +1574,28 @@ export default function App() {
           className="no-print animate-toast-in fixed bottom-6 left-1/2 z-50 flex -translate-x-1/2 items-center gap-3 whitespace-nowrap rounded-full bg-slate-900/92 px-4 py-2.5 text-xs font-bold text-white shadow-lg backdrop-blur-sm"
         >
           <span>{toastMessage}</span>
-          {undoDeletedTx && (
+          {undoDeletedData && (
             <button
               type="button"
               onClick={() => {
-                const tx = undoDeletedTx;
-                setUndoDeletedTx(null);
+                const { tx, receiptBlob: blob } = undoDeletedData;
+                setUndoDeletedData(null);
                 void addTransaction({
                   type: tx.type,
                   amount: tx.amount,
                   categoryId: tx.categoryId,
                   paymentMethod: tx.paymentMethod,
                   recurringBillId: tx.recurringBillId,
+                  foreignAmount: tx.foreignAmount,
+                  foreignCurrency: tx.foreignCurrency,
+                  exchangeRate: tx.exchangeRate,
                   note: tx.note,
                   timestamp: tx.timestamp,
                   monthKey: tx.monthKey,
-                }).then(() => showToast('تم استرجاع العملية ✓'));
+                }).then(async (newId) => {
+                  if (blob) await saveReceipt(newId, blob);
+                  showToast('تم استرجاع العملية ✓');
+                });
               }}
               className="rounded-full bg-emerald-500 px-2.5 py-1 text-[11px] font-extrabold text-white active:scale-95"
             >
@@ -1554,7 +1609,6 @@ export default function App() {
 }
 ````
 
----
 ## `src/constants/categories.ts`
 
 ````ts
@@ -1832,14 +1886,15 @@ export function getCategoryIcon(iconName?: CategoryIconName): LucideIcon {
 }
 ````
 
----
 ## `src/constants/currencies.ts`
 
 ````ts
 export interface CurrencyOption {
   code: string;
   symbol: string;
+  shortName: string;
   label: string;
+  ratePlaceholder: string;
   expensePresets: number[];
   incomePresets: number[];
 }
@@ -1850,51 +1905,65 @@ export const SUPPORTED_CURRENCIES: CurrencyOption[] = [
   {
     code: 'EGP',
     symbol: 'ج.م',
+    shortName: 'جنيه',
     label: 'الجنيه المصري (ج.م)',
+    ratePlaceholder: '1',
     expensePresets: [20, 50, 100, 200, 500],
     incomePresets: [500, 1000, 2000, 5000],
   },
   {
     code: 'SAR',
     symbol: 'ر.س',
+    shortName: 'ريال',
     label: 'الريال السعودي (ر.س)',
-    expensePresets: [10, 20, 50, 100, 200],
-    incomePresets: [500, 1000, 2000, 5000],
-  },
-  {
-    code: 'AED',
-    symbol: 'د.إ',
-    label: 'الدرهم الإماراتي (د.إ)',
-    expensePresets: [10, 20, 50, 100, 200],
-    incomePresets: [500, 1000, 2000, 5000],
-  },
-  {
-    code: 'KWD',
-    symbol: 'د.ك',
-    label: 'الدينار الكويتي (د.ك)',
-    expensePresets: [1, 5, 10, 20, 50],
-    incomePresets: [50, 100, 200, 500],
-  },
-  {
-    code: 'JOD',
-    symbol: 'د.أ',
-    label: 'الدينار الأردني (د.أ)',
-    expensePresets: [1, 5, 10, 20, 50],
-    incomePresets: [50, 100, 200, 500],
-  },
-  {
-    code: 'QAR',
-    symbol: 'ر.ق',
-    label: 'الريال القطري (ر.ق)',
+    ratePlaceholder: 'مثال: 13.5',
     expensePresets: [10, 20, 50, 100, 200],
     incomePresets: [500, 1000, 2000, 5000],
   },
   {
     code: 'USD',
     symbol: '$',
+    shortName: 'دولار',
     label: 'الدولار الأمريكي ($)',
+    ratePlaceholder: 'مثال: 50',
     expensePresets: [5, 10, 20, 50, 100],
     incomePresets: [100, 250, 500, 1000],
+  },
+  {
+    code: 'AED',
+    symbol: 'د.إ',
+    shortName: 'درهم',
+    label: 'الدرهم الإماراتي (د.إ)',
+    ratePlaceholder: 'مثال: 13.6',
+    expensePresets: [10, 20, 50, 100, 200],
+    incomePresets: [500, 1000, 2000, 5000],
+  },
+  {
+    code: 'KWD',
+    symbol: 'د.ك',
+    shortName: 'دينار كويتي',
+    label: 'الدينار الكويتي (د.ك)',
+    ratePlaceholder: 'مثال: 162',
+    expensePresets: [1, 5, 10, 20, 50],
+    incomePresets: [50, 100, 200, 500],
+  },
+  {
+    code: 'JOD',
+    symbol: 'د.أ',
+    shortName: 'دينار أردني',
+    label: 'الدينار الأردني (د.أ)',
+    ratePlaceholder: 'مثال: 70',
+    expensePresets: [1, 5, 10, 20, 50],
+    incomePresets: [50, 100, 200, 500],
+  },
+  {
+    code: 'QAR',
+    symbol: 'ر.ق',
+    shortName: 'ريال قطري',
+    label: 'الريال القطري (ر.ق)',
+    ratePlaceholder: 'مثال: 13.7',
+    expensePresets: [10, 20, 50, 100, 200],
+    incomePresets: [500, 1000, 2000, 5000],
   },
 ];
 
@@ -1905,7 +1974,6 @@ export function getCurrencyByCode(code?: string | null): CurrencyOption {
 }
 ````
 
----
 ## `src/db/database.ts`
 
 ````ts
@@ -1922,9 +1990,19 @@ export interface Transaction {
   categoryId?: string;
   paymentMethod?: string;
   recurringBillId?: string;
+  foreignAmount?: number;
+  foreignCurrency?: string;
+  exchangeRate?: number;
   note: string;
   timestamp: string;
   monthKey: string;
+}
+
+export interface ReceiptRecord {
+  txId: number;
+  blob: Blob;
+  mimeType: string;
+  updatedAt: string;
 }
 
 export interface AppSetting {
@@ -1935,6 +2013,7 @@ export interface AppSetting {
 export const SETTINGS_KEYS = {
   CARRY_OVER_ENABLED: 'carryOverEnabled',
   CATEGORIES: 'categories',
+  CATEGORY_BUDGETS: 'categoryBudgets',
   PRIVACY_MODE: 'privacyMode',
   SAVINGS_GOAL: 'savingsGoal',
   LAST_BACKUP_AT: 'lastBackupAt',
@@ -1942,6 +2021,7 @@ export const SETTINGS_KEYS = {
   RECURRING_BILLS: 'recurringBills',
   DAILY_REMINDER_ENABLED: 'dailyReminderEnabled',
   CURRENCY: 'currency',
+  EXCHANGE_RATES: 'exchangeRates',
 } as const;
 
 export interface SavingsGoal {
@@ -1966,6 +2046,7 @@ export const DEFAULT_RECURRING_BILLS: RecurringBill[] = [
 class MasroufDatabase extends Dexie {
   transactions!: Table<Transaction, number>;
   settings!: Table<AppSetting, string>;
+  receipts!: Table<ReceiptRecord, number>;
 
   constructor() {
     super('MasroufElBeitDB');
@@ -1976,6 +2057,11 @@ class MasroufDatabase extends Dexie {
     this.version(2).stores({
       transactions: '++id, type, categoryId, timestamp, monthKey, recurringBillId',
       settings: 'key',
+    });
+    this.version(3).stores({
+      transactions: '++id, type, categoryId, timestamp, monthKey, recurringBillId',
+      settings: 'key',
+      receipts: 'txId',
     });
   }
 }
@@ -1993,6 +2079,12 @@ export function toMonthKeyFromIso(isoTimestamp: string): string {
   return `${year}-${month}`;
 }
 
+function sanitizeOptionalPositive(val: unknown): number | undefined {
+  if (val === undefined || val === null) return undefined;
+  const num = Math.round(Number(val) * 10000) / 10000;
+  return Number.isFinite(num) && num > 0 ? num : undefined;
+}
+
 export async function addTransaction(
   input: Omit<Transaction, 'id' | 'monthKey'> & { monthKey?: string },
 ): Promise<number> {
@@ -2006,6 +2098,12 @@ export async function addTransaction(
 
   const timestamp = input.timestamp || new Date().toISOString();
   const monthKey = input.monthKey || toMonthKeyFromIso(timestamp);
+  const foreignAmount = sanitizeOptionalPositive(input.foreignAmount);
+  const exchangeRate = sanitizeOptionalPositive(input.exchangeRate);
+  const foreignCurrency =
+    foreignAmount && exchangeRate && typeof input.foreignCurrency === 'string'
+      ? input.foreignCurrency
+      : undefined;
 
   return db.transactions.add({
     type: input.type,
@@ -2016,6 +2114,9 @@ export async function addTransaction(
       input.type === 'expense' && input.recurringBillId
         ? input.recurringBillId
         : undefined,
+    foreignAmount: foreignCurrency ? Math.round(foreignAmount! * 100) / 100 : undefined,
+    foreignCurrency,
+    exchangeRate: foreignCurrency ? exchangeRate : undefined,
     note: input.note.trim(),
     timestamp,
     monthKey,
@@ -2041,6 +2142,24 @@ export async function updateTransaction(
   const nextTimestamp = updates.timestamp ?? existing.timestamp;
   const nextMonthKey = toMonthKeyFromIso(nextTimestamp);
 
+  const nextForeignAmount =
+    'foreignAmount' in updates
+      ? sanitizeOptionalPositive(updates.foreignAmount)
+      : existing.foreignAmount;
+  const nextExchangeRate =
+    'exchangeRate' in updates
+      ? sanitizeOptionalPositive(updates.exchangeRate)
+      : existing.exchangeRate;
+  const nextForeignCurrency =
+    'foreignCurrency' in updates
+      ? updates.foreignCurrency
+      : existing.foreignCurrency;
+
+  const hasValidFx =
+    Boolean(nextForeignCurrency) &&
+    nextForeignAmount !== undefined &&
+    nextExchangeRate !== undefined;
+
   await db.transactions.update(id, {
     ...updates,
     type: nextType,
@@ -2054,15 +2173,45 @@ export async function updateTransaction(
       nextType === 'expense'
         ? (updates.recurringBillId ?? existing.recurringBillId)
         : undefined,
+    foreignAmount: hasValidFx ? Math.round(nextForeignAmount! * 100) / 100 : undefined,
+    foreignCurrency: hasValidFx ? nextForeignCurrency : undefined,
+    exchangeRate: hasValidFx ? nextExchangeRate : undefined,
   });
 }
 
 export async function deleteTransaction(id: number): Promise<void> {
-  await db.transactions.delete(id);
+  await db.transaction('rw', db.transactions, db.receipts, async () => {
+    await db.transactions.delete(id);
+    await db.receipts.delete(id);
+  });
 }
 
 export async function resetMonthTransactions(monthKey: string): Promise<number> {
-  return db.transactions.where('monthKey').equals(monthKey).delete();
+  return db.transaction('rw', db.transactions, db.receipts, async () => {
+    const txs = await db.transactions.where('monthKey').equals(monthKey).toArray();
+    const ids = txs.map((t) => t.id).filter((id): id is number => id !== undefined);
+    if (ids.length > 0) {
+      await db.receipts.bulkDelete(ids);
+    }
+    return db.transactions.where('monthKey').equals(monthKey).delete();
+  });
+}
+
+export async function saveReceipt(txId: number, blob: Blob): Promise<void> {
+  await db.receipts.put({
+    txId,
+    blob,
+    mimeType: blob.type || 'image/jpeg',
+    updatedAt: new Date().toISOString(),
+  });
+}
+
+export async function getReceipt(txId: number): Promise<ReceiptRecord | undefined> {
+  return db.receipts.get(txId);
+}
+
+export async function deleteReceipt(txId: number): Promise<void> {
+  await db.receipts.delete(txId);
 }
 
 export async function getSetting<T>(key: string, fallback: T): Promise<T> {
@@ -2094,29 +2243,99 @@ export async function markBackupCompleted(): Promise<void> {
   await setSetting(SETTINGS_KEYS.LAST_BACKUP_AT, new Date().toISOString());
 }
 
+export interface BackupReceiptItem {
+  txIndex: number;
+  dataUrl: string;
+  mimeType: string;
+}
+
 export interface BackupPayload {
   app: string;
   version: number;
   exportedAt: string;
   transactions: Transaction[];
   settings: AppSetting[];
+  receipts?: BackupReceiptItem[];
+}
+
+async function blobToDataUrl(blob: Blob): Promise<string> {
+  if (typeof FileReader !== 'undefined') {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error('Failed to encode blob'));
+      reader.onload = () => resolve(String(reader.result || ''));
+      reader.readAsDataURL(blob);
+    });
+  }
+  const buf = await blob.arrayBuffer();
+  const bytes = new Uint8Array(buf);
+  let binary = '';
+  for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+  return `data:${blob.type || 'image/jpeg'};base64,${btoa(binary)}`;
+}
+
+function dataUrlToBlob(dataUrl: string, mimeType: string): Blob | null {
+  const commaIdx = dataUrl.indexOf(',');
+  if (commaIdx < 0) return null;
+  const base64 = dataUrl.slice(commaIdx + 1);
+  try {
+    const binary = atob(base64);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+    return new Blob([bytes], { type: mimeType || 'image/jpeg' });
+  } catch {
+    return null;
+  }
 }
 
 export async function exportBackupJson(): Promise<string> {
-  const [transactions, settings] = await Promise.all([
+  const [transactions, settings, receipts] = await Promise.all([
     db.transactions.toArray(),
     db.settings.toArray(),
+    db.receipts.toArray(),
   ]);
+
+  const txIdToIndex = new Map<number, number>();
+  transactions.forEach((tx, idx) => {
+    if (tx.id !== undefined) txIdToIndex.set(tx.id, idx);
+  });
+
+  const serializedReceipts: BackupReceiptItem[] = [];
+  for (const r of receipts) {
+    const txIndex = txIdToIndex.get(r.txId);
+    if (txIndex === undefined) continue;
+    const dataUrl = await blobToDataUrl(r.blob);
+    if (dataUrl) {
+      serializedReceipts.push({
+        txIndex,
+        dataUrl,
+        mimeType: r.mimeType || 'image/jpeg',
+      });
+    }
+  }
 
   const payload: BackupPayload = {
     app: 'مصروف البيت',
-    version: 2,
+    version: 3,
     exportedAt: new Date().toISOString(),
     transactions,
     settings,
+    ...(serializedReceipts.length > 0 ? { receipts: serializedReceipts } : {}),
   };
 
   return JSON.stringify(payload, null, 2);
+}
+
+function sanitizeNumberRecord(val: unknown): Record<string, number> | null {
+  if (!val || typeof val !== 'object' || Array.isArray(val)) return null;
+  const out: Record<string, number> = {};
+  for (const [k, v] of Object.entries(val as Record<string, unknown>)) {
+    const num = Math.round(Number(v) * 10000) / 10000;
+    if (typeof k === 'string' && k.trim() && Number.isFinite(num) && num > 0) {
+      out[k] = num;
+    }
+  }
+  return out;
 }
 
 function sanitizeSetting(entry: Partial<AppSetting>): AppSetting | null {
@@ -2134,6 +2353,12 @@ function sanitizeSetting(entry: Partial<AppSetting>): AppSetting | null {
         SUPPORTED_CURRENCIES.some((c) => c.code === value)
         ? { key, value }
         : null;
+
+    case SETTINGS_KEYS.CATEGORY_BUDGETS:
+    case SETTINGS_KEYS.EXCHANGE_RATES: {
+      const clean = sanitizeNumberRecord(value);
+      return clean ? { key, value: clean } : null;
+    }
 
     case SETTINGS_KEYS.LAST_BACKUP_AT:
       return typeof value === 'string' && !Number.isNaN(new Date(value).getTime())
@@ -2220,9 +2445,11 @@ export async function importBackupJson(
   }
 
   const sanitizedTransactions: Transaction[] = [];
+  const origIndexToNewIndex = new Map<number, number>();
   let skippedCount = 0;
 
-  for (const item of candidate.transactions) {
+  for (let idx = 0; idx < candidate.transactions.length; idx++) {
+    const item = candidate.transactions[idx];
     if (!item || typeof item !== 'object') {
       skippedCount += 1;
       continue;
@@ -2257,6 +2484,16 @@ export async function importBackupJson(
       continue;
     }
 
+    const foreignAmount = sanitizeOptionalPositive(t.foreignAmount);
+    const exchangeRate = sanitizeOptionalPositive(t.exchangeRate);
+    const foreignCurrency =
+      foreignAmount && exchangeRate && typeof t.foreignCurrency === 'string'
+        ? t.foreignCurrency
+        : undefined;
+
+    const newIndex = sanitizedTransactions.length;
+    origIndexToNewIndex.set(idx, newIndex);
+
     sanitizedTransactions.push({
       type: t.type,
       amount,
@@ -2271,6 +2508,9 @@ export async function importBackupJson(
         t.recurringBillId.trim()
           ? t.recurringBillId.trim()
           : undefined,
+      foreignAmount: foreignCurrency ? Math.round(foreignAmount! * 100) / 100 : undefined,
+      foreignCurrency,
+      exchangeRate: foreignCurrency ? exchangeRate : undefined,
       note: typeof t.note === 'string' ? t.note.trim() : '',
       timestamp,
       monthKey,
@@ -2292,11 +2532,39 @@ export async function importBackupJson(
     }
   }
 
-  await db.transaction('rw', db.transactions, db.settings, async () => {
+  await db.transaction('rw', db.transactions, db.settings, db.receipts, async () => {
     await db.transactions.clear();
     await db.settings.clear();
+    await db.receipts.clear();
+
     if (sanitizedTransactions.length > 0) {
-      await db.transactions.bulkAdd(sanitizedTransactions);
+      const insertedIds = (await db.transactions.bulkAdd(sanitizedTransactions, {
+        allKeys: true,
+      })) as number[];
+
+      if (Array.isArray(candidate.receipts)) {
+        const receiptsToInsert: ReceiptRecord[] = [];
+        const nowIso = new Date().toISOString();
+        for (const r of candidate.receipts) {
+          if (!r || typeof r !== 'object' || typeof r.txIndex !== 'number') continue;
+          const mappedIdx = origIndexToNewIndex.get(r.txIndex);
+          if (mappedIdx === undefined) continue;
+          const newTxId = insertedIds[mappedIdx];
+          if (newTxId === undefined || typeof r.dataUrl !== 'string') continue;
+          const blob = dataUrlToBlob(r.dataUrl, r.mimeType || 'image/jpeg');
+          if (blob) {
+            receiptsToInsert.push({
+              txId: newTxId,
+              blob,
+              mimeType: blob.type,
+              updatedAt: nowIso,
+            });
+          }
+        }
+        if (receiptsToInsert.length > 0) {
+          await db.receipts.bulkPut(receiptsToInsert);
+        }
+      }
     }
     if (sanitizedSettings.length > 0) {
       await db.settings.bulkPut(sanitizedSettings);
@@ -2307,7 +2575,6 @@ export async function importBackupJson(
 }
 ````
 
----
 ## `src/db/__tests__/backup.test.ts`
 
 ````ts
@@ -2316,8 +2583,11 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import {
   addTransaction,
   db,
+  deleteTransaction,
   exportBackupJson,
+  getReceipt,
   importBackupJson,
+  saveReceipt,
   SETTINGS_KEYS,
   setSetting,
 } from '../database';
@@ -2326,17 +2596,21 @@ describe('Dexie backup export & strict import validation', () => {
   beforeEach(async () => {
     await db.transactions.clear();
     await db.settings.clear();
+    await db.receipts.clear();
   });
 
-  it('exports and restores transactions with recurringBillId and valid settings', async () => {
+  it('exports and restores transactions with recurringBillId, FX conversion, receipts, and valid settings', async () => {
     await addTransaction({
       type: 'income',
-      amount: 3000,
-      paymentMethod: 'كاش (نقدي)',
-      note: 'بداية الشهر',
+      amount: 13500,
+      foreignAmount: 1000,
+      foreignCurrency: 'SAR',
+      exchangeRate: 13.5,
+      paymentMethod: 'تحويل بنكي',
+      note: 'تحويل من السعودية',
       timestamp: '2026-12-01T09:00:00.000Z',
     });
-    await addTransaction({
+    const expenseId = await addTransaction({
       type: 'expense',
       amount: 250,
       categoryId: 'bills',
@@ -2344,25 +2618,39 @@ describe('Dexie backup export & strict import validation', () => {
       note: 'نت أرضي',
       timestamp: '2026-12-02T14:00:00.000Z',
     });
-    await setSetting(SETTINGS_KEYS.CURRENCY, 'SAR');
+    await saveReceipt(expenseId, new Blob(['fake-jpeg-bytes'], { type: 'image/jpeg' }));
+    await setSetting(SETTINGS_KEYS.CURRENCY, 'EGP');
     await setSetting(SETTINGS_KEYS.CARRY_OVER_ENABLED, true);
+    await setSetting(SETTINGS_KEYS.CATEGORY_BUDGETS, { veg_fruit: 1500 });
+    await setSetting(SETTINGS_KEYS.EXCHANGE_RATES, { 'SAR->EGP': 13.5 });
 
     const exported = await exportBackupJson();
 
     await db.transactions.clear();
     await db.settings.clear();
+    await db.receipts.clear();
 
     const result = await importBackupJson(exported);
     expect(result).toEqual({ transactionsCount: 2, skippedCount: 0 });
 
     const txs = await db.transactions.toArray();
     expect(txs).toHaveLength(2);
-    expect(txs.find((t) => t.type === 'expense')?.recurringBillId).toBe(
-      'bill_internet',
-    );
+    const restoredIncome = txs.find((t) => t.type === 'income');
+    expect(restoredIncome?.foreignAmount).toBe(1000);
+    expect(restoredIncome?.foreignCurrency).toBe('SAR');
+    expect(restoredIncome?.exchangeRate).toBe(13.5);
 
-    const currency = await db.settings.get(SETTINGS_KEYS.CURRENCY);
-    expect(currency?.value).toBe('SAR');
+    const restoredExpense = txs.find((t) => t.type === 'expense');
+    expect(restoredExpense?.recurringBillId).toBe('bill_internet');
+    expect(restoredExpense?.id).toBeDefined();
+    const restoredReceipt = await getReceipt(restoredExpense!.id!);
+    expect(restoredReceipt).toBeDefined();
+
+    const budgets = await db.settings.get(SETTINGS_KEYS.CATEGORY_BUDGETS);
+    expect(budgets?.value).toEqual({ veg_fruit: 1500 });
+
+    await deleteTransaction(restoredExpense!.id!);
+    expect(await getReceipt(restoredExpense!.id!)).toBeUndefined();
   });
 
   it('rejects completely corrupt backups without wiping existing data', async () => {
@@ -2422,7 +2710,6 @@ describe('Dexie backup export & strict import validation', () => {
 });
 ````
 
----
 ## `src/hooks/useModalBehavior.ts`
 
 ````ts
@@ -2464,7 +2751,6 @@ export function useModalBehavior(isOpen: boolean, onClose: () => void) {
 }
 ````
 
----
 ## `src/hooks/usePwaInstall.ts`
 
 ````ts
@@ -2560,7 +2846,6 @@ export function usePwaInstall() {
 }
 ````
 
----
 ## `src/utils/format.ts`
 
 ````ts
@@ -2852,7 +3137,6 @@ export function generateWhatsAppSummary(params: {
 }
 ````
 
----
 ## `src/utils/summary.ts`
 
 ````ts
@@ -3013,7 +3297,6 @@ export function computeSavingsBalanceAt(
 }
 ````
 
----
 ## `src/utils/shareFile.ts`
 
 ````ts
@@ -3149,7 +3432,6 @@ export async function shareOrDownloadFile(
 }
 ````
 
----
 ## `src/utils/exportTypes.ts`
 
 ````ts
@@ -3174,7 +3456,6 @@ export interface MonthlyExportData {
 }
 ````
 
----
 ## `src/utils/exportPdf.ts`
 
 ````ts
@@ -3662,7 +3943,6 @@ export async function exportMonthToPdf(
 }
 ````
 
----
 ## `src/utils/exportXlsx.ts`
 
 ````ts
@@ -3671,9 +3951,11 @@ import {
   MISC_CATEGORY,
   SAVINGS_WITHDRAW_METHOD,
 } from '../constants/categories';
+import { getCurrencyByCode } from '../constants/currencies';
 import type { MonthlyExportData } from './exportTypes';
 import {
   formatMonthArabic,
+  formatNumber,
   formatTimeArabic,
   toLocalDateKey,
 } from './format';
@@ -3764,13 +4046,19 @@ export async function exportMonthToXlsx(
         : (data.categoriesMap.get(tx.categoryId || MISC_CATEGORY.id)?.name ??
           MISC_CATEGORY.name);
 
+    const fxTag =
+      tx.foreignAmount && tx.foreignCurrency
+        ? `[${formatNumber(tx.foreignAmount)} ${getCurrencyByCode(tx.foreignCurrency).symbol} × ${tx.exchangeRate}]`
+        : '';
+    const fullNote = [tx.note || '', fxTag].filter(Boolean).join(' ');
+
     ledgerRows.push([
       dateStr,
       timeStr,
       typeLabel,
       catOrMethod,
       Math.round(tx.amount * 100) / 100,
-      tx.note || '',
+      fullNote,
     ]);
   }
 
@@ -3799,7 +4087,54 @@ export async function exportMonthToXlsx(
 }
 ````
 
----
+## `src/utils/imageCompress.ts`
+
+````ts
+export async function compressReceiptImage(
+  file: File,
+  maxDimension = 1024,
+  quality = 0.72,
+): Promise<Blob> {
+  const objectUrl = URL.createObjectURL(file);
+  try {
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const el = new Image();
+      el.onload = () => resolve(el);
+      el.onerror = () => reject(new Error('تعذر قراءة الصورة المختارة'));
+      el.src = objectUrl;
+    });
+
+    const width = img.naturalWidth || img.width;
+    const height = img.naturalHeight || img.height;
+    if (!width || !height) {
+      throw new Error('أبعاد الصورة غير صالحة');
+    }
+
+    const scale = Math.min(1, maxDimension / Math.max(width, height));
+    const targetW = Math.max(1, Math.round(width * scale));
+    const targetH = Math.max(1, Math.round(height * scale));
+
+    const canvas = document.createElement('canvas');
+    canvas.width = targetW;
+    canvas.height = targetH;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) {
+      return file;
+    }
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(0, 0, targetW, targetH);
+    ctx.drawImage(img, 0, 0, targetW, targetH);
+
+    const blob = await new Promise<Blob | null>((resolve) =>
+      canvas.toBlob((result) => resolve(result), 'image/jpeg', quality),
+    );
+    return blob ?? file;
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
+}
+````
+
 ## `src/utils/notifications.ts`
 
 ````ts
@@ -3865,7 +4200,6 @@ export async function syncDailyReminderNotification(
 }
 ````
 
----
 ## `src/utils/__tests__/appLogic.test.ts`
 
 ````ts
@@ -4074,10 +4408,9 @@ describe('computeMonthSummary (savings separation & MISC fallback)', () => {
 });
 ````
 
----
 ## `src/components/HeroSummary.tsx`
 
-````ts
+````tsx
 import { ArrowDownLeft, ArrowUpRight, Eye, EyeOff, RefreshCw, TrendingDown } from 'lucide-react';
 import { formatEGP } from '../utils/format';
 
@@ -4335,10 +4668,9 @@ export function HeroSummary({
 }
 ````
 
----
 ## `src/components/SavingsCard.tsx`
 
-````ts
+````tsx
 import { useState } from 'react';
 import {
   ArrowDownToLine,
@@ -4629,10 +4961,9 @@ export function SavingsCard({
 }
 ````
 
----
 ## `src/components/RecurringBillsCard.tsx`
 
-````ts
+````tsx
 import { useState } from 'react';
 import {
   CalendarCheck2,
@@ -4909,10 +5240,9 @@ export function RecurringBillsCard({
 }
 ````
 
----
 ## `src/components/AnalyticsCard.tsx`
 
-````ts
+````tsx
 import { PieChart, X } from 'lucide-react';
 import { getCategoryIcon } from '../constants/categories';
 import { formatEGP, type CategorySummaryRow } from '../utils/format';
@@ -4923,6 +5253,7 @@ interface AnalyticsCardProps {
   selectedCategoryId: string | null;
   privacyMode: boolean;
   currencySymbol: string;
+  categoryBudgets: Record<string, number>;
   onSelectCategory: (categoryId: string | null) => void;
 }
 
@@ -4932,6 +5263,7 @@ export function AnalyticsCard({
   selectedCategoryId,
   privacyMode,
   currencySymbol,
+  categoryBudgets,
   onSelectCategory,
 }: AnalyticsCardProps) {
   if (totalSpent <= 0 || breakdown.length === 0) {
@@ -4958,7 +5290,6 @@ export function AnalyticsCard({
     );
   }
 
-  // SVG Donut geometry
   const size = 168;
   const strokeWidth = 24;
   const radius = (size - strokeWidth) / 2;
@@ -4978,6 +5309,9 @@ export function AnalyticsCard({
     cumulativeOffset += dashLength;
     return segment;
   });
+
+  const mask = (amt: number) =>
+    privacyMode ? `•••• ${currencySymbol}` : formatEGP(amt, currencySymbol);
 
   return (
     <section
@@ -5053,7 +5387,7 @@ export function AnalyticsCard({
           <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-5 text-center">
             <span className="text-[11px] font-semibold text-slate-500">إجمالي المصروف</span>
             <span className="tabular-nums-clean mt-0.5 text-base font-extrabold text-slate-900">
-              {privacyMode ? `•••• ${currencySymbol}` : formatEGP(totalSpent, currencySymbol)}
+              {mask(totalSpent)}
             </span>
           </div>
         </div>
@@ -5065,6 +5399,11 @@ export function AnalyticsCard({
           const Icon = getCategoryIcon(row.category.icon);
           const isSelected = selectedCategoryId === row.category.id;
           const pctString = row.percentage.toFixed(1);
+          const budgetCap = categoryBudgets[row.category.id] ?? 0;
+          const hasCap = budgetCap > 0;
+          const capRatio = hasCap ? (row.total / budgetCap) * 100 : 0;
+          const isOverCap = hasCap && row.total > budgetCap;
+          const isNearCap = hasCap && !isOverCap && capRatio >= 80;
 
           return (
             <button
@@ -5089,18 +5428,35 @@ export function AnalyticsCard({
                     <Icon className="h-4.5 w-4.5" />
                   </span>
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-bold text-slate-800">
-                      {row.category.name}
-                    </p>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <p className="truncate text-sm font-bold text-slate-800">
+                        {row.category.name}
+                      </p>
+                      {isOverCap && (
+                        <span className="rounded-md bg-rose-100 px-1.5 py-0.5 text-[10px] font-extrabold text-rose-700">
+                          تجاوز السقف
+                        </span>
+                      )}
+                      {isNearCap && (
+                        <span className="rounded-md bg-amber-100 px-1.5 py-0.5 text-[10px] font-extrabold text-amber-800">
+                          اقترب من السقف
+                        </span>
+                      )}
+                    </div>
                     <p className="text-[11px] text-slate-500">
                       {row.count} {row.count === 1 ? 'عملية' : 'عمليات'}
+                      {hasCap && (
+                        <span className="mr-1.5 font-semibold text-slate-500">
+                          • السقف: {mask(budgetCap)}
+                        </span>
+                      )}
                     </p>
                   </div>
                 </div>
 
                 <div className="shrink-0 text-left">
                   <p className="tabular-nums-clean text-sm font-extrabold text-slate-900">
-                    {privacyMode ? `•••• ${currencySymbol}` : formatEGP(row.total, currencySymbol)}
+                    {mask(row.total)}
                   </p>
                   <p
                     className="tabular-nums-clean text-xs font-bold"
@@ -5115,8 +5471,12 @@ export function AnalyticsCard({
                 <div
                   className="h-full rounded-full transition-all duration-500"
                   style={{
-                    width: `${Math.min(100, Math.max(2, row.percentage))}%`,
-                    backgroundColor: row.category.color,
+                    width: `${Math.min(100, Math.max(2, hasCap ? capRatio : row.percentage))}%`,
+                    backgroundColor: isOverCap
+                      ? '#E11D48'
+                      : isNearCap
+                        ? '#F59E0B'
+                        : row.category.color,
                   }}
                 />
               </div>
@@ -5129,22 +5489,31 @@ export function AnalyticsCard({
 }
 ````
 
----
 ## `src/components/LedgerList.tsx`
 
-````ts
+````tsx
 import { useMemo, useState } from 'react';
-import { ArrowDownLeft, Clock, PiggyBank, ReceiptText, Search, X } from 'lucide-react';
+import {
+  ArrowDownLeft,
+  Camera,
+  Clock,
+  PiggyBank,
+  ReceiptText,
+  Search,
+  X,
+} from 'lucide-react';
 import {
   getCategoryIcon,
   SAVINGS_CATEGORY_ID,
   SAVINGS_WITHDRAW_METHOD,
   type ExpenseCategory,
 } from '../constants/categories';
+import { getCurrencyByCode } from '../constants/currencies';
 import type { Transaction } from '../db/database';
 import {
   formatDateHeaderArabic,
   formatEGP,
+  formatNumber,
   formatTimeArabic,
   normalizeArabicText,
   toLocalDateKey,
@@ -5158,6 +5527,7 @@ interface LedgerListProps {
   selectedCategoryId: string | null;
   privacyMode: boolean;
   currencySymbol: string;
+  receiptTxIds: Set<number>;
   onClearCategoryFilter: () => void;
   onEditTransaction: (tx: Transaction) => void;
 }
@@ -5168,6 +5538,7 @@ export function LedgerList({
   selectedCategoryId,
   privacyMode,
   currencySymbol,
+  receiptTxIds,
   onClearCategoryFilter,
   onEditTransaction,
 }: LedgerListProps) {
@@ -5424,11 +5795,29 @@ export function LedgerList({
                             </p>
                           )}
 
-                          <div className="mt-0.5 flex items-center gap-1 text-[11px] font-medium text-slate-400">
-                            <Clock className="h-3 w-3" />
-                            <span className="tabular-nums-clean">
-                              {formatTimeArabic(tx.timestamp)}
+                          <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[11px] font-medium text-slate-400">
+                            <span className="flex items-center gap-1">
+                              <Clock className="h-3 w-3" />
+                              <span className="tabular-nums-clean">
+                                {formatTimeArabic(tx.timestamp)}
+                              </span>
                             </span>
+                            {tx.foreignAmount && tx.foreignCurrency && (
+                              <span className="tabular-nums-clean rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-600">
+                                {privacyMode
+                                  ? `•••• ${getCurrencyByCode(tx.foreignCurrency).symbol}`
+                                  : `${formatNumber(tx.foreignAmount)} ${getCurrencyByCode(tx.foreignCurrency).symbol} × ${tx.exchangeRate}`}
+                              </span>
+                            )}
+                            {tx.id !== undefined && receiptTxIds.has(tx.id) && (
+                              <span
+                                title="مرفق صورة فاتورة"
+                                className="inline-flex items-center gap-0.5 rounded bg-teal-50 px-1.5 py-0.5 text-[10px] font-bold text-teal-700"
+                              >
+                                <Camera className="h-2.5 w-2.5" />
+                                <span>فاتورة</span>
+                              </span>
+                            )}
                           </div>
                         </div>
                       </div>
@@ -5458,13 +5847,22 @@ export function LedgerList({
 }
 ````
 
----
 ## `src/components/TransactionModal.tsx`
 
-````ts
+````tsx
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { CalendarClock, Check, PiggyBank, Plus, Trash2, Wallet, X } from 'lucide-react';
+import {
+  CalendarClock,
+  Camera,
+  Check,
+  Coins,
+  PiggyBank,
+  Plus,
+  Trash2,
+  Wallet,
+  X,
+} from 'lucide-react';
 import {
   getCategoryIcon,
   PAYMENT_METHODS,
@@ -5472,11 +5870,20 @@ import {
   SAVINGS_WITHDRAW_METHOD,
   type ExpenseCategory,
 } from '../constants/categories';
-import type { CurrencyOption } from '../constants/currencies';
+import {
+  getCurrencyByCode,
+  SUPPORTED_CURRENCIES,
+  type CurrencyOption,
+} from '../constants/currencies';
 import {
   addTransaction,
   db,
+  deleteReceipt,
   deleteTransaction,
+  getReceipt,
+  saveReceipt,
+  setSetting,
+  SETTINGS_KEYS,
   toMonthKeyFromIso,
   updateTransaction,
   type Transaction,
@@ -5492,6 +5899,7 @@ import {
   normalizeNumericInput,
   toLocalDateTimeInputValue,
 } from '../utils/format';
+import { compressReceiptImage } from '../utils/imageCompress';
 import { computeSavingsBalanceAt } from '../utils/summary';
 
 export interface QuickNoteSuggestion {
@@ -5513,9 +5921,10 @@ interface TransactionModalProps {
   quickNotes?: QuickNoteSuggestion[];
   availableSavings: number;
   currency: CurrencyOption;
+  exchangeRates: Record<string, number>;
   onClose: () => void;
   onSuccess: (message: string) => void;
-  onDeleted?: (deletedTx: Transaction) => void;
+  onDeleted?: (deletedTx: Transaction, receiptBlob?: Blob) => void;
 }
 
 export function TransactionModal({
@@ -5531,6 +5940,7 @@ export function TransactionModal({
   quickNotes = [],
   availableSavings,
   currency,
+  exchangeRates,
   onClose,
   onSuccess,
   onDeleted,
@@ -5545,6 +5955,19 @@ export function TransactionModal({
   const [activeRecurringBillId, setActiveRecurringBillId] = useState<
     string | undefined
   >(undefined);
+
+  // Multi-currency conversion state
+  const [showFxPicker, setShowFxPicker] = useState(false);
+  const [fxCurrencyCode, setFxCurrencyCode] = useState<string>(currency.code);
+  const [fxRateText, setFxRateText] = useState<string>('');
+
+  // Receipt photo state
+  const [receiptBlob, setReceiptBlob] = useState<Blob | null>(null);
+  const [receiptPreviewUrl, setReceiptPreviewUrl] = useState<string | null>(null);
+  const [receiptRemoved, setReceiptRemoved] = useState(false);
+  const [receiptLightboxOpen, setReceiptLightboxOpen] = useState(false);
+  const [isCompressingReceipt, setIsCompressingReceipt] = useState(false);
+
   const [dateTimeLocal, setDateTimeLocal] = useState('');
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -5553,18 +5976,69 @@ export function TransactionModal({
   const [isSaving, setIsSaving] = useState(false);
 
   const amountInputRef = useRef<HTMLInputElement>(null);
+  const receiptInputRef = useRef<HTMLInputElement>(null);
+  const initialReceiptBlobRef = useRef<Blob | null>(null);
+
+  const setPreviewFromBlob = useCallback((blob: Blob | null) => {
+    setReceiptPreviewUrl((prev) => {
+      if (prev) URL.revokeObjectURL(prev);
+      return blob ? URL.createObjectURL(blob) : null;
+    });
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      setReceiptPreviewUrl((prev) => {
+        if (prev) URL.revokeObjectURL(prev);
+        return null;
+      });
+    };
+  }, []);
 
   useEffect(() => {
     if (!isOpen) return;
 
+    let cancelled = false;
+
     if (editingTransaction) {
-      setAmountText(String(editingTransaction.amount));
+      const hasFx =
+        Boolean(editingTransaction.foreignCurrency) &&
+        Boolean(editingTransaction.foreignAmount) &&
+        Boolean(editingTransaction.exchangeRate) &&
+        editingTransaction.foreignCurrency !== currency.code;
+
+      setAmountText(
+        hasFx
+          ? String(editingTransaction.foreignAmount)
+          : String(editingTransaction.amount),
+      );
       setCategoryId(editingTransaction.categoryId ?? categories[0]?.id ?? '');
       setPaymentMethod(editingTransaction.paymentMethod ?? PAYMENT_METHODS[0]);
       setNote(editingTransaction.note ?? '');
       setActiveRecurringBillId(editingTransaction.recurringBillId);
       setDateTimeLocal(toLocalDateTimeInputValue(editingTransaction.timestamp));
       setShowDatePicker(true);
+
+      setShowFxPicker(hasFx);
+      setFxCurrencyCode(
+        hasFx ? editingTransaction.foreignCurrency! : currency.code,
+      );
+      setFxRateText(hasFx ? String(editingTransaction.exchangeRate) : '');
+
+      setReceiptBlob(null);
+      setReceiptRemoved(false);
+      setReceiptLightboxOpen(false);
+      initialReceiptBlobRef.current = null;
+      setPreviewFromBlob(null);
+
+      if (editingTransaction.id !== undefined) {
+        void getReceipt(editingTransaction.id).then((rec) => {
+          if (cancelled || !rec) return;
+          initialReceiptBlobRef.current = rec.blob;
+          setReceiptBlob(rec.blob);
+          setPreviewFromBlob(rec.blob);
+        });
+      }
     } else {
       setAmountText(initialAmount && initialAmount > 0 ? String(initialAmount) : '');
       setCategoryId(initialCategoryId || categories[0]?.id || '');
@@ -5573,6 +6047,16 @@ export function TransactionModal({
       setActiveRecurringBillId(initialRecurringBillId || undefined);
       setDateTimeLocal(toLocalDateTimeInputValue(new Date().toISOString()));
       setShowDatePicker(mode === 'income');
+
+      setShowFxPicker(false);
+      setFxCurrencyCode(currency.code);
+      setFxRateText('');
+
+      setReceiptBlob(null);
+      setReceiptRemoved(false);
+      setReceiptLightboxOpen(false);
+      initialReceiptBlobRef.current = null;
+      setPreviewFromBlob(null);
     }
 
     setConfirmDelete(false);
@@ -5584,8 +6068,14 @@ export function TransactionModal({
       const timer = setTimeout(() => {
         amountInputRef.current?.focus();
       }, 80);
-      return () => clearTimeout(timer);
+      return () => {
+        cancelled = true;
+        clearTimeout(timer);
+      };
     }
+    return () => {
+      cancelled = true;
+    };
   }, [
     isOpen,
     editingTransaction,
@@ -5596,12 +6086,19 @@ export function TransactionModal({
     initialNote,
     initialAmount,
     initialRecurringBillId,
+    currency.code,
+    setPreviewFromBlob,
   ]);
 
   const isExpense = activeType === 'expense';
   const isSavingsDeposit = isExpense && categoryId === SAVINGS_CATEGORY_ID;
   const isSavingsWithdraw =
     !isExpense && paymentMethod === SAVINGS_WITHDRAW_METHOD;
+  const allowFxConversion = !isSavingsDeposit && !isSavingsWithdraw;
+  const isForeignActive = allowFxConversion && fxCurrencyCode !== currency.code;
+  const inputCurrency = isForeignActive
+    ? getCurrencyByCode(fxCurrencyCode)
+    : currency;
 
   const allTxsForSavings = useLiveQuery(
     () =>
@@ -5626,27 +6123,61 @@ export function TransactionModal({
         : availableSavings;
 
   const isDirty = isEditing
-    ? amountText.trim() !== String(editingTransaction?.amount ?? '') ||
-      note.trim() !== (editingTransaction?.note ?? '').trim()
+    ? amountText.trim() !==
+        String(
+          editingTransaction?.foreignCurrency &&
+            editingTransaction.foreignCurrency !== currency.code &&
+            editingTransaction.foreignAmount
+            ? editingTransaction.foreignAmount
+            : (editingTransaction?.amount ?? ''),
+        ) ||
+      note.trim() !== (editingTransaction?.note ?? '').trim() ||
+      receiptRemoved ||
+      (receiptBlob !== null && receiptBlob !== initialReceiptBlobRef.current)
     : amountText.trim() !==
         (initialAmount && initialAmount > 0 ? String(initialAmount) : '') ||
-      note.trim() !== (initialNote ?? '').trim();
+      note.trim() !== (initialNote ?? '').trim() ||
+      receiptBlob !== null;
 
   const handleAttemptClose = useCallback(() => {
+    if (receiptLightboxOpen) {
+      setReceiptLightboxOpen(false);
+      return;
+    }
     if (isSaving) return;
     if (isDirty && !confirmDiscard) {
       setConfirmDiscard(true);
       return;
     }
     onClose();
-  }, [isSaving, isDirty, confirmDiscard, onClose]);
+  }, [receiptLightboxOpen, isSaving, isDirty, confirmDiscard, onClose]);
 
   useModalBehavior(isOpen, handleAttemptClose);
 
   if (!isOpen) return null;
 
   const hasPlusExpr = amountText.includes('+');
-  const evaluatedSum = evaluateAmountExpression(amountText);
+  const evaluatedInputAmount = evaluateAmountExpression(amountText);
+  const parsedRate = Number.parseFloat(normalizeNumericInput(fxRateText));
+  const convertedPrimaryAmount =
+    isForeignActive &&
+    Number.isFinite(evaluatedInputAmount) &&
+    Number.isFinite(parsedRate) &&
+    parsedRate > 0
+      ? Math.round(evaluatedInputAmount * parsedRate * 100) / 100
+      : Number.NaN;
+
+  const selectFxCurrency = (nextCode: string) => {
+    setFxCurrencyCode(nextCode);
+    if (nextCode === currency.code) {
+      setFxRateText('');
+    } else {
+      const rateKey = `${nextCode}->${currency.code}`;
+      const savedRate = exchangeRates[rateKey];
+      setFxRateText(savedRate && savedRate > 0 ? String(savedRate) : '');
+    }
+    if (errorMsg) setErrorMsg(null);
+  };
 
   const handleAmountChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const cleaned = normalizeNumericInput(e.target.value, isExpense);
@@ -5655,12 +6186,55 @@ export function TransactionModal({
     if (errorMsg) setErrorMsg(null);
   };
 
+  const handleReceiptSelected = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
+    setIsCompressingReceipt(true);
+    setErrorMsg(null);
+    try {
+      const compressed = await compressReceiptImage(file);
+      setReceiptBlob(compressed);
+      setReceiptRemoved(false);
+      setPreviewFromBlob(compressed);
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error ? err.message : 'تعذر تحميل صورة الفاتورة',
+      );
+    } finally {
+      setIsCompressingReceipt(false);
+    }
+  };
+
   const saveEntry = async (keepOpenForNext: boolean) => {
-    const parsedAmount = evaluateAmountExpression(amountText);
-    if (!Number.isFinite(parsedAmount) || parsedAmount <= 0) {
+    const rawAmount = evaluateAmountExpression(amountText);
+    if (!Number.isFinite(rawAmount) || rawAmount <= 0) {
       setErrorMsg('اكتبي مبلغ صحيح أكبر من صفر');
       amountInputRef.current?.focus();
       return;
+    }
+
+    let finalPrimaryAmount = rawAmount;
+    let fxMeta:
+      | { foreignAmount: number; foreignCurrency: string; exchangeRate: number }
+      | undefined;
+
+    if (isForeignActive) {
+      if (!Number.isFinite(parsedRate) || parsedRate <= 0) {
+        setErrorMsg(`اكتبي سعر صرف صحيح للـ ${inputCurrency.shortName}`);
+        return;
+      }
+      finalPrimaryAmount = Math.round(rawAmount * parsedRate * 100) / 100;
+      if (!Number.isFinite(finalPrimaryAmount) || finalPrimaryAmount <= 0) {
+        setErrorMsg('المبلغ المحوّل غير صالح');
+        return;
+      }
+      fxMeta = {
+        foreignAmount: rawAmount,
+        foreignCurrency: fxCurrencyCode,
+        exchangeRate: Math.round(parsedRate * 10000) / 10000,
+      };
     }
 
     if (isExpense && !categoryId) {
@@ -5681,7 +6255,7 @@ export function TransactionModal({
           isoTimestamp,
           editingTransaction?.id,
         );
-        if (parsedAmount > exactAvailable) {
+        if (finalPrimaryAmount > exactAvailable) {
           setErrorMsg(
             exactAvailable <= 0
               ? `رصيد التحويش في هذا التاريخ هو 0 ${currency.symbol} — أضيفي تحويشاً قبله أولاً`
@@ -5693,17 +6267,41 @@ export function TransactionModal({
         }
       }
 
+      if (fxMeta) {
+        const rateKey = `${fxMeta.foreignCurrency}->${currency.code}`;
+        if (exchangeRates[rateKey] !== fxMeta.exchangeRate) {
+          await setSetting(SETTINGS_KEYS.EXCHANGE_RATES, {
+            ...exchangeRates,
+            [rateKey]: fxMeta.exchangeRate,
+          });
+        }
+      }
+
       if (isEditing && editingTransaction?.id !== undefined) {
+        const txId = editingTransaction.id;
         const nextMonthKey = toMonthKeyFromIso(isoTimestamp);
-        await updateTransaction(editingTransaction.id, {
+        await updateTransaction(txId, {
           type: activeType,
-          amount: parsedAmount,
+          amount: finalPrimaryAmount,
           categoryId: isExpense ? categoryId : undefined,
           paymentMethod: !isExpense ? paymentMethod : undefined,
           recurringBillId: isExpense ? activeRecurringBillId : undefined,
+          foreignAmount: fxMeta?.foreignAmount,
+          foreignCurrency: fxMeta?.foreignCurrency,
+          exchangeRate: fxMeta?.exchangeRate,
           note,
           timestamp: isoTimestamp,
         });
+
+        if (receiptRemoved) {
+          await deleteReceipt(txId);
+        } else if (
+          receiptBlob &&
+          receiptBlob !== initialReceiptBlobRef.current
+        ) {
+          await saveReceipt(txId, receiptBlob);
+        }
+
         onSuccess(
           nextMonthKey !== editingTransaction.monthKey
             ? `تم حفظ التعديلات ونقل العملية لشهر ${formatMonthArabic(nextMonthKey)} ✓`
@@ -5713,21 +6311,31 @@ export function TransactionModal({
         return;
       }
 
-      await addTransaction({
+      const createdId = await addTransaction({
         type: activeType,
-        amount: parsedAmount,
+        amount: finalPrimaryAmount,
         categoryId: isExpense ? categoryId : undefined,
         paymentMethod: !isExpense ? paymentMethod : undefined,
         recurringBillId: isExpense ? activeRecurringBillId : undefined,
+        foreignAmount: fxMeta?.foreignAmount,
+        foreignCurrency: fxMeta?.foreignCurrency,
+        exchangeRate: fxMeta?.exchangeRate,
         note,
         timestamp: isoTimestamp,
       });
+
+      if (receiptBlob) {
+        await saveReceipt(createdId, receiptBlob);
+      }
 
       if (keepOpenForNext && isExpense) {
         onSuccess('تم حفظ المصروف — سجلي اللي بعده ✓');
         setAmountText('');
         setNote('');
         setActiveRecurringBillId(undefined);
+        setReceiptBlob(null);
+        setReceiptRemoved(false);
+        setPreviewFromBlob(null);
         setConfirmDiscard(false);
         setIsSaving(false);
         setTimeout(() => {
@@ -5767,9 +6375,11 @@ export function TransactionModal({
     setIsSaving(true);
     try {
       const deletedCopy: Transaction = { ...editingTransaction };
+      const savedReceipt =
+        initialReceiptBlobRef.current ?? receiptBlob ?? undefined;
       await deleteTransaction(editingTransaction.id);
       if (onDeleted) {
-        onDeleted(deletedCopy);
+        onDeleted(deletedCopy, savedReceipt);
       } else {
         onSuccess('تم حذف العملية بنجاح');
       }
@@ -5779,6 +6389,13 @@ export function TransactionModal({
       setIsSaving(false);
     }
   };
+
+  const quickFxCodes = [currency.code, 'SAR', 'USD'].filter(
+    (code, index, arr) => arr.indexOf(code) === index,
+  );
+  const otherFxCurrencies = SUPPORTED_CURRENCIES.filter(
+    (c) => !quickFxCodes.includes(c.code),
+  );
 
   return (
     <div
@@ -5853,7 +6470,7 @@ export function TransactionModal({
                     ? 'يُخصم من التحويش ويُضاف إلى رصيد الشهر الحالي'
                     : isExpense
                       ? 'اكتبي المبلغ (أو اجمعي مثل 35+40) واختاري البند'
-                      : 'سجلي المبلغ اللي استلمتيه مع الطريقة والوقت'}
+                      : 'سجلي المبلغ بالعملة المحلية أو المحوّل من الريال/الدولار'}
               </p>
             </div>
           </div>
@@ -5879,29 +6496,47 @@ export function TransactionModal({
                   : 'border-emerald-600/25 bg-emerald-50/30 focus-within:border-emerald-600'
             }`}
           >
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-1.5">
               <label
                 htmlFor="tx-amount"
                 className="block text-xs font-bold text-slate-500"
               >
                 {isExpense
-                  ? `المبلغ المدفوع (${currency.symbol})`
-                  : `المبلغ المستلم (${currency.symbol})`}
+                  ? `المبلغ المدفوع (${inputCurrency.symbol})`
+                  : `المبلغ المستلم (${inputCurrency.symbol})`}
               </label>
-              {isExpense && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (amountText && !amountText.endsWith('+')) {
-                      setAmountText((prev) => `${prev}+`);
-                    }
-                    amountInputRef.current?.focus();
-                  }}
-                  className="rounded-lg bg-white px-2 py-0.5 text-[11px] font-bold text-teal-800 ring-1 ring-teal-200 active:scale-95"
-                >
-                  {hasPlusExpr ? '+ رقم آخر' : '+ جمع أكثر من طلب'}
-                </button>
-              )}
+
+              <div className="flex items-center gap-1.5">
+                {allowFxConversion && (
+                  <button
+                    type="button"
+                    onClick={() => setShowFxPicker((prev) => !prev)}
+                    className={`inline-flex items-center gap-1 rounded-lg px-2 py-0.5 text-[11px] font-bold ring-1 active:scale-95 ${
+                      isForeignActive || showFxPicker
+                        ? 'bg-amber-50 text-amber-800 ring-amber-300'
+                        : 'bg-white text-slate-600 ring-slate-200'
+                    }`}
+                  >
+                    <Coins className="h-3 w-3" />
+                    <span>{isForeignActive ? inputCurrency.code : 'عملة أخرى'}</span>
+                  </button>
+                )}
+
+                {isExpense && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (amountText && !amountText.endsWith('+')) {
+                        setAmountText((prev) => `${prev}+`);
+                      }
+                      amountInputRef.current?.focus();
+                    }}
+                    className="rounded-lg bg-white px-2 py-0.5 text-[11px] font-bold text-teal-800 ring-1 ring-teal-200 active:scale-95"
+                  >
+                    {hasPlusExpr ? '+ رقم آخر' : '+ جمع أكثر من طلب'}
+                  </button>
+                )}
+              </div>
             </div>
 
             <div className="mt-1 flex items-center gap-2">
@@ -5917,19 +6552,91 @@ export function TransactionModal({
                 className="tabular-nums-clean w-full bg-transparent text-3xl font-extrabold text-slate-900 placeholder:text-slate-300 focus:outline-none"
               />
               <span className="shrink-0 rounded-xl bg-white px-3 py-1.5 text-sm font-extrabold text-slate-600 shadow-xs ring-1 ring-slate-200/70">
-                {currency.symbol}
+                {inputCurrency.symbol}
               </span>
             </div>
 
             {hasPlusExpr && (
               <div className="mt-2 flex items-center justify-between rounded-xl bg-white/90 px-3 py-1.5 text-xs font-bold ring-1 ring-teal-200/80">
                 <span className="text-slate-500">حاسبة السوق السريعة:</span>
-                {Number.isFinite(evaluatedSum) ? (
+                {Number.isFinite(evaluatedInputAmount) ? (
                   <span className="tabular-nums-clean font-extrabold text-teal-800">
-                    المجموع: {formatEGP(evaluatedSum, currency.symbol)}
+                    المجموع: {formatEGP(evaluatedInputAmount, inputCurrency.symbol)}
                   </span>
                 ) : (
                   <span className="text-amber-700">أكملي الرقم بعد علامة +</span>
+                )}
+              </div>
+            )}
+
+            {/* Multi-Currency Converter Panel */}
+            {allowFxConversion && showFxPicker && (
+              <div className="mt-3 space-y-2 rounded-xl border border-amber-200 bg-amber-50/70 p-2.5">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {quickFxCodes.map((code) => {
+                    const opt = getCurrencyByCode(code);
+                    const active = fxCurrencyCode === code;
+                    return (
+                      <button
+                        key={code}
+                        type="button"
+                        onClick={() => selectFxCurrency(code)}
+                        className={`rounded-lg px-2.5 py-1 text-[11px] font-extrabold transition-colors ${
+                          active
+                            ? 'bg-amber-600 text-white'
+                            : 'bg-white text-slate-700 ring-1 ring-slate-200'
+                        }`}
+                      >
+                        {opt.shortName} ({opt.symbol})
+                      </button>
+                    );
+                  })}
+
+                  <select
+                    value={
+                      otherFxCurrencies.some((c) => c.code === fxCurrencyCode)
+                        ? fxCurrencyCode
+                        : ''
+                    }
+                    onChange={(e) => {
+                      if (e.target.value) selectFxCurrency(e.target.value);
+                    }}
+                    aria-label="اختيار عملة أخرى"
+                    className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-bold text-slate-700 focus:outline-none"
+                  >
+                    <option value="">أخرى...</option>
+                    {otherFxCurrencies.map((c) => (
+                      <option key={c.code} value={c.code}>
+                        {c.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {isForeignActive && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                    <div className="flex items-center gap-1.5 text-xs font-bold text-slate-700">
+                      <span>1 {inputCurrency.symbol} =</span>
+                      <input
+                        type="text"
+                        inputMode="decimal"
+                        maxLength={12}
+                        value={fxRateText}
+                        onChange={(e) =>
+                          setFxRateText(normalizeNumericInput(e.target.value))
+                        }
+                        placeholder={inputCurrency.ratePlaceholder}
+                        className="tabular-nums-clean w-24 rounded-lg border border-amber-300 bg-white px-2 py-1 text-center text-xs font-extrabold text-slate-900 focus:border-amber-600 focus:outline-none"
+                      />
+                      <span>{currency.symbol}</span>
+                    </div>
+
+                    {Number.isFinite(convertedPrimaryAmount) && (
+                      <span className="tabular-nums-clean rounded-lg bg-white px-2.5 py-1 text-xs font-extrabold text-emerald-800 ring-1 ring-emerald-200">
+                        يساوي: {formatEGP(convertedPrimaryAmount, currency.symbol)}
+                      </span>
+                    )}
+                  </div>
                 )}
               </div>
             )}
@@ -5945,28 +6652,29 @@ export function TransactionModal({
           {!isEditing && (
             <div className="flex flex-wrap items-center gap-1.5">
               <span className="text-[11px] font-bold text-slate-400">مبالغ سريعة:</span>
-              {(isExpense ? currency.expensePresets : currency.incomePresets).map(
-                (preset) => (
-                  <button
-                    key={preset}
-                    type="button"
-                    onClick={() => {
-                      setAmountText(String(preset));
-                      if (confirmDiscard) setConfirmDiscard(false);
-                      if (errorMsg) setErrorMsg(null);
-                    }}
-                    className={`tabular-nums-clean rounded-xl px-2.5 py-1 text-xs font-extrabold transition-colors active:scale-95 ${
-                      amountText === String(preset)
-                        ? isExpense
-                          ? 'bg-teal-600 text-white'
-                          : 'bg-emerald-600 text-white'
-                        : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-                    }`}
-                  >
-                    {preset}
-                  </button>
-                ),
-              )}
+              {(isExpense
+                ? inputCurrency.expensePresets
+                : inputCurrency.incomePresets
+              ).map((preset) => (
+                <button
+                  key={preset}
+                  type="button"
+                  onClick={() => {
+                    setAmountText(String(preset));
+                    if (confirmDiscard) setConfirmDiscard(false);
+                    if (errorMsg) setErrorMsg(null);
+                  }}
+                  className={`tabular-nums-clean rounded-xl px-2.5 py-1 text-xs font-extrabold transition-colors active:scale-95 ${
+                    amountText === String(preset)
+                      ? isExpense
+                        ? 'bg-teal-600 text-white'
+                        : 'bg-emerald-600 text-white'
+                      : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                  }`}
+                >
+                  {preset}
+                </button>
+              ))}
             </div>
           )}
 
@@ -6124,6 +6832,78 @@ export function TransactionModal({
             )}
           </div>
 
+          {/* Receipt Photo Attachment */}
+          <div className="rounded-2xl bg-slate-50/80 p-3 ring-1 ring-slate-200/70">
+            <input
+              ref={receiptInputRef}
+              type="file"
+              accept="image/*"
+              onChange={handleReceiptSelected}
+              className="hidden"
+            />
+            {receiptPreviewUrl ? (
+              <div className="flex items-center justify-between gap-3">
+                <button
+                  type="button"
+                  onClick={() => setReceiptLightboxOpen(true)}
+                  className="flex min-w-0 items-center gap-2.5 text-right"
+                >
+                  <img
+                    src={receiptPreviewUrl}
+                    alt="صورة الفاتورة"
+                    className="h-12 w-12 shrink-0 rounded-xl object-cover ring-1 ring-slate-300"
+                  />
+                  <div className="min-w-0">
+                    <p className="truncate text-xs font-extrabold text-teal-800">
+                      صورة الفاتورة مرفقة
+                    </p>
+                    <p className="text-[11px] font-medium text-slate-500">
+                      اضغطي لعرض الصورة كاملة
+                    </p>
+                  </div>
+                </button>
+                <div className="flex shrink-0 items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => receiptInputRef.current?.click()}
+                    className="rounded-xl bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-700 ring-1 ring-slate-200"
+                  >
+                    تغيير
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setReceiptBlob(null);
+                      setReceiptRemoved(true);
+                      setPreviewFromBlob(null);
+                    }}
+                    aria-label="حذف صورة الفاتورة"
+                    className="rounded-xl bg-rose-50 p-1.5 text-rose-600 ring-1 ring-rose-200"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <button
+                type="button"
+                disabled={isCompressingReceipt}
+                onClick={() => receiptInputRef.current?.click()}
+                className="flex w-full items-center justify-between gap-2 text-xs font-bold text-slate-600"
+              >
+                <span className="flex items-center gap-1.5">
+                  <Camera className="h-4 w-4 text-teal-700" />
+                  <span>
+                    {isCompressingReceipt
+                      ? 'جارٍ ضغط الصورة...'
+                      : 'إرفاق صورة فاتورة (اختياري)'}
+                  </span>
+                </span>
+                <span className="text-teal-700">اختيار صورة</span>
+              </button>
+            )}
+          </div>
+
           {/* Date & Time Picker */}
           <div className="rounded-2xl bg-slate-50/80 p-3 ring-1 ring-slate-200/70">
             <button
@@ -6159,7 +6939,7 @@ export function TransactionModal({
           {/* Primary Save Button */}
           <button
             type="submit"
-            disabled={isSaving}
+            disabled={isSaving || isCompressingReceipt}
             className={`flex w-full items-center justify-center gap-2 rounded-2xl py-4 text-base font-extrabold text-white shadow-md transition-all active:scale-[0.98] disabled:opacity-60 ${
               isExpense
                 ? 'bg-[#0F766E] hover:bg-teal-800 shadow-teal-900/15'
@@ -6184,7 +6964,7 @@ export function TransactionModal({
           {!isEditing && isExpense && (
             <button
               type="button"
-              disabled={isSaving}
+              disabled={isSaving || isCompressingReceipt}
               onClick={() => void saveEntry(true)}
               className="flex w-full items-center justify-center gap-1.5 rounded-2xl border border-teal-200 bg-teal-50/70 py-3 text-sm font-extrabold text-teal-800 hover:bg-teal-100/70 active:scale-[0.98] disabled:opacity-60"
             >
@@ -6228,15 +7008,40 @@ export function TransactionModal({
           )}
         </form>
       </div>
+
+      {/* Fullscreen Receipt Lightbox */}
+      {receiptLightboxOpen && receiptPreviewUrl && (
+        <div
+          className="fixed inset-0 z-60 flex items-center justify-center bg-black/85 p-4"
+          onClick={(e) => {
+            e.stopPropagation();
+            setReceiptLightboxOpen(false);
+          }}
+        >
+          <button
+            type="button"
+            aria-label="إغلاق الصورة"
+            onClick={() => setReceiptLightboxOpen(false)}
+            className="absolute top-5 left-5 flex h-10 w-10 items-center justify-center rounded-full bg-white/15 text-white"
+          >
+            <X className="h-6 w-6" />
+          </button>
+          <img
+            src={receiptPreviewUrl}
+            alt="صورة الفاتورة كاملة"
+            className="max-h-[88dvh] max-w-full rounded-2xl object-contain"
+            onClick={(e) => e.stopPropagation()}
+          />
+        </div>
+      )}
     </div>
   );
 }
 ````
 
----
 ## `src/components/ExportShareModal.tsx`
 
-````ts
+````tsx
 import { useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 import {
@@ -6540,10 +7345,9 @@ export function ExportShareModal({
 }
 ````
 
----
 ## `src/components/SettingsModal.tsx`
 
-````ts
+````tsx
 import { useRef, useState } from 'react';
 import {
   AlertTriangle,
@@ -6570,6 +7374,7 @@ import {
   CATEGORY_COLOR_PRESETS,
   getCategoryIcon,
   ICON_PICKER_OPTIONS,
+  SAVINGS_CATEGORY_ID,
   type CategoryIconName,
   type ExpenseCategory,
 } from '../constants/categories';
@@ -6589,7 +7394,11 @@ import {
 } from '../utils/notifications';
 import { useModalBehavior } from '../hooks/useModalBehavior';
 import { shareOrDownloadFile } from '../utils/shareFile';
-import { formatMonthArabic } from '../utils/format';
+import {
+  formatEGP,
+  formatMonthArabic,
+  normalizeNumericInput,
+} from '../utils/format';
 
 interface SettingsModalProps {
   isOpen: boolean;
@@ -6597,7 +7406,9 @@ interface SettingsModalProps {
   carryOverEnabled: boolean;
   dailyReminderEnabled: boolean;
   currencyCode: string;
+  currencySymbol: string;
   categories: ExpenseCategory[];
+  categoryBudgets: Record<string, number>;
   isAppInstalled: boolean;
   canPromptInstall: boolean;
   onInstallApp: () => void;
@@ -6611,7 +7422,9 @@ export function SettingsModal({
   carryOverEnabled,
   dailyReminderEnabled,
   currencyCode,
+  currencySymbol,
   categories,
+  categoryBudgets,
   isAppInstalled,
   canPromptInstall,
   onInstallApp,
@@ -6625,6 +7438,7 @@ export function SettingsModal({
   const [isAddingCategory, setIsAddingCategory] = useState(false);
   const [catName, setCatName] = useState('');
   const [catSubtitle, setCatSubtitle] = useState('');
+  const [catBudgetText, setCatBudgetText] = useState('');
   const [catIcon, setCatIcon] = useState<CategoryIconName>('wallet');
   const [catColorIdx, setCatColorIdx] = useState(0);
 
@@ -6761,6 +7575,7 @@ export function SettingsModal({
     setEditingCatId(null);
     setCatName('');
     setCatSubtitle('');
+    setCatBudgetText('');
     setCatIcon('wallet');
     setCatColorIdx(0);
   };
@@ -6770,6 +7585,9 @@ export function SettingsModal({
     setEditingCatId(cat.id);
     setCatName(cat.name);
     setCatSubtitle(cat.subtitle);
+    setCatBudgetText(
+      categoryBudgets[cat.id] ? String(categoryBudgets[cat.id]) : '',
+    );
     setCatIcon(cat.icon);
     const idx = CATEGORY_COLOR_PRESETS.findIndex((p) => p.color === cat.color);
     setCatColorIdx(idx >= 0 ? idx : 0);
@@ -6783,10 +7601,13 @@ export function SettingsModal({
     }
 
     const preset = CATEGORY_COLOR_PRESETS[catColorIdx] ?? CATEGORY_COLOR_PRESETS[0];
+    const parsedBudget = Number.parseFloat(normalizeNumericInput(catBudgetText));
+    const nextBudgets = { ...categoryBudgets };
 
     if (isAddingCategory) {
+      const newId = `custom_${Date.now()}`;
       const newCategory: ExpenseCategory = {
-        id: `custom_${Date.now()}`,
+        id: newId,
         name: trimmed,
         subtitle: catSubtitle.trim() || 'بند مخصص',
         icon: catIcon,
@@ -6797,6 +7618,10 @@ export function SettingsModal({
         isCustom: true,
       };
       await saveCategories([...categories, newCategory]);
+      if (Number.isFinite(parsedBudget) && parsedBudget > 0) {
+        nextBudgets[newId] = Math.round(parsedBudget * 100) / 100;
+        await setSetting(SETTINGS_KEYS.CATEGORY_BUDGETS, nextBudgets);
+      }
       setIsAddingCategory(false);
       onToast('تمت إضافة البند الجديد ✓');
     } else if (editingCatId) {
@@ -6815,6 +7640,14 @@ export function SettingsModal({
           : c,
       );
       await saveCategories(updated);
+      if (editingCatId !== SAVINGS_CATEGORY_ID) {
+        if (Number.isFinite(parsedBudget) && parsedBudget > 0) {
+          nextBudgets[editingCatId] = Math.round(parsedBudget * 100) / 100;
+        } else {
+          delete nextBudgets[editingCatId];
+        }
+        await setSetting(SETTINGS_KEYS.CATEGORY_BUDGETS, nextBudgets);
+      }
       setEditingCatId(null);
       onToast('تم تعديل البند ✓');
     }
@@ -7056,6 +7889,18 @@ export function SettingsModal({
                       placeholder="وصف مختصر (اختياري)"
                       className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-medium text-slate-700 focus:border-teal-600 focus:outline-none"
                     />
+                    {editingCatId !== SAVINGS_CATEGORY_ID && (
+                      <input
+                        type="text"
+                        inputMode="decimal"
+                        value={catBudgetText}
+                        onChange={(e) =>
+                          setCatBudgetText(normalizeNumericInput(e.target.value))
+                        }
+                        placeholder={`سقف الميزانية الشهري بالـ ${currencySymbol} (اختياري)`}
+                        className="tabular-nums-clean w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 focus:border-teal-600 focus:outline-none"
+                      />
+                    )}
 
                     {/* Color swatches */}
                     <div className="flex flex-wrap gap-1.5 pt-1">
@@ -7139,9 +7984,16 @@ export function SettingsModal({
                           >
                             <Icon className="h-3.5 w-3.5" />
                           </span>
-                          <span className="truncate text-xs font-bold text-slate-800">
-                            {cat.name}
-                          </span>
+                          <div className="min-w-0">
+                            <span className="block truncate text-xs font-bold text-slate-800">
+                              {cat.name}
+                            </span>
+                            {categoryBudgets[cat.id] > 0 && (
+                              <span className="tabular-nums-clean block text-[10px] font-semibold text-teal-700">
+                                السقف: {formatEGP(categoryBudgets[cat.id], currencySymbol)}
+                              </span>
+                            )}
+                          </div>
                         </div>
                         <div className="flex shrink-0 items-center gap-1">
                           <button
@@ -7325,10 +8177,9 @@ export function SettingsModal({
 }
 ````
 
----
 ## `src/components/InstallGuideModal.tsx`
 
-````ts
+````tsx
 import { CheckCircle2, MoreVertical, Share, Smartphone, X } from 'lucide-react';
 import { useModalBehavior } from '../hooks/useModalBehavior';
 
@@ -7435,10 +8286,9 @@ export function InstallGuideModal({
 }
 ````
 
----
 ## `android/app/build.gradle`
 
-````groovy
+````gradle
 apply plugin: 'com.android.application'
 
 android {
@@ -7450,7 +8300,7 @@ android {
         targetSdkVersion rootProject.ext.targetSdkVersion
         def ciRun = System.getenv("GITHUB_RUN_NUMBER")
         versionCode ciRun ? Math.max(5, ciRun.toInteger() + 10) : 5
-        versionName System.getenv("APP_VERSION_NAME") ?: "1.1.0"
+        versionName System.getenv("APP_VERSION_NAME") ?: "1.2.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -7511,7 +8361,6 @@ try {
 }
 ````
 
----
 ## `android/app/src/main/AndroidManifest.xml`
 
 ````xml
@@ -7539,6 +8388,10 @@ try {
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+
         </activity>
 
         <provider
@@ -7559,7 +8412,48 @@ try {
 </manifest>
 ````
 
----
+## `android/app/src/main/java/com/masroufelbeit/app/MainActivity.java`
+
+````java
+package com.masroufelbeit.app;
+
+import android.content.Intent;
+import android.os.Bundle;
+import com.getcapacitor.BridgeActivity;
+
+public class MainActivity extends BridgeActivity {
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        dispatchQuickAction(getIntent());
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        dispatchQuickAction(intent);
+    }
+
+    private void dispatchQuickAction(Intent intent) {
+        if (intent == null || intent.getAction() == null) return;
+        String action = intent.getAction();
+        String quickType = null;
+        if ("com.masroufelbeit.app.QUICK_EXPENSE".equals(action)) {
+            quickType = "expense";
+        } else if ("com.masroufelbeit.app.QUICK_INCOME".equals(action)) {
+            quickType = "income";
+        }
+        if (quickType == null || getBridge() == null || getBridge().getWebView() == null) {
+            return;
+        }
+        final String js = "window.__MASROUF_QUICK_ACTION__='" + quickType + "';"
+                + "window.dispatchEvent(new CustomEvent('masroufQuickAction',{detail:'" + quickType + "'}));";
+        getBridge().getWebView().post(() -> getBridge().getWebView().evaluateJavascript(js, null));
+    }
+}
+````
+
 ## `android/app/src/main/res/values/ic_launcher_background.xml`
 
 ````xml
@@ -7569,7 +8463,6 @@ try {
 </resources>
 ````
 
----
 ## `android/app/src/main/res/values/strings.xml`
 
 ````xml
@@ -7579,7 +8472,41 @@ try {
     <string name="title_activity_main">مصروف البيت</string>
     <string name="package_name">com.masroufelbeit.app</string>
     <string name="custom_url_scheme">com.masroufelbeit.app</string>
+    <string name="shortcut_expense_short">تسجيل مصروف</string>
+    <string name="shortcut_expense_long">تسجيل مصروف سريع</string>
+    <string name="shortcut_income_short">استلام مصروف</string>
+    <string name="shortcut_income_long">استلام مصروف (إضافة رصيد)</string>
 </resources>
+````
+
+## `android/app/src/main/res/xml/shortcuts.xml`
+
+````xml
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="quick_expense"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher_round"
+        android:shortcutShortLabel="@string/shortcut_expense_short"
+        android:shortcutLongLabel="@string/shortcut_expense_long">
+        <intent
+            android:action="com.masroufelbeit.app.QUICK_EXPENSE"
+            android:targetPackage="com.masroufelbeit.app"
+            android:targetClass="com.masroufelbeit.app.MainActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="quick_income"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher_round"
+        android:shortcutShortLabel="@string/shortcut_income_short"
+        android:shortcutLongLabel="@string/shortcut_income_long">
+        <intent
+            android:action="com.masroufelbeit.app.QUICK_INCOME"
+            android:targetPackage="com.masroufelbeit.app"
+            android:targetClass="com.masroufelbeit.app.MainActivity" />
+    </shortcut>
+</shortcuts>
 ````
 
 ---

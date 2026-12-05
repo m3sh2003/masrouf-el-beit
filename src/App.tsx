@@ -41,6 +41,7 @@ import {
   DEFAULT_RECURRING_BILLS,
   exportBackupJson,
   markBackupCompleted,
+  saveReceipt,
   setSetting,
   SETTINGS_KEYS,
   type RecurringBill,
@@ -73,6 +74,12 @@ const STARTER_INCOME_NOTES: QuickNoteSuggestion[] = [
   { note: 'تحويل إنستاباي', paymentMethod: 'إنستاباي (InstaPay)' },
 ];
 
+declare global {
+  interface Window {
+    __MASROUF_QUICK_ACTION__?: TransactionType;
+  }
+}
+
 export default function App() {
   const [monthKey, setMonthKey] = useState<string>(() => getCurrentMonthKey());
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
@@ -91,23 +98,29 @@ export default function App() {
   const [installGuideOpen, setInstallGuideOpen] = useState(false);
   const [showFloatingAdd, setShowFloatingAdd] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
-  const [undoDeletedTx, setUndoDeletedTx] = useState<Transaction | null>(null);
+  const [undoDeletedData, setUndoDeletedData] = useState<{
+    tx: Transaction;
+    receiptBlob?: Blob;
+  } | null>(null);
   const toastTimerRef = useRef<number | null>(null);
   const reminderSyncedRef = useRef(false);
 
   const { isInstalled, canPromptNatively, triggerInstall } = usePwaInstall();
 
-  const showToast = useCallback((msg: string, undoTx: Transaction | null = null) => {
-    setToastMessage(msg);
-    setUndoDeletedTx(undoTx);
-    if (toastTimerRef.current !== null) {
-      window.clearTimeout(toastTimerRef.current);
-    }
-    toastTimerRef.current = window.setTimeout(() => {
-      setToastMessage(null);
-      setUndoDeletedTx(null);
-    }, undoTx ? 5000 : 2600);
-  }, []);
+  const showToast = useCallback(
+    (msg: string, undoData: { tx: Transaction; receiptBlob?: Blob } | null = null) => {
+      setToastMessage(msg);
+      setUndoDeletedData(undoData);
+      if (toastTimerRef.current !== null) {
+        window.clearTimeout(toastTimerRef.current);
+      }
+      toastTimerRef.current = window.setTimeout(() => {
+        setToastMessage(null);
+        setUndoDeletedData(null);
+      }, undoData ? 5000 : 2600);
+    },
+    [],
+  );
 
   useEffect(() => {
     const onScroll = () => {
@@ -121,12 +134,63 @@ export default function App() {
     setSelectedCategoryId(null);
   }, [monthKey]);
 
+  const openNewModal = useCallback(
+    (
+      mode: TransactionType,
+      opts?: {
+        categoryId?: string;
+        paymentMethod?: string;
+        note?: string;
+        amount?: number;
+        recurringBillId?: string;
+      },
+    ) => {
+      setEditingTx(null);
+      setTxModalMode(mode);
+      setTxInitialCategoryId(opts?.categoryId ?? null);
+      setTxInitialPaymentMethod(opts?.paymentMethod ?? null);
+      setTxInitialNote(opts?.note ?? null);
+      setTxInitialAmount(opts?.amount ?? null);
+      setTxInitialRecurringBillId(opts?.recurringBillId ?? null);
+      setSettingsOpen(false);
+      setExportModalOpen(false);
+      setInstallGuideOpen(false);
+      setTxModalOpen(true);
+    },
+    [],
+  );
+
+  // Listen for Android App Shortcuts (cold launch + warm resume)
+  useEffect(() => {
+    const handleQuickAction = (type?: TransactionType) => {
+      if (type === 'expense' || type === 'income') {
+        window.__MASROUF_QUICK_ACTION__ = undefined;
+        openNewModal(type);
+      }
+    };
+
+    if (window.__MASROUF_QUICK_ACTION__) {
+      handleQuickAction(window.__MASROUF_QUICK_ACTION__);
+    }
+
+    const onEvent = (e: Event) => {
+      const detail = (e as CustomEvent<TransactionType>).detail;
+      handleQuickAction(detail);
+    };
+    window.addEventListener('masroufQuickAction', onEvent);
+    return () => window.removeEventListener('masroufQuickAction', onEvent);
+  }, [openNewModal]);
+
   // Live database queries
   const monthTransactions =
     useLiveQuery(
       () => db.transactions.where('monthKey').equals(monthKey).toArray(),
       [monthKey],
     ) ?? [];
+
+  const receiptKeys =
+    useLiveQuery(() => db.receipts.toCollection().primaryKeys(), []) ?? [];
+  const receiptTxIds = useMemo(() => new Set(receiptKeys), [receiptKeys]);
 
   const currentRealMonth = getCurrentMonthKey();
   const prevMonthKey = useMemo(() => shiftMonthKey(monthKey, -1), [monthKey]);
@@ -162,6 +226,7 @@ export default function App() {
       void syncDailyReminderNotification(true);
     }
   }, [rawSettingsQuery, dailyReminderEnabled]);
+
   const currencyCode =
     (settingsMap.get(SETTINGS_KEYS.CURRENCY) as string | undefined) ??
     DEFAULT_CURRENCY_CODE;
@@ -169,6 +234,14 @@ export default function App() {
     () => getCurrencyByCode(currencyCode),
     [currencyCode],
   );
+  const categoryBudgets =
+    (settingsMap.get(SETTINGS_KEYS.CATEGORY_BUDGETS) as
+      | Record<string, number>
+      | undefined) ?? {};
+  const exchangeRates =
+    (settingsMap.get(SETTINGS_KEYS.EXCHANGE_RATES) as
+      | Record<string, number>
+      | undefined) ?? {};
   const savingsGoal =
     (settingsMap.get(SETTINGS_KEYS.SAVINGS_GOAL) as SavingsGoal | null | undefined) ??
     null;
@@ -318,26 +391,6 @@ export default function App() {
     const ageMs = Date.now() - new Date(lastBackupAt).getTime();
     return ageMs > 25 * 24 * 60 * 60 * 1000;
   }, [recentMeta.totalCount, backupDismissedMonth, currentRealMonth, lastBackupAt]);
-
-  const openNewModal = (
-    mode: TransactionType,
-    opts?: {
-      categoryId?: string;
-      paymentMethod?: string;
-      note?: string;
-      amount?: number;
-      recurringBillId?: string;
-    },
-  ) => {
-    setEditingTx(null);
-    setTxModalMode(mode);
-    setTxInitialCategoryId(opts?.categoryId ?? null);
-    setTxInitialPaymentMethod(opts?.paymentMethod ?? null);
-    setTxInitialNote(opts?.note ?? null);
-    setTxInitialAmount(opts?.amount ?? null);
-    setTxInitialRecurringBillId(opts?.recurringBillId ?? null);
-    setTxModalOpen(true);
-  };
 
   const openEditModal = (tx: Transaction) => {
     setEditingTx(tx);
@@ -596,6 +649,7 @@ export default function App() {
           selectedCategoryId={selectedCategoryId}
           privacyMode={privacyMode}
           currencySymbol={activeCurrency.symbol}
+          categoryBudgets={categoryBudgets}
           onSelectCategory={setSelectedCategoryId}
         />
 
@@ -606,6 +660,7 @@ export default function App() {
           selectedCategoryId={selectedCategoryId}
           privacyMode={privacyMode}
           currencySymbol={activeCurrency.symbol}
+          receiptTxIds={receiptTxIds}
           onClearCategoryFilter={() => setSelectedCategoryId(null)}
           onEditTransaction={openEditModal}
         />
@@ -645,6 +700,7 @@ export default function App() {
         }
         availableSavings={savingsStats.balance}
         currency={activeCurrency}
+        exchangeRates={exchangeRates}
         onClose={() => {
           setTxModalOpen(false);
           setEditingTx(null);
@@ -655,7 +711,12 @@ export default function App() {
           setTxInitialRecurringBillId(null);
         }}
         onSuccess={showToast}
-        onDeleted={(deletedTx) => showToast('تم حذف العملية', deletedTx)}
+        onDeleted={(deletedTx, deletedReceiptBlob) =>
+          showToast('تم حذف العملية', {
+            tx: deletedTx,
+            receiptBlob: deletedReceiptBlob,
+          })
+        }
       />
 
       {/* Export & Share Modal (WhatsApp / PDF / Excel) */}
@@ -687,7 +748,9 @@ export default function App() {
         carryOverEnabled={carryOverEnabled}
         dailyReminderEnabled={dailyReminderEnabled}
         currencyCode={currencyCode}
+        currencySymbol={activeCurrency.symbol}
         categories={categories}
+        categoryBudgets={categoryBudgets}
         isAppInstalled={isInstalled}
         canPromptInstall={canPromptNatively}
         onInstallApp={handleInstallApp}
@@ -710,22 +773,28 @@ export default function App() {
           className="no-print animate-toast-in fixed bottom-6 left-1/2 z-50 flex -translate-x-1/2 items-center gap-3 whitespace-nowrap rounded-full bg-slate-900/92 px-4 py-2.5 text-xs font-bold text-white shadow-lg backdrop-blur-sm"
         >
           <span>{toastMessage}</span>
-          {undoDeletedTx && (
+          {undoDeletedData && (
             <button
               type="button"
               onClick={() => {
-                const tx = undoDeletedTx;
-                setUndoDeletedTx(null);
+                const { tx, receiptBlob: blob } = undoDeletedData;
+                setUndoDeletedData(null);
                 void addTransaction({
                   type: tx.type,
                   amount: tx.amount,
                   categoryId: tx.categoryId,
                   paymentMethod: tx.paymentMethod,
                   recurringBillId: tx.recurringBillId,
+                  foreignAmount: tx.foreignAmount,
+                  foreignCurrency: tx.foreignCurrency,
+                  exchangeRate: tx.exchangeRate,
                   note: tx.note,
                   timestamp: tx.timestamp,
                   monthKey: tx.monthKey,
-                }).then(() => showToast('تم استرجاع العملية ✓'));
+                }).then(async (newId) => {
+                  if (blob) await saveReceipt(newId, blob);
+                  showToast('تم استرجاع العملية ✓');
+                });
               }}
               className="rounded-full bg-emerald-500 px-2.5 py-1 text-[11px] font-extrabold text-white active:scale-95"
             >

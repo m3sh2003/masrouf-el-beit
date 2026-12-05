@@ -3,8 +3,11 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import {
   addTransaction,
   db,
+  deleteTransaction,
   exportBackupJson,
+  getReceipt,
   importBackupJson,
+  saveReceipt,
   SETTINGS_KEYS,
   setSetting,
 } from '../database';
@@ -13,17 +16,21 @@ describe('Dexie backup export & strict import validation', () => {
   beforeEach(async () => {
     await db.transactions.clear();
     await db.settings.clear();
+    await db.receipts.clear();
   });
 
-  it('exports and restores transactions with recurringBillId and valid settings', async () => {
+  it('exports and restores transactions with recurringBillId, FX conversion, receipts, and valid settings', async () => {
     await addTransaction({
       type: 'income',
-      amount: 3000,
-      paymentMethod: 'كاش (نقدي)',
-      note: 'بداية الشهر',
+      amount: 13500,
+      foreignAmount: 1000,
+      foreignCurrency: 'SAR',
+      exchangeRate: 13.5,
+      paymentMethod: 'تحويل بنكي',
+      note: 'تحويل من السعودية',
       timestamp: '2026-12-01T09:00:00.000Z',
     });
-    await addTransaction({
+    const expenseId = await addTransaction({
       type: 'expense',
       amount: 250,
       categoryId: 'bills',
@@ -31,25 +38,39 @@ describe('Dexie backup export & strict import validation', () => {
       note: 'نت أرضي',
       timestamp: '2026-12-02T14:00:00.000Z',
     });
-    await setSetting(SETTINGS_KEYS.CURRENCY, 'SAR');
+    await saveReceipt(expenseId, new Blob(['fake-jpeg-bytes'], { type: 'image/jpeg' }));
+    await setSetting(SETTINGS_KEYS.CURRENCY, 'EGP');
     await setSetting(SETTINGS_KEYS.CARRY_OVER_ENABLED, true);
+    await setSetting(SETTINGS_KEYS.CATEGORY_BUDGETS, { veg_fruit: 1500 });
+    await setSetting(SETTINGS_KEYS.EXCHANGE_RATES, { 'SAR->EGP': 13.5 });
 
     const exported = await exportBackupJson();
 
     await db.transactions.clear();
     await db.settings.clear();
+    await db.receipts.clear();
 
     const result = await importBackupJson(exported);
     expect(result).toEqual({ transactionsCount: 2, skippedCount: 0 });
 
     const txs = await db.transactions.toArray();
     expect(txs).toHaveLength(2);
-    expect(txs.find((t) => t.type === 'expense')?.recurringBillId).toBe(
-      'bill_internet',
-    );
+    const restoredIncome = txs.find((t) => t.type === 'income');
+    expect(restoredIncome?.foreignAmount).toBe(1000);
+    expect(restoredIncome?.foreignCurrency).toBe('SAR');
+    expect(restoredIncome?.exchangeRate).toBe(13.5);
 
-    const currency = await db.settings.get(SETTINGS_KEYS.CURRENCY);
-    expect(currency?.value).toBe('SAR');
+    const restoredExpense = txs.find((t) => t.type === 'expense');
+    expect(restoredExpense?.recurringBillId).toBe('bill_internet');
+    expect(restoredExpense?.id).toBeDefined();
+    const restoredReceipt = await getReceipt(restoredExpense!.id!);
+    expect(restoredReceipt).toBeDefined();
+
+    const budgets = await db.settings.get(SETTINGS_KEYS.CATEGORY_BUDGETS);
+    expect(budgets?.value).toEqual({ veg_fruit: 1500 });
+
+    await deleteTransaction(restoredExpense!.id!);
+    expect(await getReceipt(restoredExpense!.id!)).toBeUndefined();
   });
 
   it('rejects completely corrupt backups without wiping existing data', async () => {

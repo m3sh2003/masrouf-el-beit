@@ -24,6 +24,7 @@ import {
   CATEGORY_COLOR_PRESETS,
   getCategoryIcon,
   ICON_PICKER_OPTIONS,
+  SAVINGS_CATEGORY_ID,
   type CategoryIconName,
   type ExpenseCategory,
 } from '../constants/categories';
@@ -43,7 +44,11 @@ import {
 } from '../utils/notifications';
 import { useModalBehavior } from '../hooks/useModalBehavior';
 import { shareOrDownloadFile } from '../utils/shareFile';
-import { formatMonthArabic } from '../utils/format';
+import {
+  formatEGP,
+  formatMonthArabic,
+  normalizeNumericInput,
+} from '../utils/format';
 
 interface SettingsModalProps {
   isOpen: boolean;
@@ -51,7 +56,9 @@ interface SettingsModalProps {
   carryOverEnabled: boolean;
   dailyReminderEnabled: boolean;
   currencyCode: string;
+  currencySymbol: string;
   categories: ExpenseCategory[];
+  categoryBudgets: Record<string, number>;
   isAppInstalled: boolean;
   canPromptInstall: boolean;
   onInstallApp: () => void;
@@ -65,7 +72,9 @@ export function SettingsModal({
   carryOverEnabled,
   dailyReminderEnabled,
   currencyCode,
+  currencySymbol,
   categories,
+  categoryBudgets,
   isAppInstalled,
   canPromptInstall,
   onInstallApp,
@@ -79,6 +88,7 @@ export function SettingsModal({
   const [isAddingCategory, setIsAddingCategory] = useState(false);
   const [catName, setCatName] = useState('');
   const [catSubtitle, setCatSubtitle] = useState('');
+  const [catBudgetText, setCatBudgetText] = useState('');
   const [catIcon, setCatIcon] = useState<CategoryIconName>('wallet');
   const [catColorIdx, setCatColorIdx] = useState(0);
 
@@ -215,6 +225,7 @@ export function SettingsModal({
     setEditingCatId(null);
     setCatName('');
     setCatSubtitle('');
+    setCatBudgetText('');
     setCatIcon('wallet');
     setCatColorIdx(0);
   };
@@ -224,6 +235,9 @@ export function SettingsModal({
     setEditingCatId(cat.id);
     setCatName(cat.name);
     setCatSubtitle(cat.subtitle);
+    setCatBudgetText(
+      categoryBudgets[cat.id] ? String(categoryBudgets[cat.id]) : '',
+    );
     setCatIcon(cat.icon);
     const idx = CATEGORY_COLOR_PRESETS.findIndex((p) => p.color === cat.color);
     setCatColorIdx(idx >= 0 ? idx : 0);
@@ -237,10 +251,13 @@ export function SettingsModal({
     }
 
     const preset = CATEGORY_COLOR_PRESETS[catColorIdx] ?? CATEGORY_COLOR_PRESETS[0];
+    const parsedBudget = Number.parseFloat(normalizeNumericInput(catBudgetText));
+    const nextBudgets = { ...categoryBudgets };
 
     if (isAddingCategory) {
+      const newId = `custom_${Date.now()}`;
       const newCategory: ExpenseCategory = {
-        id: `custom_${Date.now()}`,
+        id: newId,
         name: trimmed,
         subtitle: catSubtitle.trim() || 'بند مخصص',
         icon: catIcon,
@@ -251,6 +268,10 @@ export function SettingsModal({
         isCustom: true,
       };
       await saveCategories([...categories, newCategory]);
+      if (Number.isFinite(parsedBudget) && parsedBudget > 0) {
+        nextBudgets[newId] = Math.round(parsedBudget * 100) / 100;
+        await setSetting(SETTINGS_KEYS.CATEGORY_BUDGETS, nextBudgets);
+      }
       setIsAddingCategory(false);
       onToast('تمت إضافة البند الجديد ✓');
     } else if (editingCatId) {
@@ -269,6 +290,14 @@ export function SettingsModal({
           : c,
       );
       await saveCategories(updated);
+      if (editingCatId !== SAVINGS_CATEGORY_ID) {
+        if (Number.isFinite(parsedBudget) && parsedBudget > 0) {
+          nextBudgets[editingCatId] = Math.round(parsedBudget * 100) / 100;
+        } else {
+          delete nextBudgets[editingCatId];
+        }
+        await setSetting(SETTINGS_KEYS.CATEGORY_BUDGETS, nextBudgets);
+      }
       setEditingCatId(null);
       onToast('تم تعديل البند ✓');
     }
@@ -510,6 +539,18 @@ export function SettingsModal({
                       placeholder="وصف مختصر (اختياري)"
                       className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-medium text-slate-700 focus:border-teal-600 focus:outline-none"
                     />
+                    {editingCatId !== SAVINGS_CATEGORY_ID && (
+                      <input
+                        type="text"
+                        inputMode="decimal"
+                        value={catBudgetText}
+                        onChange={(e) =>
+                          setCatBudgetText(normalizeNumericInput(e.target.value))
+                        }
+                        placeholder={`سقف الميزانية الشهري بالـ ${currencySymbol} (اختياري)`}
+                        className="tabular-nums-clean w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 focus:border-teal-600 focus:outline-none"
+                      />
+                    )}
 
                     {/* Color swatches */}
                     <div className="flex flex-wrap gap-1.5 pt-1">
@@ -593,9 +634,16 @@ export function SettingsModal({
                           >
                             <Icon className="h-3.5 w-3.5" />
                           </span>
-                          <span className="truncate text-xs font-bold text-slate-800">
-                            {cat.name}
-                          </span>
+                          <div className="min-w-0">
+                            <span className="block truncate text-xs font-bold text-slate-800">
+                              {cat.name}
+                            </span>
+                            {categoryBudgets[cat.id] > 0 && (
+                              <span className="tabular-nums-clean block text-[10px] font-semibold text-teal-700">
+                                السقف: {formatEGP(categoryBudgets[cat.id], currencySymbol)}
+                              </span>
+                            )}
+                          </div>
                         </div>
                         <div className="flex shrink-0 items-center gap-1">
                           <button

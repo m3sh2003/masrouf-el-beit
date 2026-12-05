@@ -1,15 +1,25 @@
 import { useMemo, useState } from 'react';
-import { ArrowDownLeft, Clock, PiggyBank, ReceiptText, Search, X } from 'lucide-react';
+import {
+  ArrowDownLeft,
+  Camera,
+  Clock,
+  PiggyBank,
+  ReceiptText,
+  Search,
+  X,
+} from 'lucide-react';
 import {
   getCategoryIcon,
   SAVINGS_CATEGORY_ID,
   SAVINGS_WITHDRAW_METHOD,
   type ExpenseCategory,
 } from '../constants/categories';
+import { getCurrencyByCode } from '../constants/currencies';
 import type { Transaction } from '../db/database';
 import {
   formatDateHeaderArabic,
   formatEGP,
+  formatNumber,
   formatTimeArabic,
   normalizeArabicText,
   toLocalDateKey,
@@ -23,6 +33,7 @@ interface LedgerListProps {
   selectedCategoryId: string | null;
   privacyMode: boolean;
   currencySymbol: string;
+  receiptTxIds: Set<number>;
   onClearCategoryFilter: () => void;
   onEditTransaction: (tx: Transaction) => void;
 }
@@ -33,6 +44,7 @@ export function LedgerList({
   selectedCategoryId,
   privacyMode,
   currencySymbol,
+  receiptTxIds,
   onClearCategoryFilter,
   onEditTransaction,
 }: LedgerListProps) {
@@ -289,11 +301,29 @@ export function LedgerList({
                             </p>
                           )}
 
-                          <div className="mt-0.5 flex items-center gap-1 text-[11px] font-medium text-slate-400">
-                            <Clock className="h-3 w-3" />
-                            <span className="tabular-nums-clean">
-                              {formatTimeArabic(tx.timestamp)}
+                          <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[11px] font-medium text-slate-400">
+                            <span className="flex items-center gap-1">
+                              <Clock className="h-3 w-3" />
+                              <span className="tabular-nums-clean">
+                                {formatTimeArabic(tx.timestamp)}
+                              </span>
                             </span>
+                            {tx.foreignAmount && tx.foreignCurrency && (
+                              <span className="tabular-nums-clean rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-600">
+                                {privacyMode
+                                  ? `•••• ${getCurrencyByCode(tx.foreignCurrency).symbol}`
+                                  : `${formatNumber(tx.foreignAmount)} ${getCurrencyByCode(tx.foreignCurrency).symbol} × ${tx.exchangeRate}`}
+                              </span>
+                            )}
+                            {tx.id !== undefined && receiptTxIds.has(tx.id) && (
+                              <span
+                                title="مرفق صورة فاتورة"
+                                className="inline-flex items-center gap-0.5 rounded bg-teal-50 px-1.5 py-0.5 text-[10px] font-bold text-teal-700"
+                              >
+                                <Camera className="h-2.5 w-2.5" />
+                                <span>فاتورة</span>
+                              </span>
+                            )}
                           </div>
                         </div>
                       </div>

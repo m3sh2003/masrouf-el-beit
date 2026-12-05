@@ -4,4 +4,8 @@
     <string name="title_activity_main">مصروف البيت</string>
     <string name="package_name">com.masroufelbeit.app</string>
     <string name="custom_url_scheme">com.masroufelbeit.app</string>
+    <string name="shortcut_expense_short">تسجيل مصروف</string>
+    <string name="shortcut_expense_long">تسجيل مصروف سريع</string>
+    <string name="shortcut_income_short">استلام مصروف</string>
+    <string name="shortcut_income_long">استلام مصروف (إضافة رصيد)</string>
 </resources>

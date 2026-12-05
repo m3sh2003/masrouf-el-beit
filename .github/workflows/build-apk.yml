@@ -57,7 +57,7 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-          APP_VERSION_NAME: "1.1.${{ github.run_number }}"
+          APP_VERSION_NAME: "1.2.${{ github.run_number }}"
         run: |
           cd android
           chmod +x gradlew
@@ -91,10 +91,10 @@ jobs:
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.1.${{ github.run_number }}
-          name: مصروف البيت v1.1.${{ github.run_number }}
+          tag_name: v1.2.${{ github.run_number }}
+          name: مصروف البيت v1.2.${{ github.run_number }}
           body: |
-            تطبيق **مصروف البيت** للأندرويد (v1.1.0).
+            تطبيق **مصروف البيت** للأندرويد (v1.2.0).
             - للتثبيت المباشر على الموبايل: نزّل ملف `masrouf-el-beit.apk`.
             - للرفع على متجر Google Play: ملف `masrouf-el-beit.aab` (التوقيع التلقائي: `${{ env.RELEASE_SIGNED }}` — يجب أن يكون `true` لقبوله في Google Play).
           files: |

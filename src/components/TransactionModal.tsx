@@ -1,6 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { CalendarClock, Check, PiggyBank, Plus, Trash2, Wallet, X } from 'lucide-react';
+import {
+  CalendarClock,
+  Camera,
+  Check,
+  Coins,
+  PiggyBank,
+  Plus,
+  Trash2,
+  Wallet,
+  X,
+} from 'lucide-react';
 import {
   getCategoryIcon,
   PAYMENT_METHODS,
@@ -8,11 +18,20 @@ import {
   SAVINGS_WITHDRAW_METHOD,
   type ExpenseCategory,
 } from '../constants/categories';
-import type { CurrencyOption } from '../constants/currencies';
+import {
+  getCurrencyByCode,
+  SUPPORTED_CURRENCIES,
+  type CurrencyOption,
+} from '../constants/currencies';
 import {
   addTransaction,
   db,
+  deleteReceipt,
   deleteTransaction,
+  getReceipt,
+  saveReceipt,
+  setSetting,
+  SETTINGS_KEYS,
   toMonthKeyFromIso,
   updateTransaction,
   type Transaction,
@@ -28,6 +47,7 @@ import {
   normalizeNumericInput,
   toLocalDateTimeInputValue,
 } from '../utils/format';
+import { compressReceiptImage } from '../utils/imageCompress';
 import { computeSavingsBalanceAt } from '../utils/summary';
 
 export interface QuickNoteSuggestion {
@@ -49,9 +69,10 @@ interface TransactionModalProps {
   quickNotes?: QuickNoteSuggestion[];
   availableSavings: number;
   currency: CurrencyOption;
+  exchangeRates: Record<string, number>;
   onClose: () => void;
   onSuccess: (message: string) => void;
-  onDeleted?: (deletedTx: Transaction) => void;
+  onDeleted?: (deletedTx: Transaction, receiptBlob?: Blob) => void;
 }
 
 export function TransactionModal({
@@ -67,6 +88,7 @@ export function TransactionModal({
   quickNotes = [],
   availableSavings,
   currency,
+  exchangeRates,
   onClose,
   onSuccess,
   onDeleted,
@@ -81,6 +103,19 @@ export function TransactionModal({
   const [activeRecurringBillId, setActiveRecurringBillId] = useState<
     string | undefined
   >(undefined);
+
+  // Multi-currency conversion state
+  const [showFxPicker, setShowFxPicker] = useState(false);
+  const [fxCurrencyCode, setFxCurrencyCode] = useState<string>(currency.code);
+  const [fxRateText, setFxRateText] = useState<string>('');
+
+  // Receipt photo state
+  const [receiptBlob, setReceiptBlob] = useState<Blob | null>(null);
+  const [receiptPreviewUrl, setReceiptPreviewUrl] = useState<string | null>(null);
+  const [receiptRemoved, setReceiptRemoved] = useState(false);
+  const [receiptLightboxOpen, setReceiptLightboxOpen] = useState(false);
+  const [isCompressingReceipt, setIsCompressingReceipt] = useState(false);
+
   const [dateTimeLocal, setDateTimeLocal] = useState('');
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -89,18 +124,69 @@ export function TransactionModal({
   const [isSaving, setIsSaving] = useState(false);
 
   const amountInputRef = useRef<HTMLInputElement>(null);
+  const receiptInputRef = useRef<HTMLInputElement>(null);
+  const initialReceiptBlobRef = useRef<Blob | null>(null);
+
+  const setPreviewFromBlob = useCallback((blob: Blob | null) => {
+    setReceiptPreviewUrl((prev) => {
+      if (prev) URL.revokeObjectURL(prev);
+      return blob ? URL.createObjectURL(blob) : null;
+    });
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      setReceiptPreviewUrl((prev) => {
+        if (prev) URL.revokeObjectURL(prev);
+        return null;
+      });
+    };
+  }, []);
 
   useEffect(() => {
     if (!isOpen) return;
 
+    let cancelled = false;
+
     if (editingTransaction) {
-      setAmountText(String(editingTransaction.amount));
+      const hasFx =
+        Boolean(editingTransaction.foreignCurrency) &&
+        Boolean(editingTransaction.foreignAmount) &&
+        Boolean(editingTransaction.exchangeRate) &&
+        editingTransaction.foreignCurrency !== currency.code;
+
+      setAmountText(
+        hasFx
+          ? String(editingTransaction.foreignAmount)
+          : String(editingTransaction.amount),
+      );
       setCategoryId(editingTransaction.categoryId ?? categories[0]?.id ?? '');
       setPaymentMethod(editingTransaction.paymentMethod ?? PAYMENT_METHODS[0]);
       setNote(editingTransaction.note ?? '');
       setActiveRecurringBillId(editingTransaction.recurringBillId);
       setDateTimeLocal(toLocalDateTimeInputValue(editingTransaction.timestamp));
       setShowDatePicker(true);
+
+      setShowFxPicker(hasFx);
+      setFxCurrencyCode(
+        hasFx ? editingTransaction.foreignCurrency! : currency.code,
+      );
+      setFxRateText(hasFx ? String(editingTransaction.exchangeRate) : '');
+
+      setReceiptBlob(null);
+      setReceiptRemoved(false);
+      setReceiptLightboxOpen(false);
+      initialReceiptBlobRef.current = null;
+      setPreviewFromBlob(null);
+
+      if (editingTransaction.id !== undefined) {
+        void getReceipt(editingTransaction.id).then((rec) => {
+          if (cancelled || !rec) return;
+          initialReceiptBlobRef.current = rec.blob;
+          setReceiptBlob(rec.blob);
+          setPreviewFromBlob(rec.blob);
+        });
+      }
     } else {
       setAmountText(initialAmount && initialAmount > 0 ? String(initialAmount) : '');
       setCategoryId(initialCategoryId || categories[0]?.id || '');
@@ -109,6 +195,16 @@ export function TransactionModal({
       setActiveRecurringBillId(initialRecurringBillId || undefined);
       setDateTimeLocal(toLocalDateTimeInputValue(new Date().toISOString()));
       setShowDatePicker(mode === 'income');
+
+      setShowFxPicker(false);
+      setFxCurrencyCode(currency.code);
+      setFxRateText('');
+
+      setReceiptBlob(null);
+      setReceiptRemoved(false);
+      setReceiptLightboxOpen(false);
+      initialReceiptBlobRef.current = null;
+      setPreviewFromBlob(null);
     }
 
     setConfirmDelete(false);
@@ -120,8 +216,14 @@ export function TransactionModal({
       const timer = setTimeout(() => {
         amountInputRef.current?.focus();
       }, 80);
-      return () => clearTimeout(timer);
+      return () => {
+        cancelled = true;
+        clearTimeout(timer);
+      };
     }
+    return () => {
+      cancelled = true;
+    };
   }, [
     isOpen,
     editingTransaction,
@@ -132,12 +234,19 @@ export function TransactionModal({
     initialNote,
     initialAmount,
     initialRecurringBillId,
+    currency.code,
+    setPreviewFromBlob,
   ]);
 
   const isExpense = activeType === 'expense';
   const isSavingsDeposit = isExpense && categoryId === SAVINGS_CATEGORY_ID;
   const isSavingsWithdraw =
     !isExpense && paymentMethod === SAVINGS_WITHDRAW_METHOD;
+  const allowFxConversion = !isSavingsDeposit && !isSavingsWithdraw;
+  const isForeignActive = allowFxConversion && fxCurrencyCode !== currency.code;
+  const inputCurrency = isForeignActive
+    ? getCurrencyByCode(fxCurrencyCode)
+    : currency;
 
   const allTxsForSavings = useLiveQuery(
     () =>
@@ -162,27 +271,61 @@ export function TransactionModal({
         : availableSavings;
 
   const isDirty = isEditing
-    ? amountText.trim() !== String(editingTransaction?.amount ?? '') ||
-      note.trim() !== (editingTransaction?.note ?? '').trim()
+    ? amountText.trim() !==
+        String(
+          editingTransaction?.foreignCurrency &&
+            editingTransaction.foreignCurrency !== currency.code &&
+            editingTransaction.foreignAmount
+            ? editingTransaction.foreignAmount
+            : (editingTransaction?.amount ?? ''),
+        ) ||
+      note.trim() !== (editingTransaction?.note ?? '').trim() ||
+      receiptRemoved ||
+      (receiptBlob !== null && receiptBlob !== initialReceiptBlobRef.current)
     : amountText.trim() !==
         (initialAmount && initialAmount > 0 ? String(initialAmount) : '') ||
-      note.trim() !== (initialNote ?? '').trim();
+      note.trim() !== (initialNote ?? '').trim() ||
+      receiptBlob !== null;
 
   const handleAttemptClose = useCallback(() => {
+    if (receiptLightboxOpen) {
+      setReceiptLightboxOpen(false);
+      return;
+    }
     if (isSaving) return;
     if (isDirty && !confirmDiscard) {
       setConfirmDiscard(true);
       return;
     }
     onClose();
-  }, [isSaving, isDirty, confirmDiscard, onClose]);
+  }, [receiptLightboxOpen, isSaving, isDirty, confirmDiscard, onClose]);
 
   useModalBehavior(isOpen, handleAttemptClose);
 
   if (!isOpen) return null;
 
   const hasPlusExpr = amountText.includes('+');
-  const evaluatedSum = evaluateAmountExpression(amountText);
+  const evaluatedInputAmount = evaluateAmountExpression(amountText);
+  const parsedRate = Number.parseFloat(normalizeNumericInput(fxRateText));
+  const convertedPrimaryAmount =
+    isForeignActive &&
+    Number.isFinite(evaluatedInputAmount) &&
+    Number.isFinite(parsedRate) &&
+    parsedRate > 0
+      ? Math.round(evaluatedInputAmount * parsedRate * 100) / 100
+      : Number.NaN;
+
+  const selectFxCurrency = (nextCode: string) => {
+    setFxCurrencyCode(nextCode);
+    if (nextCode === currency.code) {
+      setFxRateText('');
+    } else {
+      const rateKey = `${nextCode}->${currency.code}`;
+      const savedRate = exchangeRates[rateKey];
+      setFxRateText(savedRate && savedRate > 0 ? String(savedRate) : '');
+    }
+    if (errorMsg) setErrorMsg(null);
+  };
 
   const handleAmountChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const cleaned = normalizeNumericInput(e.target.value, isExpense);
@@ -191,12 +334,55 @@ export function TransactionModal({
     if (errorMsg) setErrorMsg(null);
   };
 
+  const handleReceiptSelected = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
+    setIsCompressingReceipt(true);
+    setErrorMsg(null);
+    try {
+      const compressed = await compressReceiptImage(file);
+      setReceiptBlob(compressed);
+      setReceiptRemoved(false);
+      setPreviewFromBlob(compressed);
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error ? err.message : 'تعذر تحميل صورة الفاتورة',
+      );
+    } finally {
+      setIsCompressingReceipt(false);
+    }
+  };
+
   const saveEntry = async (keepOpenForNext: boolean) => {
-    const parsedAmount = evaluateAmountExpression(amountText);
-    if (!Number.isFinite(parsedAmount) || parsedAmount <= 0) {
+    const rawAmount = evaluateAmountExpression(amountText);
+    if (!Number.isFinite(rawAmount) || rawAmount <= 0) {
       setErrorMsg('اكتبي مبلغ صحيح أكبر من صفر');
       amountInputRef.current?.focus();
       return;
+    }
+
+    let finalPrimaryAmount = rawAmount;
+    let fxMeta:
+      | { foreignAmount: number; foreignCurrency: string; exchangeRate: number }
+      | undefined;
+
+    if (isForeignActive) {
+      if (!Number.isFinite(parsedRate) || parsedRate <= 0) {
+        setErrorMsg(`اكتبي سعر صرف صحيح للـ ${inputCurrency.shortName}`);
+        return;
+      }
+      finalPrimaryAmount = Math.round(rawAmount * parsedRate * 100) / 100;
+      if (!Number.isFinite(finalPrimaryAmount) || finalPrimaryAmount <= 0) {
+        setErrorMsg('المبلغ المحوّل غير صالح');
+        return;
+      }
+      fxMeta = {
+        foreignAmount: rawAmount,
+        foreignCurrency: fxCurrencyCode,
+        exchangeRate: Math.round(parsedRate * 10000) / 10000,
+      };
     }
 
     if (isExpense && !categoryId) {
@@ -217,7 +403,7 @@ export function TransactionModal({
           isoTimestamp,
           editingTransaction?.id,
         );
-        if (parsedAmount > exactAvailable) {
+        if (finalPrimaryAmount > exactAvailable) {
           setErrorMsg(
             exactAvailable <= 0
               ? `رصيد التحويش في هذا التاريخ هو 0 ${currency.symbol} — أضيفي تحويشاً قبله أولاً`
@@ -229,17 +415,41 @@ export function TransactionModal({
         }
       }
 
+      if (fxMeta) {
+        const rateKey = `${fxMeta.foreignCurrency}->${currency.code}`;
+        if (exchangeRates[rateKey] !== fxMeta.exchangeRate) {
+          await setSetting(SETTINGS_KEYS.EXCHANGE_RATES, {
+            ...exchangeRates,
+            [rateKey]: fxMeta.exchangeRate,
+          });
+        }
+      }
+
       if (isEditing && editingTransaction?.id !== undefined) {
+        const txId = editingTransaction.id;
         const nextMonthKey = toMonthKeyFromIso(isoTimestamp);
-        await updateTransaction(editingTransaction.id, {
+        await updateTransaction(txId, {
           type: activeType,
-          amount: parsedAmount,
+          amount: finalPrimaryAmount,
           categoryId: isExpense ? categoryId : undefined,
           paymentMethod: !isExpense ? paymentMethod : undefined,
           recurringBillId: isExpense ? activeRecurringBillId : undefined,
+          foreignAmount: fxMeta?.foreignAmount,
+          foreignCurrency: fxMeta?.foreignCurrency,
+          exchangeRate: fxMeta?.exchangeRate,
           note,
           timestamp: isoTimestamp,
         });
+
+        if (receiptRemoved) {
+          await deleteReceipt(txId);
+        } else if (
+          receiptBlob &&
+          receiptBlob !== initialReceiptBlobRef.current
+        ) {
+          await saveReceipt(txId, receiptBlob);
+        }
+
         onSuccess(
           nextMonthKey !== editingTransaction.monthKey
             ? `تم حفظ التعديلات ونقل العملية لشهر ${formatMonthArabic(nextMonthKey)} ✓`
@@ -249,21 +459,31 @@ export function TransactionModal({
         return;
       }
 
-      await addTransaction({
+      const createdId = await addTransaction({
         type: activeType,
-        amount: parsedAmount,
+        amount: finalPrimaryAmount,
         categoryId: isExpense ? categoryId : undefined,
         paymentMethod: !isExpense ? paymentMethod : undefined,
         recurringBillId: isExpense ? activeRecurringBillId : undefined,
+        foreignAmount: fxMeta?.foreignAmount,
+        foreignCurrency: fxMeta?.foreignCurrency,
+        exchangeRate: fxMeta?.exchangeRate,
         note,
         timestamp: isoTimestamp,
       });
+
+      if (receiptBlob) {
+        await saveReceipt(createdId, receiptBlob);
+      }
 
       if (keepOpenForNext && isExpense) {
         onSuccess('تم حفظ المصروف — سجلي اللي بعده ✓');
         setAmountText('');
         setNote('');
         setActiveRecurringBillId(undefined);
+        setReceiptBlob(null);
+        setReceiptRemoved(false);
+        setPreviewFromBlob(null);
         setConfirmDiscard(false);
         setIsSaving(false);
         setTimeout(() => {
@@ -303,9 +523,11 @@ export function TransactionModal({
     setIsSaving(true);
     try {
       const deletedCopy: Transaction = { ...editingTransaction };
+      const savedReceipt =
+        initialReceiptBlobRef.current ?? receiptBlob ?? undefined;
       await deleteTransaction(editingTransaction.id);
       if (onDeleted) {
-        onDeleted(deletedCopy);
+        onDeleted(deletedCopy, savedReceipt);
       } else {
         onSuccess('تم حذف العملية بنجاح');
       }
@@ -315,6 +537,13 @@ export function TransactionModal({
       setIsSaving(false);
     }
   };
+
+  const quickFxCodes = [currency.code, 'SAR', 'USD'].filter(
+    (code, index, arr) => arr.indexOf(code) === index,
+  );
+  const otherFxCurrencies = SUPPORTED_CURRENCIES.filter(
+    (c) => !quickFxCodes.includes(c.code),
+  );
 
   return (
     <div
@@ -389,7 +618,7 @@ export function TransactionModal({
                     ? 'يُخصم من التحويش ويُضاف إلى رصيد الشهر الحالي'
                     : isExpense
                       ? 'اكتبي المبلغ (أو اجمعي مثل 35+40) واختاري البند'
-                      : 'سجلي المبلغ اللي استلمتيه مع الطريقة والوقت'}
+                      : 'سجلي المبلغ بالعملة المحلية أو المحوّل من الريال/الدولار'}
               </p>
             </div>
           </div>
@@ -415,29 +644,47 @@ export function TransactionModal({
                   : 'border-emerald-600/25 bg-emerald-50/30 focus-within:border-emerald-600'
             }`}
           >
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-1.5">
               <label
                 htmlFor="tx-amount"
                 className="block text-xs font-bold text-slate-500"
               >
                 {isExpense
-                  ? `المبلغ المدفوع (${currency.symbol})`
-                  : `المبلغ المستلم (${currency.symbol})`}
+                  ? `المبلغ المدفوع (${inputCurrency.symbol})`
+                  : `المبلغ المستلم (${inputCurrency.symbol})`}
               </label>
-              {isExpense && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (amountText && !amountText.endsWith('+')) {
-                      setAmountText((prev) => `${prev}+`);
-                    }
-                    amountInputRef.current?.focus();
-                  }}
-                  className="rounded-lg bg-white px-2 py-0.5 text-[11px] font-bold text-teal-800 ring-1 ring-teal-200 active:scale-95"
-                >
-                  {hasPlusExpr ? '+ رقم آخر' : '+ جمع أكثر من طلب'}
-                </button>
-              )}
+
+              <div className="flex items-center gap-1.5">
+                {allowFxConversion && (
+                  <button
+                    type="button"
+                    onClick={() => setShowFxPicker((prev) => !prev)}
+                    className={`inline-flex items-center gap-1 rounded-lg px-2 py-0.5 text-[11px] font-bold ring-1 active:scale-95 ${
+                      isForeignActive || showFxPicker
+                        ? 'bg-amber-50 text-amber-800 ring-amber-300'
+                        : 'bg-white text-slate-600 ring-slate-200'
+                    }`}
+                  >
+                    <Coins className="h-3 w-3" />
+                    <span>{isForeignActive ? inputCurrency.code : 'عملة أخرى'}</span>
+                  </button>
+                )}
+
+                {isExpense && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (amountText && !amountText.endsWith('+')) {
+                        setAmountText((prev) => `${prev}+`);
+                      }
+                      amountInputRef.current?.focus();
+                    }}
+                    className="rounded-lg bg-white px-2 py-0.5 text-[11px] font-bold text-teal-800 ring-1 ring-teal-200 active:scale-95"
+                  >
+                    {hasPlusExpr ? '+ رقم آخر' : '+ جمع أكثر من طلب'}
+                  </button>
+                )}
+              </div>
             </div>
 
             <div className="mt-1 flex items-center gap-2">
@@ -453,19 +700,91 @@ export function TransactionModal({
                 className="tabular-nums-clean w-full bg-transparent text-3xl font-extrabold text-slate-900 placeholder:text-slate-300 focus:outline-none"
               />
               <span className="shrink-0 rounded-xl bg-white px-3 py-1.5 text-sm font-extrabold text-slate-600 shadow-xs ring-1 ring-slate-200/70">
-                {currency.symbol}
+                {inputCurrency.symbol}
               </span>
             </div>
 
             {hasPlusExpr && (
               <div className="mt-2 flex items-center justify-between rounded-xl bg-white/90 px-3 py-1.5 text-xs font-bold ring-1 ring-teal-200/80">
                 <span className="text-slate-500">حاسبة السوق السريعة:</span>
-                {Number.isFinite(evaluatedSum) ? (
+                {Number.isFinite(evaluatedInputAmount) ? (
                   <span className="tabular-nums-clean font-extrabold text-teal-800">
-                    المجموع: {formatEGP(evaluatedSum, currency.symbol)}
+                    المجموع: {formatEGP(evaluatedInputAmount, inputCurrency.symbol)}
                   </span>
                 ) : (
                   <span className="text-amber-700">أكملي الرقم بعد علامة +</span>
+                )}
+              </div>
+            )}
+
+            {/* Multi-Currency Converter Panel */}
+            {allowFxConversion && showFxPicker && (
+              <div className="mt-3 space-y-2 rounded-xl border border-amber-200 bg-amber-50/70 p-2.5">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {quickFxCodes.map((code) => {
+                    const opt = getCurrencyByCode(code);
+                    const active = fxCurrencyCode === code;
+                    return (
+                      <button
+                        key={code}
+                        type="button"
+                        onClick={() => selectFxCurrency(code)}
+                        className={`rounded-lg px-2.5 py-1 text-[11px] font-extrabold transition-colors ${
+                          active
+                            ? 'bg-amber-600 text-white'
+                            : 'bg-white text-slate-700 ring-1 ring-slate-200'
+                        }`}
+                      >
+                        {opt.shortName} ({opt.symbol})
+                      </button>
+                    );
+                  })}
+
+                  <select
+                    value={
+                      otherFxCurrencies.some((c) => c.code === fxCurrencyCode)
+                        ? fxCurrencyCode
+                        : ''
+                    }
+                    onChange={(e) => {
+                      if (e.target.value) selectFxCurrency(e.target.value);
+                    }}
+                    aria-label="اختيار عملة أخرى"
+                    className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-bold text-slate-700 focus:outline-none"
+                  >
+                    <option value="">أخرى...</option>
+                    {otherFxCurrencies.map((c) => (
+                      <option key={c.code} value={c.code}>
+                        {c.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {isForeignActive && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                    <div className="flex items-center gap-1.5 text-xs font-bold text-slate-700">
+                      <span>1 {inputCurrency.symbol} =</span>
+                      <input
+                        type="text"
+                        inputMode="decimal"
+                        maxLength={12}
+                        value={fxRateText}
+                        onChange={(e) =>
+                          setFxRateText(normalizeNumericInput(e.target.value))
+                        }
+                        placeholder={inputCurrency.ratePlaceholder}
+                        className="tabular-nums-clean w-24 rounded-lg border border-amber-300 bg-white px-2 py-1 text-center text-xs font-extrabold text-slate-900 focus:border-amber-600 focus:outline-none"
+                      />
+                      <span>{currency.symbol}</span>
+                    </div>
+
+                    {Number.isFinite(convertedPrimaryAmount) && (
+                      <span className="tabular-nums-clean rounded-lg bg-white px-2.5 py-1 text-xs font-extrabold text-emerald-800 ring-1 ring-emerald-200">
+                        يساوي: {formatEGP(convertedPrimaryAmount, currency.symbol)}
+                      </span>
+                    )}
+                  </div>
                 )}
               </div>
             )}
@@ -481,28 +800,29 @@ export function TransactionModal({
           {!isEditing && (
             <div className="flex flex-wrap items-center gap-1.5">
               <span className="text-[11px] font-bold text-slate-400">مبالغ سريعة:</span>
-              {(isExpense ? currency.expensePresets : currency.incomePresets).map(
-                (preset) => (
-                  <button
-                    key={preset}
-                    type="button"
-                    onClick={() => {
-                      setAmountText(String(preset));
-                      if (confirmDiscard) setConfirmDiscard(false);
-                      if (errorMsg) setErrorMsg(null);
-                    }}
-                    className={`tabular-nums-clean rounded-xl px-2.5 py-1 text-xs font-extrabold transition-colors active:scale-95 ${
-                      amountText === String(preset)
-                        ? isExpense
-                          ? 'bg-teal-600 text-white'
-                          : 'bg-emerald-600 text-white'
-                        : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-                    }`}
-                  >
-                    {preset}
-                  </button>
-                ),
-              )}
+              {(isExpense
+                ? inputCurrency.expensePresets
+                : inputCurrency.incomePresets
+              ).map((preset) => (
+                <button
+                  key={preset}
+                  type="button"
+                  onClick={() => {
+                    setAmountText(String(preset));
+                    if (confirmDiscard) setConfirmDiscard(false);
+                    if (errorMsg) setErrorMsg(null);
+                  }}
+                  className={`tabular-nums-clean rounded-xl px-2.5 py-1 text-xs font-extrabold transition-colors active:scale-95 ${
+                    amountText === String(preset)
+                      ? isExpense
+                        ? 'bg-teal-600 text-white'
+                        : 'bg-emerald-600 text-white'
+                      : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                  }`}
+                >
+                  {preset}
+                </button>
+              ))}
             </div>
           )}
 
@@ -660,6 +980,78 @@ export function TransactionModal({
             )}
           </div>
 
+          {/* Receipt Photo Attachment */}
+          <div className="rounded-2xl bg-slate-50/80 p-3 ring-1 ring-slate-200/70">
+            <input
+              ref={receiptInputRef}
+              type="file"
+              accept="image/*"
+              onChange={handleReceiptSelected}
+              className="hidden"
+            />
+            {receiptPreviewUrl ? (
+              <div className="flex items-center justify-between gap-3">
+                <button
+                  type="button"
+                  onClick={() => setReceiptLightboxOpen(true)}
+                  className="flex min-w-0 items-center gap-2.5 text-right"
+                >
+                  <img
+                    src={receiptPreviewUrl}
+                    alt="صورة الفاتورة"
+                    className="h-12 w-12 shrink-0 rounded-xl object-cover ring-1 ring-slate-300"
+                  />
+                  <div className="min-w-0">
+                    <p className="truncate text-xs font-extrabold text-teal-800">
+                      صورة الفاتورة مرفقة
+                    </p>
+                    <p className="text-[11px] font-medium text-slate-500">
+                      اضغطي لعرض الصورة كاملة
+                    </p>
+                  </div>
+                </button>
+                <div className="flex shrink-0 items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => receiptInputRef.current?.click()}
+                    className="rounded-xl bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-700 ring-1 ring-slate-200"
+                  >
+                    تغيير
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setReceiptBlob(null);
+                      setReceiptRemoved(true);
+                      setPreviewFromBlob(null);
+                    }}
+                    aria-label="حذف صورة الفاتورة"
+                    className="rounded-xl bg-rose-50 p-1.5 text-rose-600 ring-1 ring-rose-200"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <button
+                type="button"
+                disabled={isCompressingReceipt}
+                onClick={() => receiptInputRef.current?.click()}
+                className="flex w-full items-center justify-between gap-2 text-xs font-bold text-slate-600"
+              >
+                <span className="flex items-center gap-1.5">
+                  <Camera className="h-4 w-4 text-teal-700" />
+                  <span>
+                    {isCompressingReceipt
+                      ? 'جارٍ ضغط الصورة...'
+                      : 'إرفاق صورة فاتورة (اختياري)'}
+                  </span>
+                </span>
+                <span className="text-teal-700">اختيار صورة</span>
+              </button>
+            )}
+          </div>
+
           {/* Date & Time Picker */}
           <div className="rounded-2xl bg-slate-50/80 p-3 ring-1 ring-slate-200/70">
             <button
@@ -695,7 +1087,7 @@ export function TransactionModal({
           {/* Primary Save Button */}
           <button
             type="submit"
-            disabled={isSaving}
+            disabled={isSaving || isCompressingReceipt}
             className={`flex w-full items-center justify-center gap-2 rounded-2xl py-4 text-base font-extrabold text-white shadow-md transition-all active:scale-[0.98] disabled:opacity-60 ${
               isExpense
                 ? 'bg-[#0F766E] hover:bg-teal-800 shadow-teal-900/15'
@@ -720,7 +1112,7 @@ export function TransactionModal({
           {!isEditing && isExpense && (
             <button
               type="button"
-              disabled={isSaving}
+              disabled={isSaving || isCompressingReceipt}
               onClick={() => void saveEntry(true)}
               className="flex w-full items-center justify-center gap-1.5 rounded-2xl border border-teal-200 bg-teal-50/70 py-3 text-sm font-extrabold text-teal-800 hover:bg-teal-100/70 active:scale-[0.98] disabled:opacity-60"
             >
@@ -764,6 +1156,32 @@ export function TransactionModal({
           )}
         </form>
       </div>
+
+      {/* Fullscreen Receipt Lightbox */}
+      {receiptLightboxOpen && receiptPreviewUrl && (
+        <div
+          className="fixed inset-0 z-60 flex items-center justify-center bg-black/85 p-4"
+          onClick={(e) => {
+            e.stopPropagation();
+            setReceiptLightboxOpen(false);
+          }}
+        >
+          <button
+            type="button"
+            aria-label="إغلاق الصورة"
+            onClick={() => setReceiptLightboxOpen(false)}
+            className="absolute top-5 left-5 flex h-10 w-10 items-center justify-center rounded-full bg-white/15 text-white"
+          >
+            <X className="h-6 w-6" />
+          </button>
+          <img
+            src={receiptPreviewUrl}
+            alt="صورة الفاتورة كاملة"
+            className="max-h-[88dvh] max-w-full rounded-2xl object-contain"
+            onClick={(e) => e.stopPropagation()}
+          />
+        </div>
+      )}
     </div>
   );
 }

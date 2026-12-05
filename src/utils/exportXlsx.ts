@@ -3,9 +3,11 @@ import {
   MISC_CATEGORY,
   SAVINGS_WITHDRAW_METHOD,
 } from '../constants/categories';
+import { getCurrencyByCode } from '../constants/currencies';
 import type { MonthlyExportData } from './exportTypes';
 import {
   formatMonthArabic,
+  formatNumber,
   formatTimeArabic,
   toLocalDateKey,
 } from './format';
@@ -96,13 +98,19 @@ export async function exportMonthToXlsx(
         : (data.categoriesMap.get(tx.categoryId || MISC_CATEGORY.id)?.name ??
           MISC_CATEGORY.name);
 
+    const fxTag =
+      tx.foreignAmount && tx.foreignCurrency
+        ? `[${formatNumber(tx.foreignAmount)} ${getCurrencyByCode(tx.foreignCurrency).symbol} × ${tx.exchangeRate}]`
+        : '';
+    const fullNote = [tx.note || '', fxTag].filter(Boolean).join(' ');
+
     ledgerRows.push([
       dateStr,
       timeStr,
       typeLabel,
       catOrMethod,
       Math.round(tx.amount * 100) / 100,
-      tx.note || '',
+      fullNote,
     ]);
   }
 

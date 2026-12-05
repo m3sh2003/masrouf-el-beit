@@ -8,6 +8,7 @@ interface AnalyticsCardProps {
   selectedCategoryId: string | null;
   privacyMode: boolean;
   currencySymbol: string;
+  categoryBudgets: Record<string, number>;
   onSelectCategory: (categoryId: string | null) => void;
 }
 
@@ -17,6 +18,7 @@ export function AnalyticsCard({
   selectedCategoryId,
   privacyMode,
   currencySymbol,
+  categoryBudgets,
   onSelectCategory,
 }: AnalyticsCardProps) {
   if (totalSpent <= 0 || breakdown.length === 0) {
@@ -43,7 +45,6 @@ export function AnalyticsCard({
     );
   }
 
-  // SVG Donut geometry
   const size = 168;
   const strokeWidth = 24;
   const radius = (size - strokeWidth) / 2;
@@ -63,6 +64,9 @@ export function AnalyticsCard({
     cumulativeOffset += dashLength;
     return segment;
   });
+
+  const mask = (amt: number) =>
+    privacyMode ? `•••• ${currencySymbol}` : formatEGP(amt, currencySymbol);
 
   return (
     <section
@@ -138,7 +142,7 @@ export function AnalyticsCard({
           <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-5 text-center">
             <span className="text-[11px] font-semibold text-slate-500">إجمالي المصروف</span>
             <span className="tabular-nums-clean mt-0.5 text-base font-extrabold text-slate-900">
-              {privacyMode ? `•••• ${currencySymbol}` : formatEGP(totalSpent, currencySymbol)}
+              {mask(totalSpent)}
             </span>
           </div>
         </div>
@@ -150,6 +154,11 @@ export function AnalyticsCard({
           const Icon = getCategoryIcon(row.category.icon);
           const isSelected = selectedCategoryId === row.category.id;
           const pctString = row.percentage.toFixed(1);
+          const budgetCap = categoryBudgets[row.category.id] ?? 0;
+          const hasCap = budgetCap > 0;
+          const capRatio = hasCap ? (row.total / budgetCap) * 100 : 0;
+          const isOverCap = hasCap && row.total > budgetCap;
+          const isNearCap = hasCap && !isOverCap && capRatio >= 80;
 
           return (
             <button
@@ -174,18 +183,35 @@ export function AnalyticsCard({
                     <Icon className="h-4.5 w-4.5" />
                   </span>
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-bold text-slate-800">
-                      {row.category.name}
-                    </p>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <p className="truncate text-sm font-bold text-slate-800">
+                        {row.category.name}
+                      </p>
+                      {isOverCap && (
+                        <span className="rounded-md bg-rose-100 px-1.5 py-0.5 text-[10px] font-extrabold text-rose-700">
+                          تجاوز السقف
+                        </span>
+                      )}
+                      {isNearCap && (
+                        <span className="rounded-md bg-amber-100 px-1.5 py-0.5 text-[10px] font-extrabold text-amber-800">
+                          اقترب من السقف
+                        </span>
+                      )}
+                    </div>
                     <p className="text-[11px] text-slate-500">
                       {row.count} {row.count === 1 ? 'عملية' : 'عمليات'}
+                      {hasCap && (
+                        <span className="mr-1.5 font-semibold text-slate-500">
+                          • السقف: {mask(budgetCap)}
+                        </span>
+                      )}
                     </p>
                   </div>
                 </div>
 
                 <div className="shrink-0 text-left">
                   <p className="tabular-nums-clean text-sm font-extrabold text-slate-900">
-                    {privacyMode ? `•••• ${currencySymbol}` : formatEGP(row.total, currencySymbol)}
+                    {mask(row.total)}
                   </p>
                   <p
                     className="tabular-nums-clean text-xs font-bold"
@@ -200,8 +226,12 @@ export function AnalyticsCard({
                 <div
                   className="h-full rounded-full transition-all duration-500"
                   style={{
-                    width: `${Math.min(100, Math.max(2, row.percentage))}%`,
-                    backgroundColor: row.category.color,
+                    width: `${Math.min(100, Math.max(2, hasCap ? capRatio : row.percentage))}%`,
+                    backgroundColor: isOverCap
+                      ? '#E11D48'
+                      : isNearCap
+                        ? '#F59E0B'
+                        : row.category.color,
                   }}
                 />
               </div>
