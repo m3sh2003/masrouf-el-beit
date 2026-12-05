@@ -1,0 +1,65 @@
+name: Build Android APK
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install dependencies & build web bundle
+        run: |
+          npm install
+          npm run build
+          npx cap sync android
+
+      - name: Build Debug APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Prepare APK file
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk masrouf-el-beit.apk
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: masrouf-el-beit-apk
+          path: masrouf-el-beit.apk
+
+      - name: Publish GitHub Release with direct APK download
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: مصروف البيت v1.0.${{ github.run_number }}
+          body: |
+            تطبيق **مصروف البيت** للأندرويد (APK).
+            قومي بتحميل ملف `masrouf-el-beit.apk` وتثبيته مباشرة على الموبايل — يعمل بدون إنترنت 100%.
+          files: masrouf-el-beit.apk
+          make_latest: true

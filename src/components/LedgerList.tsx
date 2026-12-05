@@ -1,0 +1,312 @@
+import { useMemo, useState } from 'react';
+import { ArrowDownLeft, Clock, PiggyBank, ReceiptText, Search, X } from 'lucide-react';
+import {
+  getCategoryIcon,
+  SAVINGS_WITHDRAW_METHOD,
+  type ExpenseCategory,
+} from '../constants/categories';
+import type { Transaction } from '../db/database';
+import {
+  formatDateHeaderArabic,
+  formatEGP,
+  formatTimeArabic,
+  toLocalDateKey,
+} from '../utils/format';
+
+export type LedgerFilterTab = 'all' | 'expense' | 'income';
+
+interface LedgerListProps {
+  transactions: Transaction[];
+  categoriesMap: Map<string, ExpenseCategory>;
+  selectedCategoryId: string | null;
+  privacyMode: boolean;
+  onClearCategoryFilter: () => void;
+  onEditTransaction: (tx: Transaction) => void;
+}
+
+export function LedgerList({
+  transactions,
+  categoriesMap,
+  selectedCategoryId,
+  privacyMode,
+  onClearCategoryFilter,
+  onEditTransaction,
+}: LedgerListProps) {
+  const [filterTab, setFilterTab] = useState<LedgerFilterTab>('all');
+  const [searchQuery, setSearchQuery] = useState('');
+
+  const filteredTransactions = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+
+    return [...transactions]
+      .sort(
+        (a, b) =>
+          new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime(),
+      )
+      .filter((tx) => {
+        if (selectedCategoryId) {
+          if (tx.type !== 'expense' || tx.categoryId !== selectedCategoryId) {
+            return false;
+          }
+        }
+        if (filterTab === 'expense' && tx.type !== 'expense') return false;
+        if (filterTab === 'income' && tx.type !== 'income') return false;
+
+        if (q) {
+          const catName = tx.categoryId
+            ? (categoriesMap.get(tx.categoryId)?.name ?? '')
+            : 'استلام مصروف';
+          const method = tx.paymentMethod ?? '';
+          const note = tx.note ?? '';
+          const haystack = `${catName} ${method} ${note}`.toLowerCase();
+          if (!haystack.includes(q)) return false;
+        }
+        return true;
+      });
+  }, [transactions, selectedCategoryId, filterTab, searchQuery, categoriesMap]);
+
+  const groupedByDate = useMemo(() => {
+    const groups = new Map<
+      string,
+      { dateKey: string; items: Transaction[]; daySpent: number; dayIncome: number }
+    >();
+
+    for (const tx of filteredTransactions) {
+      const dateKey = toLocalDateKey(tx.timestamp);
+      const existing = groups.get(dateKey);
+      if (existing) {
+        existing.items.push(tx);
+        if (tx.type === 'expense') existing.daySpent += tx.amount;
+        else existing.dayIncome += tx.amount;
+      } else {
+        groups.set(dateKey, {
+          dateKey,
+          items: [tx],
+          daySpent: tx.type === 'expense' ? tx.amount : 0,
+          dayIncome: tx.type === 'income' ? tx.amount : 0,
+        });
+      }
+    }
+
+    return Array.from(groups.values());
+  }, [filteredTransactions]);
+
+  const activeCategory = selectedCategoryId
+    ? categoriesMap.get(selectedCategoryId)
+    : undefined;
+
+  return (
+    <section
+      aria-label="سجل المصاريف والمبالغ المستلمة"
+      className="rounded-3xl bg-white p-5 shadow-sm ring-1 ring-slate-200/70"
+    >
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-teal-50 text-teal-700">
+            <ReceiptText className="h-4 w-4" />
+          </div>
+          <h2 className="text-base font-bold text-slate-900">
+            سجل المصاريف والمبالغ المستلمة
+          </h2>
+        </div>
+        <span className="tabular-nums-clean rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-bold text-slate-600">
+          {filteredTransactions.length}
+        </span>
+      </div>
+
+      {/* Selected Category Filter Chip */}
+      {activeCategory && (
+        <div className="mt-3 flex items-center justify-between rounded-2xl bg-teal-50 px-3 py-2 ring-1 ring-teal-200">
+          <span className="text-xs font-bold text-teal-900">
+            تصفية البند: {activeCategory.name}
+          </span>
+          <button
+            type="button"
+            onClick={onClearCategoryFilter}
+            className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-xs font-bold text-teal-800 shadow-xs active:scale-95"
+          >
+            <span>عرض الكل</span>
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      )}
+
+      {/* Filter Tabs */}
+      <div className="mt-3.5 grid grid-cols-3 gap-1.5 rounded-2xl bg-slate-100/90 p-1">
+        {(
+          [
+            { id: 'all', label: 'الكل' },
+            { id: 'expense', label: 'المصاريف' },
+            { id: 'income', label: 'المستلم' },
+          ] as const
+        ).map((tab) => {
+          const active = filterTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setFilterTab(tab.id)}
+              className={`rounded-xl py-2 text-xs font-extrabold transition-all ${
+                active
+                  ? 'bg-white text-teal-800 shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              {tab.label}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Search Box */}
+      <div className="relative mt-3">
+        <Search className="pointer-events-none absolute top-1/2 right-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
+        <input
+          type="text"
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          placeholder="ابحثي بالملاحظة أو اسم البند..."
+          className="w-full rounded-2xl border border-slate-200 bg-slate-50/70 py-2.5 pr-10 pl-9 text-sm font-medium text-slate-800 placeholder:text-slate-400 focus:border-teal-600 focus:bg-white focus:outline-none"
+        />
+        {searchQuery && (
+          <button
+            type="button"
+            aria-label="مسح البحث"
+            onClick={() => setSearchQuery('')}
+            className="absolute top-1/2 left-3 -translate-y-1/2 rounded-full p-0.5 text-slate-400 hover:text-slate-600"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        )}
+      </div>
+
+      {/* Grouped Entries */}
+      {groupedByDate.length === 0 ? (
+        <div className="mt-5 rounded-2xl border border-dashed border-slate-200 bg-slate-50/70 px-4 py-8 text-center">
+          <p className="text-sm font-bold text-slate-600">
+            {transactions.length === 0
+              ? 'السجل فاضي في الشهر ده'
+              : 'مفيش نتائج مطابقة للبحث أو التصفية'}
+          </p>
+          <p className="mt-1 text-xs text-slate-400">
+            {transactions.length === 0
+              ? 'اضغطي على "تسجيل مصروف" أو "استلام مصروف" فوق للبدء'
+              : 'جربي مسح كلمة البحث أو اختيار "الكل"'}
+          </p>
+        </div>
+      ) : (
+        <div className="mt-4 space-y-4">
+          {groupedByDate.map((group) => (
+            <div key={group.dateKey}>
+              {/* Date Group Header */}
+              <div className="mb-2 flex items-center justify-between px-1">
+                <span className="text-xs font-extrabold text-slate-600">
+                  {formatDateHeaderArabic(group.dateKey)}
+                </span>
+                <div className="flex items-center gap-2 text-[11px] font-bold">
+                  {group.dayIncome > 0 && (
+                    <span className="tabular-nums-clean text-emerald-700">
+                      {privacyMode ? '+ ••••' : `+ ${formatEGP(group.dayIncome)}`}
+                    </span>
+                  )}
+                  {group.daySpent > 0 && (
+                    <span className="tabular-nums-clean text-rose-600">
+                      {privacyMode ? '- ••••' : `- ${formatEGP(group.daySpent)}`}
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              {/* Rows */}
+              <div className="divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-100 bg-slate-50/40">
+                {group.items.map((tx) => {
+                  const isIncome = tx.type === 'income';
+                  const isSavingsWithdraw =
+                    isIncome && tx.paymentMethod === SAVINGS_WITHDRAW_METHOD;
+                  const cat = tx.categoryId
+                    ? categoriesMap.get(tx.categoryId)
+                    : undefined;
+                  const Icon = isSavingsWithdraw
+                    ? PiggyBank
+                    : isIncome
+                      ? ArrowDownLeft
+                      : getCategoryIcon(cat?.icon);
+
+                  return (
+                    <button
+                      key={tx.id ?? tx.timestamp}
+                      type="button"
+                      onClick={() => onEditTransaction(tx)}
+                      className="flex w-full items-center justify-between gap-3 bg-white px-3.5 py-3 text-right transition-colors hover:bg-slate-50/80 active:bg-slate-100/70"
+                    >
+                      <div className="flex min-w-0 items-center gap-3">
+                        <span
+                          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl"
+                          style={
+                            isSavingsWithdraw
+                              ? { backgroundColor: '#EFF6FF', color: '#1D4ED8' }
+                              : isIncome
+                                ? { backgroundColor: '#ECFDF5', color: '#059669' }
+                                : {
+                                    backgroundColor: cat?.softBg ?? '#F1F5F9',
+                                    color: cat?.textColor ?? '#334155',
+                                  }
+                          }
+                        >
+                          <Icon className="h-5 w-5" />
+                        </span>
+
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="truncate text-sm font-bold text-slate-900">
+                              {isSavingsWithdraw
+                                ? 'سحب من التحويش'
+                                : isIncome
+                                  ? 'استلام مصروف'
+                                  : (cat?.name ?? 'مصروف')}
+                            </span>
+                            {isIncome && tx.paymentMethod && !isSavingsWithdraw && (
+                              <span className="rounded-md bg-emerald-50 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700">
+                                {tx.paymentMethod}
+                              </span>
+                            )}
+                          </div>
+
+                          {tx.note && (
+                            <p className="mt-0.5 truncate text-xs font-medium text-slate-500">
+                              {tx.note}
+                            </p>
+                          )}
+
+                          <div className="mt-0.5 flex items-center gap-1 text-[11px] font-medium text-slate-400">
+                            <Clock className="h-3 w-3" />
+                            <span className="tabular-nums-clean">
+                              {formatTimeArabic(tx.timestamp)}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="shrink-0 text-left">
+                        <span
+                          dir="ltr"
+                          className={`tabular-nums-clean text-sm font-extrabold ${
+                            isIncome ? 'text-emerald-600' : 'text-rose-600'
+                          }`}
+                        >
+                          {privacyMode
+                            ? '•••• ج.م'
+                            : `${isIncome ? '+' : '-'} ${formatEGP(tx.amount)}`}
+                        </span>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}

@@ -1,0 +1,593 @@
+import { useEffect, useRef, useState } from 'react';
+import { CalendarClock, Check, PiggyBank, Trash2, Wallet, X } from 'lucide-react';
+import {
+  getCategoryIcon,
+  PAYMENT_METHODS,
+  SAVINGS_CATEGORY_ID,
+  SAVINGS_WITHDRAW_METHOD,
+  type ExpenseCategory,
+} from '../constants/categories';
+import {
+  addTransaction,
+  deleteTransaction,
+  updateTransaction,
+  type Transaction,
+  type TransactionType,
+} from '../db/database';
+import {
+  formatDateTimeFullArabic,
+  formatEGP,
+  fromLocalDateTimeInputValue,
+  toLocalDateTimeInputValue,
+} from '../utils/format';
+
+export interface QuickNoteSuggestion {
+  note: string;
+  categoryId?: string;
+  paymentMethod?: string;
+}
+
+interface TransactionModalProps {
+  isOpen: boolean;
+  mode: TransactionType;
+  categories: ExpenseCategory[];
+  editingTransaction: Transaction | null;
+  initialCategoryId?: string | null;
+  initialPaymentMethod?: string | null;
+  initialNote?: string | null;
+  initialAmount?: number | null;
+  quickNotes?: QuickNoteSuggestion[];
+  availableSavings: number;
+  onClose: () => void;
+  onSuccess: (message: string) => void;
+}
+
+function normalizeNumericInput(raw: string): string {
+  const arabicDigits = '٠١٢٣٤٥٦٧٨٩';
+  const persianDigits = '۰۱۲۳۴۵۶۷۸۹';
+  let result = '';
+  for (const ch of raw) {
+    const arIdx = arabicDigits.indexOf(ch);
+    if (arIdx !== -1) {
+      result += String(arIdx);
+      continue;
+    }
+    const faIdx = persianDigits.indexOf(ch);
+    if (faIdx !== -1) {
+      result += String(faIdx);
+      continue;
+    }
+    if (ch === '٫' || ch === ',') {
+      result += '.';
+      continue;
+    }
+    result += ch;
+  }
+  return result.replace(/[^0-9.]/g, '');
+}
+
+export function TransactionModal({
+  isOpen,
+  mode,
+  categories,
+  editingTransaction,
+  initialCategoryId,
+  initialPaymentMethod,
+  initialNote,
+  initialAmount,
+  quickNotes = [],
+  availableSavings,
+  onClose,
+  onSuccess,
+}: TransactionModalProps) {
+  const isEditing = Boolean(editingTransaction?.id);
+  const activeType: TransactionType = editingTransaction?.type ?? mode;
+
+  const [amountText, setAmountText] = useState('');
+  const [categoryId, setCategoryId] = useState<string>('');
+  const [paymentMethod, setPaymentMethod] = useState<string>(PAYMENT_METHODS[0]);
+  const [note, setNote] = useState('');
+  const [dateTimeLocal, setDateTimeLocal] = useState('');
+  const [showDatePicker, setShowDatePicker] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
+
+  const amountInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+
+    if (editingTransaction) {
+      setAmountText(String(editingTransaction.amount));
+      setCategoryId(editingTransaction.categoryId ?? categories[0]?.id ?? '');
+      setPaymentMethod(editingTransaction.paymentMethod ?? PAYMENT_METHODS[0]);
+      setNote(editingTransaction.note ?? '');
+      setDateTimeLocal(toLocalDateTimeInputValue(editingTransaction.timestamp));
+      setShowDatePicker(true);
+    } else {
+      setAmountText(initialAmount && initialAmount > 0 ? String(initialAmount) : '');
+      setCategoryId(initialCategoryId || categories[0]?.id || '');
+      setPaymentMethod(initialPaymentMethod || PAYMENT_METHODS[0]);
+      setNote(initialNote || '');
+      setDateTimeLocal(toLocalDateTimeInputValue(new Date().toISOString()));
+      setShowDatePicker(mode === 'income');
+    }
+
+    setConfirmDelete(false);
+    setErrorMsg(null);
+    setIsSaving(false);
+
+    if (!editingTransaction) {
+      const timer = setTimeout(() => {
+        amountInputRef.current?.focus();
+      }, 80);
+      return () => clearTimeout(timer);
+    }
+  }, [
+    isOpen,
+    editingTransaction,
+    mode,
+    categories,
+    initialCategoryId,
+    initialPaymentMethod,
+    initialNote,
+    initialAmount,
+  ]);
+
+  if (!isOpen) return null;
+
+  const maxWithdrawableSavings =
+    editingTransaction?.type === 'income' &&
+    editingTransaction.paymentMethod === SAVINGS_WITHDRAW_METHOD
+      ? availableSavings + editingTransaction.amount
+      : availableSavings;
+
+  const isSavingsDeposit = activeType === 'expense' && categoryId === SAVINGS_CATEGORY_ID;
+  const isSavingsWithdraw =
+    activeType === 'income' && paymentMethod === SAVINGS_WITHDRAW_METHOD;
+
+  const handleAmountChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const cleaned = normalizeNumericInput(e.target.value);
+    const parts = cleaned.split('.');
+    const formatted =
+      parts.length > 2 ? `${parts[0]}.${parts.slice(1).join('')}` : cleaned;
+    setAmountText(formatted);
+    if (errorMsg) setErrorMsg(null);
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const parsedAmount = Number.parseFloat(amountText);
+    if (!Number.isFinite(parsedAmount) || parsedAmount <= 0) {
+      setErrorMsg('اكتبي مبلغ صحيح أكبر من صفر');
+      amountInputRef.current?.focus();
+      return;
+    }
+
+    if (activeType === 'expense' && !categoryId) {
+      setErrorMsg('اختاري بند المصروف أولاً');
+      return;
+    }
+
+    if (isSavingsWithdraw && parsedAmount > maxWithdrawableSavings) {
+      setErrorMsg(
+        maxWithdrawableSavings <= 0
+          ? 'رصيد التحويش الحالي 0 ج.م — أضيفي مبلغاً للتحويش أولاً'
+          : `الحد الأقصى المتاح للسحب من التحويش هو ${formatEGP(maxWithdrawableSavings)}`,
+      );
+      amountInputRef.current?.focus();
+      return;
+    }
+
+    setIsSaving(true);
+    setErrorMsg(null);
+
+    try {
+      const isoTimestamp = fromLocalDateTimeInputValue(dateTimeLocal);
+
+      if (isEditing && editingTransaction?.id !== undefined) {
+        await updateTransaction(editingTransaction.id, {
+          type: activeType,
+          amount: parsedAmount,
+          categoryId: activeType === 'expense' ? categoryId : undefined,
+          paymentMethod: activeType === 'income' ? paymentMethod : undefined,
+          note,
+          timestamp: isoTimestamp,
+        });
+        onSuccess('تم حفظ التعديلات بنجاح ✓');
+      } else {
+        await addTransaction({
+          type: activeType,
+          amount: parsedAmount,
+          categoryId: activeType === 'expense' ? categoryId : undefined,
+          paymentMethod: activeType === 'income' ? paymentMethod : undefined,
+          note,
+          timestamp: isoTimestamp,
+        });
+        onSuccess(
+          isSavingsDeposit
+            ? 'تم حجز المبلغ في صندوق التحويش ✓'
+            : isSavingsWithdraw
+              ? 'تم السحب من التحويش وإضافته للرصيد ✓'
+              : activeType === 'expense'
+                ? 'تم تسجيل المصروف بنجاح ✓'
+                : 'تمت إضافة الرصيد بنجاح ✓',
+        );
+      }
+      onClose();
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'حدث خطأ أثناء الحفظ');
+      setIsSaving(false);
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!editingTransaction?.id) return;
+    if (!confirmDelete) {
+      setConfirmDelete(true);
+      return;
+    }
+
+    setIsSaving(true);
+    try {
+      await deleteTransaction(editingTransaction.id);
+      onSuccess('تم حذف العملية بنجاح');
+      onClose();
+    } catch {
+      setErrorMsg('تعذر حذف العملية');
+      setIsSaving(false);
+    }
+  };
+
+  const isExpense = activeType === 'expense';
+  const currentIsoPreview = fromLocalDateTimeInputValue(dateTimeLocal);
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/45 backdrop-blur-[2px] sm:items-center sm:p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-label={isExpense ? 'تسجيل مصروف' : 'استلام مصروف'}
+      onClick={onClose}
+    >
+      <div
+        className="animate-sheet-up safe-bottom max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-white p-5 shadow-2xl sm:rounded-3xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Drag Handle */}
+        <div className="mx-auto mb-3 h-1.5 w-12 rounded-full bg-slate-200 sm:hidden" />
+
+        {/* Header */}
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <span
+              className={`flex h-10 w-10 items-center justify-center rounded-2xl ${
+                isExpense
+                  ? 'bg-teal-50 text-teal-700'
+                  : 'bg-emerald-50 text-emerald-700'
+              }`}
+            >
+              <Wallet className="h-5 w-5" />
+            </span>
+            <div>
+              <h3 className="text-lg font-extrabold text-slate-900">
+                {isEditing
+                  ? isExpense
+                    ? 'تعديل المصروف'
+                    : 'تعديل المبلغ المستلم'
+                  : isSavingsDeposit
+                    ? 'حجز مبلغ للتحويش والادخار'
+                    : isSavingsWithdraw
+                      ? 'سحب من صندوق التحويش'
+                      : isExpense
+                        ? 'تسجيل مصروف جديد'
+                        : 'استلام مصروف (إضافة رصيد)'}
+              </h3>
+              <p className="text-xs text-slate-500">
+                {isSavingsDeposit
+                  ? 'يُخصم من متاح الشهر ويُضاف إلى رصيد التحويش المتراكم'
+                  : isSavingsWithdraw
+                    ? 'يُخصم من التحويش ويُضاف إلى رصيد الشهر الحالي'
+                    : isExpense
+                      ? 'اكتبي المبلغ واختاري البند في ثانية'
+                      : 'سجلي المبلغ اللي استلمتيه مع الطريقة والوقت'}
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="إغلاق"
+            className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-slate-500 hover:bg-slate-200 active:scale-95"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit} className="mt-4 space-y-4">
+          {/* Amount Input */}
+          <div
+            className={`rounded-2xl border-2 p-3.5 transition-colors ${
+              errorMsg
+                ? 'border-rose-400 bg-rose-50/40'
+                : isExpense
+                  ? 'border-teal-600/25 bg-teal-50/30 focus-within:border-teal-600'
+                  : 'border-emerald-600/25 bg-emerald-50/30 focus-within:border-emerald-600'
+            }`}
+          >
+            <label
+              htmlFor="tx-amount"
+              className="block text-xs font-bold text-slate-500"
+            >
+              {isExpense ? 'المبلغ المدفوع (ج.م)' : 'المبلغ المستلم (ج.م)'}
+            </label>
+            <div className="mt-1 flex items-center gap-2">
+              <input
+                ref={amountInputRef}
+                id="tx-amount"
+                type="text"
+                inputMode="decimal"
+                placeholder="0"
+                value={amountText}
+                onChange={handleAmountChange}
+                className="tabular-nums-clean w-full bg-transparent text-3xl font-extrabold text-slate-900 placeholder:text-slate-300 focus:outline-none"
+              />
+              <span className="shrink-0 rounded-xl bg-white px-3 py-1.5 text-sm font-extrabold text-slate-600 shadow-xs ring-1 ring-slate-200/70">
+                ج.م
+              </span>
+            </div>
+          </div>
+
+          {errorMsg && (
+            <p className="rounded-xl bg-rose-50 px-3 py-2 text-xs font-bold text-rose-700">
+              {errorMsg}
+            </p>
+          )}
+
+          {/* Expense Category Grid OR Income Payment Method Chips */}
+          {isExpense ? (
+            <div>
+              <label className="mb-2 block text-xs font-bold text-slate-600">
+                بند المصروف
+              </label>
+              <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+                {categories.map((cat) => {
+                  const Icon = getCategoryIcon(cat.icon);
+                  const selected = categoryId === cat.id;
+                  return (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      onClick={() => {
+                        setCategoryId(cat.id);
+                        if (errorMsg) setErrorMsg(null);
+                      }}
+                      className={`relative flex flex-col items-center justify-center gap-1.5 rounded-2xl p-2.5 text-center transition-all active:scale-95 ${
+                        selected
+                          ? 'bg-teal-50 ring-2 ring-teal-600 shadow-xs'
+                          : 'bg-slate-50/90 ring-1 ring-slate-200/70 hover:bg-slate-100'
+                      }`}
+                    >
+                      {selected && (
+                        <span className="absolute top-1.5 left-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-teal-600 text-white">
+                          <Check className="h-2.5 w-2.5" />
+                        </span>
+                      )}
+                      <span
+                        className="flex h-9 w-9 items-center justify-center rounded-xl"
+                        style={{
+                          backgroundColor: cat.softBg,
+                          color: cat.textColor,
+                        }}
+                      >
+                        <Icon className="h-4.5 w-4.5" />
+                      </span>
+                      <span className="line-clamp-2 text-[11px] leading-tight font-bold text-slate-800">
+                        {cat.name}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ) : (
+            <div>
+              <label className="mb-2 block text-xs font-bold text-slate-600">
+                طريقة الاستلام
+              </label>
+              <div className="grid grid-cols-2 gap-2">
+                {PAYMENT_METHODS.map((method) => {
+                  const selected = paymentMethod === method;
+                  const isSavingsOption = method === SAVINGS_WITHDRAW_METHOD;
+                  return (
+                    <button
+                      key={method}
+                      type="button"
+                      onClick={() => {
+                        setPaymentMethod(method);
+                        if (errorMsg) setErrorMsg(null);
+                      }}
+                      className={`flex items-center justify-center gap-1.5 rounded-2xl px-3 py-3 text-xs font-bold transition-all active:scale-95 ${
+                        isSavingsOption ? 'col-span-2' : ''
+                      } ${
+                        selected
+                          ? isSavingsOption
+                            ? 'bg-blue-600 text-white shadow-sm'
+                            : 'bg-emerald-600 text-white shadow-sm'
+                          : isSavingsOption
+                            ? 'bg-blue-50 text-blue-800 ring-1 ring-blue-200 hover:bg-blue-100'
+                            : 'bg-slate-50 text-slate-700 ring-1 ring-slate-200 hover:bg-slate-100'
+                      }`}
+                    >
+                      {selected ? (
+                        <Check className="h-3.5 w-3.5 shrink-0" />
+                      ) : isSavingsOption ? (
+                        <PiggyBank className="h-3.5 w-3.5 shrink-0" />
+                      ) : null}
+                      <span className="truncate">{method}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {isSavingsWithdraw && (
+                <div className="mt-2 flex items-center justify-between rounded-xl bg-blue-50 px-3 py-2 text-xs font-bold text-blue-800 ring-1 ring-blue-200">
+                  <span>رصيد التحويش المتاح للسحب:</span>
+                  <span className="tabular-nums-clean font-extrabold">
+                    {formatEGP(maxWithdrawableSavings)}
+                  </span>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Note Input + 1-Tap Quick Notes */}
+          <div>
+            <label
+              htmlFor="tx-note"
+              className="mb-1.5 block text-xs font-bold text-slate-600"
+            >
+              ملاحظة (اختياري)
+            </label>
+            <input
+              id="tx-note"
+              type="text"
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              placeholder={
+                isSavingsDeposit
+                  ? 'مثال: تحويش من مصروف الأسبوع'
+                  : isSavingsWithdraw
+                    ? 'مثال: سحب لمصاريف طارئة'
+                    : isExpense
+                      ? 'مثال: فرخة وخضار من السوق'
+                      : 'مثال: مصروف الأسبوع الأول'
+              }
+              className="w-full rounded-2xl border border-slate-200 bg-slate-50/70 px-3.5 py-3 text-sm font-medium text-slate-800 placeholder:text-slate-400 focus:border-teal-600 focus:bg-white focus:outline-none"
+            />
+            {quickNotes.length > 0 && (
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {quickNotes.map((item) => {
+                  const isActive = note.trim() === item.note;
+                  return (
+                    <button
+                      key={item.note}
+                      type="button"
+                      onClick={() => {
+                        setNote(item.note);
+                        if (isExpense && item.categoryId) {
+                          setCategoryId(item.categoryId);
+                        } else if (!isExpense && item.paymentMethod) {
+                          setPaymentMethod(item.paymentMethod);
+                        }
+                      }}
+                      className={`rounded-full px-2.5 py-1 text-[11px] font-bold transition-colors active:scale-95 ${
+                        isActive
+                          ? 'bg-teal-600 text-white'
+                          : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                      }`}
+                    >
+                      {item.note}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          {/* Date & Time Picker */}
+          <div className="rounded-2xl bg-slate-50/80 p-3 ring-1 ring-slate-200/70">
+            <button
+              type="button"
+              onClick={() => setShowDatePicker((prev) => !prev)}
+              className="flex w-full items-center justify-between gap-2 text-xs font-bold text-slate-600"
+            >
+              <span className="flex items-center gap-1.5">
+                <CalendarClock className="h-4 w-4 text-teal-700" />
+                <span>
+                  {!isEditing && !showDatePicker
+                    ? 'الوقت: الآن — اضغطي للتعديل'
+                    : `الوقت: ${formatDateTimeFullArabic(currentIsoPreview)}`}
+                </span>
+              </span>
+              <span className="text-teal-700">
+                {showDatePicker ? 'إخفاء' : 'تعديل'}
+              </span>
+            </button>
+
+            {showDatePicker && (
+              <div className="mt-2.5">
+                <input
+                  type="datetime-local"
+                  value={dateTimeLocal}
+                  onChange={(e) => setDateTimeLocal(e.target.value)}
+                  className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-800 focus:border-teal-600 focus:outline-none"
+                />
+              </div>
+            )}
+          </div>
+
+          {/* Primary Save Button */}
+          <button
+            type="submit"
+            disabled={isSaving}
+            className={`flex w-full items-center justify-center gap-2 rounded-2xl py-4 text-base font-extrabold text-white shadow-md transition-all active:scale-[0.98] disabled:opacity-60 ${
+              isExpense
+                ? 'bg-[#0F766E] hover:bg-teal-800 shadow-teal-900/15'
+                : 'bg-[#059669] hover:bg-emerald-700 shadow-emerald-900/15'
+            }`}
+          >
+            <Check className="h-5 w-5" />
+            <span>
+              {isEditing
+                ? 'حفظ التعديلات'
+                : isSavingsDeposit
+                  ? 'حجز في التحويش'
+                  : isSavingsWithdraw
+                    ? 'سحب وإضافة للرصيد'
+                    : isExpense
+                      ? 'حفظ المصروف'
+                      : 'إضافة للرصيد'}
+            </span>
+          </button>
+
+          {/* Delete button when editing */}
+          {isEditing && (
+            <div className="pt-1">
+              {!confirmDelete ? (
+                <button
+                  type="button"
+                  onClick={() => setConfirmDelete(true)}
+                  className="flex w-full items-center justify-center gap-1.5 rounded-2xl border border-rose-200 bg-rose-50/70 py-3 text-sm font-bold text-rose-700 hover:bg-rose-100 active:scale-[0.98]"
+                >
+                  <Trash2 className="h-4 w-4" />
+                  <span>حذف العملية</span>
+                </button>
+              ) : (
+                <div className="flex items-center gap-2 rounded-2xl border border-rose-300 bg-rose-50 p-2">
+                  <button
+                    type="button"
+                    disabled={isSaving}
+                    onClick={handleDelete}
+                    className="flex-1 rounded-xl bg-rose-600 py-2.5 text-sm font-extrabold text-white active:scale-95"
+                  >
+                    تأكيد الحذف نهائياً
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDelete(false)}
+                    className="rounded-xl bg-white px-4 py-2.5 text-sm font-bold text-slate-700 ring-1 ring-slate-200 active:scale-95"
+                  >
+                    إلغاء
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+        </form>
+      </div>
+    </div>
+  );
+}

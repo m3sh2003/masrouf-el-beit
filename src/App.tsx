@@ -1,0 +1,691 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useLiveQuery } from 'dexie-react-hooks';
+import {
+  ChevronLeft,
+  ChevronRight,
+  Download,
+  Plus,
+  Settings,
+  Share2,
+  ShieldCheck,
+  Wallet,
+  X,
+} from 'lucide-react';
+import { AnalyticsCard } from './components/AnalyticsCard';
+import { ExportShareModal } from './components/ExportShareModal';
+import { HeroSummary } from './components/HeroSummary';
+import { InstallGuideModal } from './components/InstallGuideModal';
+import { LedgerList } from './components/LedgerList';
+import { RecurringBillsCard } from './components/RecurringBillsCard';
+import { SavingsCard } from './components/SavingsCard';
+import { SettingsModal } from './components/SettingsModal';
+import {
+  TransactionModal,
+  type QuickNoteSuggestion,
+} from './components/TransactionModal';
+import {
+  DEFAULT_CATEGORIES,
+  SAVINGS_CATEGORY,
+  SAVINGS_CATEGORY_ID,
+  SAVINGS_WITHDRAW_METHOD,
+  type ExpenseCategory,
+} from './constants/categories';
+import {
+  db,
+  DEFAULT_RECURRING_BILLS,
+  exportBackupJson,
+  markBackupCompleted,
+  setSetting,
+  SETTINGS_KEYS,
+  type RecurringBill,
+  type SavingsGoal,
+  type Transaction,
+  type TransactionType,
+} from './db/database';
+import { usePwaInstall } from './hooks/usePwaInstall';
+import { shareOrDownloadFile } from './utils/shareFile';
+import {
+  formatMonthArabic,
+  getCurrentMonthKey,
+  getDaysForAverage,
+  shiftMonthKey,
+  type CategorySummaryRow,
+} from './utils/format';
+
+const STARTER_EXPENSE_NOTES: QuickNoteSuggestion[] = [
+  { note: 'عيش', categoryId: 'bakery' },
+  { note: 'لبن وزبادي', categoryId: 'groceries' },
+  { note: 'توك توك', categoryId: 'transport' },
+  { note: 'خضار من السوق', categoryId: 'veg_fruit' },
+];
+
+const STARTER_INCOME_NOTES: QuickNoteSuggestion[] = [
+  { note: 'مصروف الأسبوع', paymentMethod: 'كاش (نقدي)' },
+  { note: 'تحويل إنستاباي', paymentMethod: 'إنستاباي (InstaPay)' },
+];
+
+export default function App() {
+  const [monthKey, setMonthKey] = useState<string>(() => getCurrentMonthKey());
+  const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
+
+  const [txModalOpen, setTxModalOpen] = useState(false);
+  const [txModalMode, setTxModalMode] = useState<TransactionType>('expense');
+  const [txInitialCategoryId, setTxInitialCategoryId] = useState<string | null>(null);
+  const [txInitialPaymentMethod, setTxInitialPaymentMethod] = useState<string | null>(null);
+  const [txInitialNote, setTxInitialNote] = useState<string | null>(null);
+  const [txInitialAmount, setTxInitialAmount] = useState<number | null>(null);
+  const [editingTx, setEditingTx] = useState<Transaction | null>(null);
+
+  const [exportModalOpen, setExportModalOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [installGuideOpen, setInstallGuideOpen] = useState(false);
+  const [showFloatingAdd, setShowFloatingAdd] = useState(false);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
+
+  const { isInstalled, canPromptNatively, triggerInstall } = usePwaInstall();
+
+  const showToast = useCallback((msg: string) => {
+    setToastMessage(msg);
+    if (toastTimerRef.current !== null) {
+      window.clearTimeout(toastTimerRef.current);
+    }
+    toastTimerRef.current = window.setTimeout(() => {
+      setToastMessage(null);
+    }, 2600);
+  }, []);
+
+  useEffect(() => {
+    const onScroll = () => {
+      setShowFloatingAdd(window.scrollY > 280);
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  useEffect(() => {
+    setSelectedCategoryId(null);
+  }, [monthKey]);
+
+  // Live database queries
+  const monthTransactions =
+    useLiveQuery(
+      () => db.transactions.where('monthKey').equals(monthKey).toArray(),
+      [monthKey],
+    ) ?? [];
+
+  const allSettings = useLiveQuery(() => db.settings.toArray(), []) ?? [];
+  const settingsMap = useMemo(() => {
+    const m = new Map<string, unknown>();
+    for (const s of allSettings) m.set(s.key, s.value);
+    return m;
+  }, [allSettings]);
+
+  const carryOverEnabled = Boolean(settingsMap.get(SETTINGS_KEYS.CARRY_OVER_ENABLED));
+  const privacyMode = Boolean(settingsMap.get(SETTINGS_KEYS.PRIVACY_MODE));
+  const dailyReminderEnabled = Boolean(
+    settingsMap.get(SETTINGS_KEYS.DAILY_REMINDER_ENABLED),
+  );
+  const savingsGoal =
+    (settingsMap.get(SETTINGS_KEYS.SAVINGS_GOAL) as SavingsGoal | null | undefined) ??
+    null;
+  const lastBackupAt =
+    (settingsMap.get(SETTINGS_KEYS.LAST_BACKUP_AT) as string | undefined) ?? null;
+  const backupDismissedMonth =
+    (settingsMap.get(SETTINGS_KEYS.BACKUP_DISMISSED_MONTH) as string | undefined) ??
+    null;
+
+  const recurringBills: RecurringBill[] = useMemo(() => {
+    const raw = settingsMap.get(SETTINGS_KEYS.RECURRING_BILLS);
+    if (Array.isArray(raw)) return raw as RecurringBill[];
+    return DEFAULT_RECURRING_BILLS;
+  }, [settingsMap]);
+
+  const categories: ExpenseCategory[] = useMemo(() => {
+    const raw = settingsMap.get(SETTINGS_KEYS.CATEGORIES);
+    if (Array.isArray(raw) && raw.length > 0) {
+      const list = raw as ExpenseCategory[];
+      if (!list.some((c) => c.id === SAVINGS_CATEGORY_ID)) {
+        return [...list, SAVINGS_CATEGORY];
+      }
+      return list;
+    }
+    return DEFAULT_CATEGORIES;
+  }, [settingsMap]);
+
+  const categoriesMap = useMemo(() => {
+    const map = new Map<string, ExpenseCategory>();
+    for (const c of categories) {
+      map.set(c.id, c);
+    }
+    for (const c of DEFAULT_CATEGORIES) {
+      if (!map.has(c.id)) {
+        map.set(c.id, c);
+      }
+    }
+    return map;
+  }, [categories]);
+
+  const recentMeta = useLiveQuery(async () => {
+    const all = await db.transactions.orderBy('id').reverse().limit(150).toArray();
+    const totalCount = await db.transactions.count();
+
+    const buildSuggestions = (type: TransactionType): QuickNoteSuggestion[] => {
+      const counts = new Map<
+        string,
+        { count: number; categoryId?: string; paymentMethod?: string }
+      >();
+      for (const tx of all) {
+        if (tx.type !== type) continue;
+        const note = tx.note.trim();
+        if (!note) continue;
+        const prev = counts.get(note);
+        if (prev) {
+          prev.count += 1;
+        } else {
+          counts.set(note, {
+            count: 1,
+            categoryId: tx.categoryId,
+            paymentMethod: tx.paymentMethod,
+          });
+        }
+      }
+      return Array.from(counts.entries())
+        .sort((a, b) => b[1].count - a[1].count)
+        .slice(0, 5)
+        .map(([note, meta]) => ({
+          note,
+          categoryId: meta.categoryId,
+          paymentMethod: meta.paymentMethod,
+        }));
+    };
+
+    const expenseNotes = buildSuggestions('expense');
+    const incomeNotes = buildSuggestions('income');
+
+    return {
+      totalCount,
+      expenseNotes: expenseNotes.length > 0 ? expenseNotes : STARTER_EXPENSE_NOTES,
+      incomeNotes: incomeNotes.length > 0 ? incomeNotes : STARTER_INCOME_NOTES,
+    };
+  }, []) ?? {
+    totalCount: 0,
+    expenseNotes: STARTER_EXPENSE_NOTES,
+    incomeNotes: STARTER_INCOME_NOTES,
+  };
+
+  const priorBalance =
+    useLiveQuery(async () => {
+      if (!carryOverEnabled) return 0;
+      const priorTxs = await db.transactions
+        .where('monthKey')
+        .below(monthKey)
+        .toArray();
+      let net = 0;
+      for (const tx of priorTxs) {
+        net += tx.type === 'income' ? tx.amount : -tx.amount;
+      }
+      return Math.round(net * 100) / 100;
+    }, [monthKey, carryOverEnabled]) ?? 0;
+
+  const savingsStats =
+    useLiveQuery(async () => {
+      const upToMonthTxs = await db.transactions
+        .where('monthKey')
+        .belowOrEqual(monthKey)
+        .toArray();
+      let balance = 0;
+      let monthAdded = 0;
+      let monthWithdrawn = 0;
+      for (const tx of upToMonthTxs) {
+        if (tx.type === 'expense' && tx.categoryId === SAVINGS_CATEGORY_ID) {
+          balance += tx.amount;
+          if (tx.monthKey === monthKey) monthAdded += tx.amount;
+        } else if (
+          tx.type === 'income' &&
+          tx.paymentMethod === SAVINGS_WITHDRAW_METHOD
+        ) {
+          balance -= tx.amount;
+          if (tx.monthKey === monthKey) monthWithdrawn += tx.amount;
+        }
+      }
+      return {
+        balance: Math.max(0, Math.round(balance * 100) / 100),
+        monthAdded: Math.round(monthAdded * 100) / 100,
+        monthWithdrawn: Math.round(monthWithdrawn * 100) / 100,
+      };
+    }, [monthKey]) ?? { balance: 0, monthAdded: 0, monthWithdrawn: 0 };
+
+  const summary = useMemo(() => {
+    let monthIncome = 0;
+    let totalSpent = 0;
+    const categoryTotals = new Map<string, { total: number; count: number }>();
+
+    for (const tx of monthTransactions) {
+      if (tx.type === 'income') {
+        monthIncome += tx.amount;
+      } else {
+        totalSpent += tx.amount;
+        const catId = tx.categoryId || 'misc';
+        const prev = categoryTotals.get(catId);
+        if (prev) {
+          prev.total += tx.amount;
+          prev.count += 1;
+        } else {
+          categoryTotals.set(catId, { total: tx.amount, count: 1 });
+        }
+      }
+    }
+
+    const carriedOver = carryOverEnabled ? priorBalance : 0;
+    const remaining = monthIncome + carriedOver - totalSpent;
+    const days = getDaysForAverage(monthKey);
+    const dailyAverage = totalSpent / days;
+
+    const breakdown: CategorySummaryRow[] = Array.from(categoryTotals.entries())
+      .map(([catId, data]) => {
+        const category =
+          categoriesMap.get(catId) ??
+          DEFAULT_CATEGORIES[DEFAULT_CATEGORIES.length - 1];
+        return {
+          category,
+          total: data.total,
+          count: data.count,
+          percentage: totalSpent > 0 ? (data.total / totalSpent) * 100 : 0,
+        };
+      })
+      .sort((a, b) => b.total - a.total);
+
+    return {
+      monthIncome,
+      carriedOver,
+      totalSpent,
+      remaining,
+      dailyAverage,
+      breakdown,
+    };
+  }, [monthTransactions, carryOverEnabled, priorBalance, monthKey, categoriesMap]);
+
+  const currentRealMonth = getCurrentMonthKey();
+  const shouldShowBackupReminder = useMemo(() => {
+    if (recentMeta.totalCount < 3) return false;
+    if (backupDismissedMonth === currentRealMonth) return false;
+    if (!lastBackupAt) return true;
+    const ageMs = Date.now() - new Date(lastBackupAt).getTime();
+    return ageMs > 25 * 24 * 60 * 60 * 1000;
+  }, [recentMeta.totalCount, backupDismissedMonth, currentRealMonth, lastBackupAt]);
+
+  const openNewModal = (
+    mode: TransactionType,
+    opts?: {
+      categoryId?: string;
+      paymentMethod?: string;
+      note?: string;
+      amount?: number;
+    },
+  ) => {
+    setEditingTx(null);
+    setTxModalMode(mode);
+    setTxInitialCategoryId(opts?.categoryId ?? null);
+    setTxInitialPaymentMethod(opts?.paymentMethod ?? null);
+    setTxInitialNote(opts?.note ?? null);
+    setTxInitialAmount(opts?.amount ?? null);
+    setTxModalOpen(true);
+  };
+
+  const openEditModal = (tx: Transaction) => {
+    setEditingTx(tx);
+    setTxModalMode(tx.type);
+    setTxInitialCategoryId(null);
+    setTxInitialPaymentMethod(null);
+    setTxInitialNote(null);
+    setTxInitialAmount(null);
+    setTxModalOpen(true);
+  };
+
+  const handleInstallApp = async () => {
+    const result = await triggerInstall();
+    if (result === 'accepted') {
+      showToast('تم تثبيت التطبيق على جهازك بنجاح ✓');
+      setSettingsOpen(false);
+    } else if (result === 'manual') {
+      setSettingsOpen(false);
+      setInstallGuideOpen(true);
+    }
+  };
+
+  const handleQuickBackupNow = async () => {
+    try {
+      const jsonStr = await exportBackupJson();
+      const fileName = `masrouf-el-beit-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8' });
+      const res = await shareOrDownloadFile(
+        blob,
+        fileName,
+        'نسخة احتياطية - مصروف البيت',
+      );
+      if (res !== 'cancelled') {
+        await markBackupCompleted();
+        showToast('تم حفظ النسخة الاحتياطية بنجاح ✓');
+      }
+    } catch {
+      showToast('تعذر حفظ النسخة الاحتياطية');
+    }
+  };
+
+  return (
+    <div className="min-h-dvh bg-[#F8FAF9] pb-24">
+      {/* Sticky Top Header */}
+      <header className="safe-top sticky top-0 z-30 border-b border-teal-900/10 bg-[#F8FAF9]/92 px-4 pb-3 backdrop-blur-md">
+        <div className="mx-auto max-w-lg">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <div className="flex h-9 w-9 items-center justify-center rounded-2xl bg-[#0F766E] text-white shadow-sm shadow-teal-900/20">
+                <Wallet className="h-5 w-5" />
+              </div>
+              <div>
+                <h1 className="text-lg font-extrabold leading-tight text-slate-900">
+                  مصروف البيت
+                </h1>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-1.5">
+              {!isInstalled && (
+                <button
+                  type="button"
+                  onClick={handleInstallApp}
+                  aria-label="تحميل التطبيق للعمل محلياً"
+                  title="تحميل التطبيق للعمل بدون إنترنت"
+                  className="flex h-10 items-center gap-1.5 rounded-2xl bg-teal-50 px-3 text-xs font-extrabold text-teal-800 shadow-xs ring-1 ring-teal-200/80 hover:bg-teal-100 active:scale-95"
+                >
+                  <Download className="h-4 w-4" />
+                  <span>تثبيت</span>
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={() => setExportModalOpen(true)}
+                aria-label="تصدير ومشاركة ملخص الشهر"
+                title="مشاركة وتصدير (واتساب / PDF / Excel)"
+                className="flex h-10 w-10 items-center justify-center rounded-2xl bg-white text-teal-800 shadow-xs ring-1 ring-slate-200/80 hover:bg-teal-50 active:scale-95"
+              >
+                <Share2 className="h-4.5 w-4.5" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setSettingsOpen(true)}
+                aria-label="الإعدادات والنسخ الاحتياطي"
+                title="الإعدادات والنسخ الاحتياطي"
+                className="flex h-10 w-10 items-center justify-center rounded-2xl bg-white text-slate-700 shadow-xs ring-1 ring-slate-200/80 hover:bg-slate-100 active:scale-95"
+              >
+                <Settings className="h-4.5 w-4.5" />
+              </button>
+            </div>
+          </div>
+
+          {/* Month Switcher */}
+          <div className="mt-3 flex items-center justify-between gap-1 rounded-2xl bg-white p-1.5 shadow-xs ring-1 ring-slate-200/75">
+            <button
+              type="button"
+              onClick={() => setMonthKey((m) => shiftMonthKey(m, -1))}
+              className="flex items-center gap-1 rounded-xl px-2.5 py-2 text-xs font-bold text-slate-600 hover:bg-slate-100 active:scale-95"
+            >
+              <ChevronRight className="h-4 w-4 text-teal-700" />
+              <span>الشهر السابق</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setMonthKey(getCurrentMonthKey())}
+              title="العودة للشهر الحالي"
+              className="rounded-xl px-3 py-1.5 text-sm font-extrabold text-teal-900 hover:bg-teal-50/70"
+            >
+              {formatMonthArabic(monthKey)}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setMonthKey((m) => shiftMonthKey(m, 1))}
+              className="flex items-center gap-1 rounded-xl px-2.5 py-2 text-xs font-bold text-slate-600 hover:bg-slate-100 active:scale-95"
+            >
+              <span>الشهر التالي</span>
+              <ChevronLeft className="h-4 w-4 text-teal-700" />
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* Main Single-Page Scrollable Content */}
+      <main className="mx-auto max-w-lg space-y-4 px-4 pt-4">
+        <HeroSummary
+          monthIncome={summary.monthIncome}
+          carriedOver={summary.carriedOver}
+          carryOverEnabled={carryOverEnabled}
+          totalSpent={summary.totalSpent}
+          remaining={summary.remaining}
+          dailyAverage={summary.dailyAverage}
+          privacyMode={privacyMode}
+          onTogglePrivacy={() =>
+            void setSetting(SETTINGS_KEYS.PRIVACY_MODE, !privacyMode)
+          }
+        />
+
+        {/* Primary Action Buttons */}
+        <section aria-label="إجراءات سريعة" className="grid grid-cols-2 gap-3">
+          <button
+            type="button"
+            onClick={() => openNewModal('expense')}
+            className="flex items-center justify-center gap-2 rounded-2xl bg-[#0F766E] px-4 py-4 text-white shadow-md shadow-teal-900/15 transition-transform hover:bg-teal-800 active:scale-[0.97]"
+          >
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-white/20">
+              <Plus className="h-5 w-5" />
+            </span>
+            <span className="text-sm font-extrabold sm:text-base">
+              تسجيل مصروف
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => openNewModal('income')}
+            className="flex items-center justify-center gap-2 rounded-2xl bg-[#059669] px-4 py-4 text-white shadow-md shadow-emerald-900/15 transition-transform hover:bg-emerald-700 active:scale-[0.97]"
+          >
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-white/20">
+              <Plus className="h-5 w-5" />
+            </span>
+            <div className="text-right leading-tight">
+              <span className="block text-sm font-extrabold sm:text-base">
+                استلام مصروف
+              </span>
+              <span className="block text-[10px] font-semibold text-emerald-100">
+                إضافة رصيد
+              </span>
+            </div>
+          </button>
+        </section>
+
+        {/* Savings Box Card + Optional Goal */}
+        <SavingsCard
+          savingsBalance={savingsStats.balance}
+          monthAdded={savingsStats.monthAdded}
+          monthWithdrawn={savingsStats.monthWithdrawn}
+          savingsGoal={savingsGoal}
+          privacyMode={privacyMode}
+          onAddToSavings={() =>
+            openNewModal('expense', { categoryId: SAVINGS_CATEGORY_ID })
+          }
+          onWithdrawFromSavings={() =>
+            openNewModal('income', { paymentMethod: SAVINGS_WITHDRAW_METHOD })
+          }
+          onToast={showToast}
+        />
+
+        {/* Recurring Monthly Fixed Obligations */}
+        <RecurringBillsCard
+          bills={recurringBills}
+          monthTransactions={monthTransactions}
+          categories={categories}
+          privacyMode={privacyMode}
+          onPayBill={(bill) =>
+            openNewModal('expense', {
+              categoryId: bill.categoryId,
+              note: bill.name,
+              amount: bill.defaultAmount,
+            })
+          }
+          onToast={showToast}
+        />
+
+        {/* Gentle Monthly Backup Reminder */}
+        {shouldShowBackupReminder && (
+          <div className="flex items-center justify-between gap-2.5 rounded-2xl border border-amber-200 bg-amber-50/80 px-3.5 py-2.5">
+            <div className="flex min-w-0 items-center gap-2">
+              <ShieldCheck className="h-5 w-5 shrink-0 text-amber-700" />
+              <p className="text-xs font-bold text-amber-900">
+                احفظي نسخة احتياطية لبياناتك هذا الشهر لحمايتها من الفقدان
+              </p>
+            </div>
+            <div className="flex shrink-0 items-center gap-1">
+              <button
+                type="button"
+                onClick={handleQuickBackupNow}
+                className="rounded-xl bg-amber-600 px-2.5 py-1.5 text-[11px] font-extrabold text-white active:scale-95"
+              >
+                حفظ الآن
+              </button>
+              <button
+                type="button"
+                aria-label="تأجيل التذكير"
+                onClick={() =>
+                  void setSetting(
+                    SETTINGS_KEYS.BACKUP_DISMISSED_MONTH,
+                    currentRealMonth,
+                  )
+                }
+                className="rounded-lg p-1 text-amber-700 hover:bg-amber-100"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Live Spending Analytics Section */}
+        <AnalyticsCard
+          breakdown={summary.breakdown}
+          totalSpent={summary.totalSpent}
+          selectedCategoryId={selectedCategoryId}
+          privacyMode={privacyMode}
+          onSelectCategory={setSelectedCategoryId}
+        />
+
+        {/* Chronological Transaction Ledger */}
+        <LedgerList
+          transactions={monthTransactions}
+          categoriesMap={categoriesMap}
+          selectedCategoryId={selectedCategoryId}
+          privacyMode={privacyMode}
+          onClearCategoryFilter={() => setSelectedCategoryId(null)}
+          onEditTransaction={openEditModal}
+        />
+      </main>
+
+      {/* Subtle Floating '+' Button when scrolled */}
+      {showFloatingAdd &&
+        !txModalOpen &&
+        !settingsOpen &&
+        !exportModalOpen &&
+        !installGuideOpen && (
+          <button
+            type="button"
+            onClick={() => openNewModal('expense')}
+            aria-label="تسجيل مصروف سريع"
+            className="fixed bottom-5 left-5 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-[#0F766E] text-white shadow-xl shadow-teal-900/25 ring-4 ring-white transition-transform hover:bg-teal-800 active:scale-90"
+          >
+            <Plus className="h-7 w-7" />
+          </button>
+        )}
+
+      {/* Add / Edit Transaction Bottom Sheet */}
+      <TransactionModal
+        isOpen={txModalOpen}
+        mode={txModalMode}
+        categories={categories}
+        editingTransaction={editingTx}
+        initialCategoryId={txInitialCategoryId}
+        initialPaymentMethod={txInitialPaymentMethod}
+        initialNote={txInitialNote}
+        initialAmount={txInitialAmount}
+        quickNotes={
+          (editingTx?.type ?? txModalMode) === 'expense'
+            ? recentMeta.expenseNotes
+            : recentMeta.incomeNotes
+        }
+        availableSavings={savingsStats.balance}
+        onClose={() => {
+          setTxModalOpen(false);
+          setEditingTx(null);
+          setTxInitialCategoryId(null);
+          setTxInitialPaymentMethod(null);
+          setTxInitialNote(null);
+          setTxInitialAmount(null);
+        }}
+        onSuccess={showToast}
+      />
+
+      {/* Export & Share Modal (WhatsApp / PDF / Excel) */}
+      <ExportShareModal
+        isOpen={exportModalOpen}
+        data={{
+          monthKey,
+          monthIncome: summary.monthIncome,
+          carriedOver: summary.carriedOver,
+          carryOverEnabled,
+          totalSpent: summary.totalSpent,
+          remaining: summary.remaining,
+          savingsBalance: savingsStats.balance,
+          breakdown: summary.breakdown,
+          transactions: monthTransactions,
+          categoriesMap,
+        }}
+        onClose={() => setExportModalOpen(false)}
+        onToast={showToast}
+      />
+
+      {/* Settings & Backup Modal */}
+      <SettingsModal
+        isOpen={settingsOpen}
+        monthKey={monthKey}
+        carryOverEnabled={carryOverEnabled}
+        dailyReminderEnabled={dailyReminderEnabled}
+        categories={categories}
+        isAppInstalled={isInstalled}
+        canPromptInstall={canPromptNatively}
+        onInstallApp={handleInstallApp}
+        onClose={() => setSettingsOpen(false)}
+        onToast={showToast}
+      />
+
+      {/* Install Guide Fallback Modal */}
+      <InstallGuideModal
+        isOpen={installGuideOpen}
+        isInstalled={isInstalled}
+        onClose={() => setInstallGuideOpen(false)}
+      />
+
+      {/* Non-intrusive Toast */}
+      {toastMessage && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="animate-toast-in fixed bottom-6 left-1/2 z-50 -translate-x-1/2 whitespace-nowrap rounded-full bg-slate-900/92 px-4 py-2.5 text-xs font-bold text-white shadow-lg backdrop-blur-sm"
+        >
+          {toastMessage}
+        </div>
+      )}
+    </div>
+  );
+}
