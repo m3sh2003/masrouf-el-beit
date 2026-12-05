@@ -1,0 +1,6489 @@
+# مصروف البيت (Masrouf El-Beit) — Full Verbatim Source Code Bundle
+
+> يحتوي هذا الملف على الكود المصدري الكامل والحرفي لجميع ملفات المشروع (38 ملفاً)، لتسليمه مباشرة إلى أي وكيل ذكاء اصطناعي لإعادة إنشاء التطبيق 1:1 بدون أخطاء. راجع [PROJECT_BLUEPRINT.md](PROJECT_BLUEPRINT.md) للتوثيق المعماري والمنطقي الكامل.
+
+## فهرس الملفات
+1. `package.json`
+2. `tsconfig.json`
+3. `tsconfig.app.json`
+4. `tsconfig.node.json`
+5. `vite.config.ts`
+6. `capacitor.config.ts`
+7. `index.html`
+8. `.gitignore`
+9. `.github/workflows/build-apk.yml`
+10. `.github/workflows/deploy-pages.yml`
+11. `public/icon.svg`
+12. `public/privacy.html`
+13. `src/vite-env.d.ts`
+14. `src/index.css`
+15. `src/main.tsx`
+16. `src/sw.ts`
+17. `src/App.tsx`
+18. `src/constants/categories.ts`
+19. `src/constants/currencies.ts`
+20. `src/db/database.ts`
+21. `src/hooks/usePwaInstall.ts`
+22. `src/utils/format.ts`
+23. `src/utils/shareFile.ts`
+24. `src/utils/exportReports.ts`
+25. `src/utils/notifications.ts`
+26. `src/components/HeroSummary.tsx`
+27. `src/components/SavingsCard.tsx`
+28. `src/components/RecurringBillsCard.tsx`
+29. `src/components/AnalyticsCard.tsx`
+30. `src/components/LedgerList.tsx`
+31. `src/components/TransactionModal.tsx`
+32. `src/components/ExportShareModal.tsx`
+33. `src/components/SettingsModal.tsx`
+34. `src/components/InstallGuideModal.tsx`
+35. `android/app/build.gradle`
+36. `android/app/src/main/AndroidManifest.xml`
+37. `android/app/src/main/res/values/ic_launcher_background.xml`
+38. `android/app/src/main/res/values/strings.xml`
+39. `scripts/generate-icons` (سكربت توليد أيقونات PWA و Android mipmap/splash)
+
+---
+## `package.json`
+
+````json
+{
+  "name": "masrouf-el-beit",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.0.1",
+    "@capacitor/core": "^7.0.1",
+    "@capacitor/local-notifications": "^7.0.0",
+    "dexie": "^4.0.11",
+    "dexie-react-hooks": "^1.1.7",
+    "lucide-react": "^0.475.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "xlsx": "^0.18.5"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.0.1",
+    "@tailwindcss/vite": "^4.0.9",
+    "@types/react": "^19.0.10",
+    "@types/react-dom": "^19.0.4",
+    "@vitejs/plugin-react": "^4.3.4",
+    "tailwindcss": "^4.0.9",
+    "typescript": "^5.7.3",
+    "vite": "^6.2.0",
+    "vite-plugin-pwa": "^0.21.1",
+    "workbox-cacheable-response": "^7.3.0",
+    "workbox-expiration": "^7.3.0",
+    "workbox-precaching": "^7.3.0",
+    "workbox-routing": "^7.3.0",
+    "workbox-strategies": "^7.3.0"
+  }
+}
+````
+
+---
+## `tsconfig.json`
+
+````json
+{
+  "files": [],
+  "references": [
+    { "path": "./tsconfig.app.json" },
+    { "path": "./tsconfig.node.json" }
+  ]
+}
+````
+
+---
+## `tsconfig.app.json`
+
+````json
+{
+  "compilerOptions": {
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.app.tsbuildinfo",
+    "target": "ES2022",
+    "useDefineForClassFields": true,
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "skipLibCheck": true,
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "isolatedModules": true,
+    "moduleDetection": "force",
+    "noEmit": true,
+    "jsx": "react-jsx",
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noFallthroughCasesInSwitch": true,
+    "noUncheckedSideEffectImports": true
+  },
+  "include": ["src"]
+}
+````
+
+---
+## `tsconfig.node.json`
+
+````json
+{
+  "compilerOptions": {
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.node.tsbuildinfo",
+    "target": "ES2022",
+    "lib": ["ES2022"],
+    "module": "ESNext",
+    "skipLibCheck": true,
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "isolatedModules": true,
+    "moduleDetection": "force",
+    "noEmit": true,
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noFallthroughCasesInSwitch": true,
+    "noUncheckedSideEffectImports": true
+  },
+  "include": ["vite.config.ts"]
+}
+````
+
+---
+## `vite.config.ts`
+
+````ts
+import { defineConfig } from 'vite';
+import react from '@vitejs/plugin-react';
+import tailwindcss from '@tailwindcss/vite';
+import { VitePWA } from 'vite-plugin-pwa';
+
+export default defineConfig({
+  base: './',
+  plugins: [
+    react(),
+    tailwindcss(),
+    VitePWA({
+      strategies: 'injectManifest',
+      srcDir: 'src',
+      filename: 'sw.ts',
+      registerType: 'autoUpdate',
+      includeAssets: ['icon.svg', 'apple-touch-icon.png', 'pwa-192x192.png', 'pwa-512x512.png'],
+      manifest: {
+        name: 'مصروف البيت',
+        short_name: 'مصروف البيت',
+        description: 'تطبيق بسيط وسريع لمتابعة مصروف البيت والمبالغ المستلمة بدون إنترنت',
+        theme_color: '#0F766E',
+        background_color: '#F8FAF9',
+        display: 'standalone',
+        orientation: 'portrait',
+        dir: 'rtl',
+        lang: 'ar',
+        start_url: './',
+        scope: './',
+        icons: [
+          {
+            src: 'pwa-192x192.png',
+            sizes: '192x192',
+            type: 'image/png',
+          },
+          {
+            src: 'pwa-512x512.png',
+            sizes: '512x512',
+            type: 'image/png',
+          },
+          {
+            src: 'pwa-512x512.png',
+            sizes: '512x512',
+            type: 'image/png',
+            purpose: 'maskable',
+          },
+          {
+            src: 'icon.svg',
+            sizes: 'any',
+            type: 'image/svg+xml',
+          },
+        ],
+      },
+      injectManifest: {
+        globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
+      },
+    }),
+  ],
+});
+````
+
+---
+## `capacitor.config.ts`
+
+````ts
+import type { CapacitorConfig } from '@capacitor/cli';
+
+const config: CapacitorConfig = {
+  appId: 'com.masroufelbeit.app',
+  appName: 'مصروف البيت',
+  webDir: 'dist',
+  server: {
+    androidScheme: 'https',
+  },
+  plugins: {
+    LocalNotifications: {
+      iconColor: '#0F766E',
+    },
+  },
+};
+
+export default config;
+````
+
+---
+## `index.html`
+
+````xml
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#0F766E" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="مصروف البيت" />
+    <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+    <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <title>مصروف البيت</title>
+  </head>
+  <body class="bg-[#F8FAF9] text-slate-900 antialiased selection:bg-teal-100 selection:text-teal-900">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
+````
+
+---
+## `.gitignore`
+
+````text
+node_modules/
+dist/
+.DS_Store
+*.log
+android/.gradle/
+android/build/
+android/app/build/
+android/capacitor-cordova-android-plugins/
+android/local.properties
+*.jks
+*.keystore
+````
+
+---
+## `.github/workflows/build-apk.yml`
+
+````yaml
+name: Build Android APK & Google Play AAB
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Accept Android SDK licenses
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null 2>&1 || true
+
+      - name: Install dependencies & build web bundle
+        run: |
+          npm install
+          npm run build
+          npx cap sync android
+
+      - name: Prepare optional release keystore
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > /tmp/release-keystore.jks
+            echo "ANDROID_KEYSTORE_PATH=/tmp/release-keystore.jks" >> "$GITHUB_ENV"
+            echo "RELEASE_SIGNED=true" >> "$GITHUB_ENV"
+          else
+            echo "RELEASE_SIGNED=false" >> "$GITHUB_ENV"
+          fi
+
+      - name: Build Android APK & Release AAB
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          cd android
+          chmod +x gradlew
+          if [ "$RELEASE_SIGNED" = "true" ]; then
+            ./gradlew assembleRelease bundleRelease --no-daemon
+          else
+            ./gradlew assembleDebug bundleRelease --no-daemon
+          fi
+
+      - name: Prepare APK and AAB files
+        run: |
+          if [ "$RELEASE_SIGNED" = "true" ]; then
+            cp android/app/build/outputs/apk/release/app-release.apk masrouf-el-beit.apk
+          else
+            cp android/app/build/outputs/apk/debug/app-debug.apk masrouf-el-beit.apk
+          fi
+          cp android/app/build/outputs/bundle/release/app-release.aab masrouf-el-beit.aab
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: masrouf-el-beit-apk
+          path: masrouf-el-beit.apk
+
+      - name: Upload AAB Artifact (Google Play)
+        uses: actions/upload-artifact@v4
+        with:
+          name: masrouf-el-beit-aab
+          path: masrouf-el-beit.aab
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: مصروف البيت v1.0.${{ github.run_number }}
+          body: |
+            تطبيق **مصروف البيت** للأندرويد.
+            - للتثبيت المباشر على الموبايل: نزّل ملف `masrouf-el-beit.apk`.
+            - للرفع على متجر Google Play: ملف `masrouf-el-beit.aab`.
+            - التوقيع الثابت (Keystore): `${{ env.RELEASE_SIGNED }}` (عند تفعيله `true` تتحدّث النسخ الجديدة مباشرة فوق القديمة بدون مسح التطبيق).
+          files: |
+            masrouf-el-beit.apk
+            masrouf-el-beit.aab
+          make_latest: true
+````
+
+---
+## `.github/workflows/deploy-pages.yml`
+
+````yaml
+name: Deploy PWA to GitHub Pages
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install dependencies & build PWA
+        run: |
+          npm install
+          npm run build
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
+````
+
+---
+## `public/icon.svg`
+
+````xml
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="512" y2="512" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0F766E" />
+      <stop offset="100%" stop-color="#0D5C56" />
+    </linearGradient>
+    <linearGradient id="accent" x1="160" y1="140" x2="352" y2="380" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="100%" stop-color="#E6F4F1" />
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="116" fill="url(#bg)" />
+  <!-- House roof / wallet motif -->
+  <path d="M116 230L256 116L396 230" stroke="#A7F3D0" stroke-width="28" stroke-linecap="round" stroke-linejoin="round" />
+  <rect x="132" y="218" width="248" height="172" rx="36" fill="url(#accent)" />
+  <rect x="278" y="276" width="114" height="56" rx="22" fill="#10B981" />
+  <circle cx="310" cy="304" r="12" fill="#FFFFFF" />
+  <rect x="168" y="268" width="76" height="18" rx="9" fill="#0F766E" opacity="0.22" />
+  <rect x="168" y="302" width="52" height="18" rx="9" fill="#0F766E" opacity="0.16" />
+</svg>
+````
+
+---
+## `public/privacy.html`
+
+````xml
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>سياسة الخصوصية — مصروف البيت</title>
+    <style>
+      body {
+        font-family: system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif;
+        background: #f8faf9;
+        color: #0f172a;
+        margin: 0;
+        padding: 24px 16px;
+        line-height: 1.75;
+      }
+      .card {
+        max-width: 720px;
+        margin: 0 auto;
+        background: #ffffff;
+        border-radius: 20px;
+        padding: 28px 24px;
+        box-shadow: 0 8px 28px rgba(15, 118, 110, 0.08);
+        border: 1px solid rgba(15, 118, 110, 0.12);
+      }
+      h1 {
+        color: #0f766e;
+        margin-top: 0;
+        font-size: 1.6rem;
+      }
+      h2 {
+        color: #0f172a;
+        font-size: 1.15rem;
+        margin-top: 22px;
+      }
+      .badge {
+        display: inline-block;
+        background: #ecfdf5;
+        color: #047857;
+        padding: 4px 12px;
+        border-radius: 999px;
+        font-size: 0.85rem;
+        font-weight: 700;
+        margin-bottom: 12px;
+      }
+      hr {
+        border: none;
+        border-top: 1px solid #e2e8f0;
+        margin: 28px 0;
+      }
+      .ltr {
+        direction: ltr;
+        text-align: left;
+      }
+      a {
+        color: #0f766e;
+        font-weight: 700;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="card">
+      <span class="badge">تطبيق أوفلاين 100% — خصوصية كاملة</span>
+      <h1>سياسة الخصوصية — تطبيق مصروف البيت</h1>
+      <p><strong>تاريخ التحديث:</strong> ديسمبر 2026</p>
+
+      <h2>1. جمع البيانات وتخزينها</h2>
+      <p>
+        يعمل تطبيق <strong>مصروف البيت</strong> محلياً بالكامل على جهازك بدون إنشاء حسابات أو تسجيل دخول وبدون أي خادم خارجي.
+        جميع البيانات التي تدخلها (المبالغ المستلمة، المصروفات، الملاحظات، التحويش، والإعدادات) تُحفظ محلياً فقط داخل قاعدة بيانات جهازك (<code>IndexedDB</code>).
+      </p>
+
+      <h2>2. عدم مشاركة البيانات مع أي طرف ثالث</h2>
+      <p>
+        نحن لا نجمع ولا نرفع ولا نبيع ولا نشارك أي بيانات مالية أو شخصية مع أي جهة خارجية أو شركة إعلانات أو خدمات تحليل.
+        عند استخدامك لميزة التصدير أو المشاركة (ملخص واتساب، PDF، Excel، أو النسخة الاحتياطية JSON)، يتم إنشاء الملف محلياً على جهازك وتتم مشاركته فقط بناءً على اختيارك الصريح.
+      </p>
+
+      <h2>3. الأذونات (Permissions)</h2>
+      <p>
+        قد يطلب التطبيق في نسخة الأندرويد إذن <strong>الإشعارات (Notifications)</strong> فقط إذا قمت بتفعيل خيار التذكير اليومي من الإعدادات، وتعمل هذه الإشعارات محلياً على جهازك دون اتصال بالإنترنت.
+      </p>
+
+      <h2>4. حذف البيانات</h2>
+      <p>
+        لك التحكم الكامل في بياناتك؛ يمكنك مسح بيانات أي شهر أو حذف التطبيق في أي وقت ليتم مسح كافة البيانات المخزنة على جهازك نهائياً.
+      </p>
+
+      <hr />
+
+      <section class="ltr" lang="en">
+        <h1>Privacy Policy — Masrouf El-Beit</h1>
+        <p><strong>Last Updated:</strong> December 2026</p>
+
+        <h2>1. Data Collection &amp; Local Storage</h2>
+        <p>
+          <strong>Masrouf El-Beit</strong> is an offline-first household expense tracker with no user accounts, no sign-in, and no backend server.
+          All entries you record (allowances, expenses, notes, savings, and settings) are stored strictly locally on your device inside <code>IndexedDB</code>.
+        </p>
+
+        <h2>2. No Third-Party Data Sharing</h2>
+        <p>
+          We do not collect, transmit, sell, or share any personal or financial data with third parties, analytics providers, or ad networks.
+          Exported reports (WhatsApp summary, PDF, Excel, or JSON backups) are generated locally on your device and shared only when you explicitly initiate sharing or downloading.
+        </p>
+
+        <h2>3. Permissions</h2>
+        <p>
+          The Android app may request notification permission solely to deliver optional local daily reminder notifications if you enable them in Settings.
+        </p>
+
+        <h2>4. Data Deletion</h2>
+        <p>
+          You have full control over your data and can reset monthly records inside Settings or uninstall the app at any time to remove all local data.
+        </p>
+      </section>
+
+      <p style="margin-top: 24px">
+        <a href="./">← العودة إلى تطبيق مصروف البيت</a>
+      </p>
+    </main>
+  </body>
+</html>
+````
+
+---
+## `src/vite-env.d.ts`
+
+````ts
+/// <reference types="vite/client" />
+/// <reference types="vite-plugin-pwa/client" />
+````
+
+---
+## `src/index.css`
+
+````css
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Cairo", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Tahoma, Arial, sans-serif;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    -webkit-tap-highlight-color: transparent;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: #F8FAF9;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+}
+
+.safe-top {
+  padding-top: max(0.75rem, env(safe-area-inset-top));
+}
+
+.safe-bottom {
+  padding-bottom: max(1rem, env(safe-area-inset-bottom));
+}
+
+.tabular-nums-clean {
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes slideUpSheet {
+  from {
+    transform: translateY(100%);
+    opacity: 0.7;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+.animate-sheet-up {
+  animation: slideUpSheet 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes fadeInToast {
+  from {
+    transform: translateY(12px) scale(0.96);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+}
+
+.animate-toast-in {
+  animation: fadeInToast 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Hide scrollbars cleanly on horizontal chip strips if needed */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+````
+
+---
+## `src/main.tsx`
+
+````ts
+import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
+import { registerSW } from 'virtual:pwa-register';
+import App from './App.tsx';
+import './index.css';
+
+registerSW({ immediate: true });
+
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>
+    <App />
+  </StrictMode>,
+);
+````
+
+---
+## `src/sw.ts`
+
+````ts
+import { CacheableResponsePlugin } from 'workbox-cacheable-response';
+import { ExpirationPlugin } from 'workbox-expiration';
+import { cleanupOutdatedCaches, precacheAndRoute } from 'workbox-precaching';
+import { registerRoute } from 'workbox-routing';
+import { CacheFirst, StaleWhileRevalidate } from 'workbox-strategies';
+
+type ManifestEntry = {
+  url: string;
+  revision: string | null;
+};
+
+interface SwGlobalScope {
+  __WB_MANIFEST: Array<ManifestEntry | string>;
+  skipWaiting: () => Promise<void>;
+  clients: {
+    claim: () => Promise<void>;
+  };
+  addEventListener: (
+    type: string,
+    listener: (event: Event & { waitUntil?: (promise: Promise<unknown>) => void }) => void,
+  ) => void;
+}
+
+const sw = self as unknown as SwGlobalScope;
+
+cleanupOutdatedCaches();
+precacheAndRoute((self as unknown as SwGlobalScope).__WB_MANIFEST);
+
+sw.addEventListener('install', () => {
+  void sw.skipWaiting();
+});
+
+sw.addEventListener('activate', (event) => {
+  event.waitUntil?.(sw.clients.claim());
+});
+
+// Cache Google Fonts stylesheets for offline Cairo typography
+registerRoute(
+  ({ url }) => url.origin === 'https://fonts.googleapis.com',
+  new StaleWhileRevalidate({
+    cacheName: 'google-fonts-stylesheets',
+    plugins: [
+      new CacheableResponsePlugin({
+        statuses: [0, 200],
+      }),
+    ],
+  }),
+);
+
+// Cache Google Fonts webfonts files for 1 year
+registerRoute(
+  ({ url }) => url.origin === 'https://fonts.gstatic.com',
+  new CacheFirst({
+    cacheName: 'google-fonts-webfonts',
+    plugins: [
+      new CacheableResponsePlugin({
+        statuses: [0, 200],
+      }),
+      new ExpirationPlugin({
+        maxEntries: 30,
+        maxAgeSeconds: 60 * 60 * 24 * 365,
+      }),
+    ],
+  }),
+);
+````
+
+---
+## `src/App.tsx`
+
+````ts
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useLiveQuery } from 'dexie-react-hooks';
+import {
+  ChevronLeft,
+  ChevronRight,
+  Download,
+  Plus,
+  Settings,
+  Share2,
+  ShieldCheck,
+  Wallet,
+  X,
+} from 'lucide-react';
+import { AnalyticsCard } from './components/AnalyticsCard';
+import { ExportShareModal } from './components/ExportShareModal';
+import { HeroSummary } from './components/HeroSummary';
+import { InstallGuideModal } from './components/InstallGuideModal';
+import { LedgerList } from './components/LedgerList';
+import { RecurringBillsCard } from './components/RecurringBillsCard';
+import { SavingsCard } from './components/SavingsCard';
+import { SettingsModal } from './components/SettingsModal';
+import {
+  TransactionModal,
+  type QuickNoteSuggestion,
+} from './components/TransactionModal';
+import {
+  DEFAULT_CATEGORIES,
+  SAVINGS_CATEGORY,
+  SAVINGS_CATEGORY_ID,
+  SAVINGS_WITHDRAW_METHOD,
+  type ExpenseCategory,
+} from './constants/categories';
+import {
+  DEFAULT_CURRENCY_CODE,
+  getCurrencyByCode,
+} from './constants/currencies';
+import {
+  db,
+  DEFAULT_RECURRING_BILLS,
+  exportBackupJson,
+  markBackupCompleted,
+  setSetting,
+  SETTINGS_KEYS,
+  type RecurringBill,
+  type SavingsGoal,
+  type Transaction,
+  type TransactionType,
+} from './db/database';
+import { usePwaInstall } from './hooks/usePwaInstall';
+import { shareOrDownloadFile } from './utils/shareFile';
+import {
+  formatMonthArabic,
+  getCurrentMonthKey,
+  getDaysForAverage,
+  shiftMonthKey,
+  toLocalDateKey,
+  type CategorySummaryRow,
+} from './utils/format';
+
+const STARTER_EXPENSE_NOTES: QuickNoteSuggestion[] = [
+  { note: 'عيش', categoryId: 'bakery' },
+  { note: 'لبن وزبادي', categoryId: 'groceries' },
+  { note: 'توك توك', categoryId: 'transport' },
+  { note: 'خضار من السوق', categoryId: 'veg_fruit' },
+];
+
+const STARTER_INCOME_NOTES: QuickNoteSuggestion[] = [
+  { note: 'مصروف الأسبوع', paymentMethod: 'كاش (نقدي)' },
+  { note: 'تحويل إنستاباي', paymentMethod: 'إنستاباي (InstaPay)' },
+];
+
+export default function App() {
+  const [monthKey, setMonthKey] = useState<string>(() => getCurrentMonthKey());
+  const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
+
+  const [txModalOpen, setTxModalOpen] = useState(false);
+  const [txModalMode, setTxModalMode] = useState<TransactionType>('expense');
+  const [txInitialCategoryId, setTxInitialCategoryId] = useState<string | null>(null);
+  const [txInitialPaymentMethod, setTxInitialPaymentMethod] = useState<string | null>(null);
+  const [txInitialNote, setTxInitialNote] = useState<string | null>(null);
+  const [txInitialAmount, setTxInitialAmount] = useState<number | null>(null);
+  const [editingTx, setEditingTx] = useState<Transaction | null>(null);
+
+  const [exportModalOpen, setExportModalOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [installGuideOpen, setInstallGuideOpen] = useState(false);
+  const [showFloatingAdd, setShowFloatingAdd] = useState(false);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
+
+  const { isInstalled, canPromptNatively, triggerInstall } = usePwaInstall();
+
+  const showToast = useCallback((msg: string) => {
+    setToastMessage(msg);
+    if (toastTimerRef.current !== null) {
+      window.clearTimeout(toastTimerRef.current);
+    }
+    toastTimerRef.current = window.setTimeout(() => {
+      setToastMessage(null);
+    }, 2600);
+  }, []);
+
+  useEffect(() => {
+    const onScroll = () => {
+      setShowFloatingAdd(window.scrollY > 280);
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  useEffect(() => {
+    setSelectedCategoryId(null);
+  }, [monthKey]);
+
+  // Live database queries
+  const monthTransactions =
+    useLiveQuery(
+      () => db.transactions.where('monthKey').equals(monthKey).toArray(),
+      [monthKey],
+    ) ?? [];
+
+  const allSettings = useLiveQuery(() => db.settings.toArray(), []) ?? [];
+  const settingsMap = useMemo(() => {
+    const m = new Map<string, unknown>();
+    for (const s of allSettings) m.set(s.key, s.value);
+    return m;
+  }, [allSettings]);
+
+  const carryOverEnabled = Boolean(settingsMap.get(SETTINGS_KEYS.CARRY_OVER_ENABLED));
+  const privacyMode = Boolean(settingsMap.get(SETTINGS_KEYS.PRIVACY_MODE));
+  const dailyReminderEnabled = Boolean(
+    settingsMap.get(SETTINGS_KEYS.DAILY_REMINDER_ENABLED),
+  );
+  const currencyCode =
+    (settingsMap.get(SETTINGS_KEYS.CURRENCY) as string | undefined) ??
+    DEFAULT_CURRENCY_CODE;
+  const activeCurrency = useMemo(
+    () => getCurrencyByCode(currencyCode),
+    [currencyCode],
+  );
+  const savingsGoal =
+    (settingsMap.get(SETTINGS_KEYS.SAVINGS_GOAL) as SavingsGoal | null | undefined) ??
+    null;
+  const lastBackupAt =
+    (settingsMap.get(SETTINGS_KEYS.LAST_BACKUP_AT) as string | undefined) ?? null;
+  const backupDismissedMonth =
+    (settingsMap.get(SETTINGS_KEYS.BACKUP_DISMISSED_MONTH) as string | undefined) ??
+    null;
+
+  const recurringBills: RecurringBill[] = useMemo(() => {
+    const raw = settingsMap.get(SETTINGS_KEYS.RECURRING_BILLS);
+    if (Array.isArray(raw)) return raw as RecurringBill[];
+    return DEFAULT_RECURRING_BILLS;
+  }, [settingsMap]);
+
+  const categories: ExpenseCategory[] = useMemo(() => {
+    const raw = settingsMap.get(SETTINGS_KEYS.CATEGORIES);
+    if (Array.isArray(raw) && raw.length > 0) {
+      const list = raw as ExpenseCategory[];
+      if (!list.some((c) => c.id === SAVINGS_CATEGORY_ID)) {
+        return [...list, SAVINGS_CATEGORY];
+      }
+      return list;
+    }
+    return DEFAULT_CATEGORIES;
+  }, [settingsMap]);
+
+  const categoriesMap = useMemo(() => {
+    const map = new Map<string, ExpenseCategory>();
+    for (const c of categories) {
+      map.set(c.id, c);
+    }
+    for (const c of DEFAULT_CATEGORIES) {
+      if (!map.has(c.id)) {
+        map.set(c.id, c);
+      }
+    }
+    return map;
+  }, [categories]);
+
+  const recentMeta = useLiveQuery(async () => {
+    const all = await db.transactions.orderBy('id').reverse().limit(150).toArray();
+    const totalCount = await db.transactions.count();
+
+    const buildSuggestions = (type: TransactionType): QuickNoteSuggestion[] => {
+      const counts = new Map<
+        string,
+        { count: number; categoryId?: string; paymentMethod?: string }
+      >();
+      for (const tx of all) {
+        if (tx.type !== type) continue;
+        const note = tx.note.trim();
+        if (!note) continue;
+        const prev = counts.get(note);
+        if (prev) {
+          prev.count += 1;
+        } else {
+          counts.set(note, {
+            count: 1,
+            categoryId: tx.categoryId,
+            paymentMethod: tx.paymentMethod,
+          });
+        }
+      }
+      return Array.from(counts.entries())
+        .sort((a, b) => b[1].count - a[1].count)
+        .slice(0, 5)
+        .map(([note, meta]) => ({
+          note,
+          categoryId: meta.categoryId,
+          paymentMethod: meta.paymentMethod,
+        }));
+    };
+
+    const expenseNotes = buildSuggestions('expense');
+    const incomeNotes = buildSuggestions('income');
+
+    return {
+      totalCount,
+      expenseNotes: expenseNotes.length > 0 ? expenseNotes : STARTER_EXPENSE_NOTES,
+      incomeNotes: incomeNotes.length > 0 ? incomeNotes : STARTER_INCOME_NOTES,
+    };
+  }, []) ?? {
+    totalCount: 0,
+    expenseNotes: STARTER_EXPENSE_NOTES,
+    incomeNotes: STARTER_INCOME_NOTES,
+  };
+
+  const priorBalance =
+    useLiveQuery(async () => {
+      if (!carryOverEnabled) return 0;
+      const priorTxs = await db.transactions
+        .where('monthKey')
+        .below(monthKey)
+        .toArray();
+      let net = 0;
+      for (const tx of priorTxs) {
+        net += tx.type === 'income' ? tx.amount : -tx.amount;
+      }
+      return Math.round(net * 100) / 100;
+    }, [monthKey, carryOverEnabled]) ?? 0;
+
+  const savingsStats =
+    useLiveQuery(async () => {
+      const upToMonthTxs = await db.transactions
+        .where('monthKey')
+        .belowOrEqual(monthKey)
+        .toArray();
+      let balance = 0;
+      let monthAdded = 0;
+      let monthWithdrawn = 0;
+      for (const tx of upToMonthTxs) {
+        if (tx.type === 'expense' && tx.categoryId === SAVINGS_CATEGORY_ID) {
+          balance += tx.amount;
+          if (tx.monthKey === monthKey) monthAdded += tx.amount;
+        } else if (
+          tx.type === 'income' &&
+          tx.paymentMethod === SAVINGS_WITHDRAW_METHOD
+        ) {
+          balance -= tx.amount;
+          if (tx.monthKey === monthKey) monthWithdrawn += tx.amount;
+        }
+      }
+      return {
+        balance: Math.max(0, Math.round(balance * 100) / 100),
+        monthAdded: Math.round(monthAdded * 100) / 100,
+        monthWithdrawn: Math.round(monthWithdrawn * 100) / 100,
+      };
+    }, [monthKey]) ?? { balance: 0, monthAdded: 0, monthWithdrawn: 0 };
+
+  const summary = useMemo(() => {
+    let monthIncome = 0;
+    let totalSpent = 0;
+    let todaySpent = 0;
+    const todayKey = toLocalDateKey(new Date().toISOString());
+    const categoryTotals = new Map<string, { total: number; count: number }>();
+
+    for (const tx of monthTransactions) {
+      if (tx.type === 'income') {
+        monthIncome += tx.amount;
+      } else {
+        totalSpent += tx.amount;
+        if (toLocalDateKey(tx.timestamp) === todayKey) {
+          todaySpent += tx.amount;
+        }
+        const catId = tx.categoryId || 'misc';
+        const prev = categoryTotals.get(catId);
+        if (prev) {
+          prev.total += tx.amount;
+          prev.count += 1;
+        } else {
+          categoryTotals.set(catId, { total: tx.amount, count: 1 });
+        }
+      }
+    }
+
+    const carriedOver = carryOverEnabled ? priorBalance : 0;
+    const remaining = monthIncome + carriedOver - totalSpent;
+    const days = getDaysForAverage(monthKey);
+    const dailyAverage = totalSpent / days;
+
+    const breakdown: CategorySummaryRow[] = Array.from(categoryTotals.entries())
+      .map(([catId, data]) => {
+        const category =
+          categoriesMap.get(catId) ??
+          DEFAULT_CATEGORIES[DEFAULT_CATEGORIES.length - 1];
+        return {
+          category,
+          total: data.total,
+          count: data.count,
+          percentage: totalSpent > 0 ? (data.total / totalSpent) * 100 : 0,
+        };
+      })
+      .sort((a, b) => b.total - a.total);
+
+    return {
+      monthIncome,
+      carriedOver,
+      totalSpent,
+      todaySpent,
+      remaining,
+      dailyAverage,
+      breakdown,
+    };
+  }, [monthTransactions, carryOverEnabled, priorBalance, monthKey, categoriesMap]);
+
+  const currentRealMonth = getCurrentMonthKey();
+  const shouldShowBackupReminder = useMemo(() => {
+    if (recentMeta.totalCount < 3) return false;
+    if (backupDismissedMonth === currentRealMonth) return false;
+    if (!lastBackupAt) return true;
+    const ageMs = Date.now() - new Date(lastBackupAt).getTime();
+    return ageMs > 25 * 24 * 60 * 60 * 1000;
+  }, [recentMeta.totalCount, backupDismissedMonth, currentRealMonth, lastBackupAt]);
+
+  const openNewModal = (
+    mode: TransactionType,
+    opts?: {
+      categoryId?: string;
+      paymentMethod?: string;
+      note?: string;
+      amount?: number;
+    },
+  ) => {
+    setEditingTx(null);
+    setTxModalMode(mode);
+    setTxInitialCategoryId(opts?.categoryId ?? null);
+    setTxInitialPaymentMethod(opts?.paymentMethod ?? null);
+    setTxInitialNote(opts?.note ?? null);
+    setTxInitialAmount(opts?.amount ?? null);
+    setTxModalOpen(true);
+  };
+
+  const openEditModal = (tx: Transaction) => {
+    setEditingTx(tx);
+    setTxModalMode(tx.type);
+    setTxInitialCategoryId(null);
+    setTxInitialPaymentMethod(null);
+    setTxInitialNote(null);
+    setTxInitialAmount(null);
+    setTxModalOpen(true);
+  };
+
+  const handleInstallApp = async () => {
+    const result = await triggerInstall();
+    if (result === 'accepted') {
+      showToast('تم تثبيت التطبيق على جهازك بنجاح ✓');
+      setSettingsOpen(false);
+    } else if (result === 'manual') {
+      setSettingsOpen(false);
+      setInstallGuideOpen(true);
+    }
+  };
+
+  const handleQuickBackupNow = async () => {
+    try {
+      const jsonStr = await exportBackupJson();
+      const fileName = `masrouf-el-beit-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8' });
+      const res = await shareOrDownloadFile(
+        blob,
+        fileName,
+        'نسخة احتياطية - مصروف البيت',
+      );
+      if (res !== 'cancelled') {
+        await markBackupCompleted();
+        showToast('تم حفظ النسخة الاحتياطية بنجاح ✓');
+      }
+    } catch {
+      showToast('تعذر حفظ النسخة الاحتياطية');
+    }
+  };
+
+  return (
+    <div className="min-h-dvh bg-[#F8FAF9] pb-24">
+      {/* Sticky Top Header */}
+      <header className="safe-top sticky top-0 z-30 border-b border-teal-900/10 bg-[#F8FAF9]/92 px-4 pb-3 backdrop-blur-md">
+        <div className="mx-auto max-w-lg">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <div className="flex h-9 w-9 items-center justify-center rounded-2xl bg-[#0F766E] text-white shadow-sm shadow-teal-900/20">
+                <Wallet className="h-5 w-5" />
+              </div>
+              <div>
+                <h1 className="text-lg font-extrabold leading-tight text-slate-900">
+                  مصروف البيت
+                </h1>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-1.5">
+              {!isInstalled && (
+                <button
+                  type="button"
+                  onClick={handleInstallApp}
+                  aria-label="تحميل التطبيق للعمل محلياً"
+                  title="تحميل التطبيق للعمل بدون إنترنت"
+                  className="flex h-10 items-center gap-1.5 rounded-2xl bg-teal-50 px-3 text-xs font-extrabold text-teal-800 shadow-xs ring-1 ring-teal-200/80 hover:bg-teal-100 active:scale-95"
+                >
+                  <Download className="h-4 w-4" />
+                  <span>تثبيت</span>
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={() => setExportModalOpen(true)}
+                aria-label="تصدير ومشاركة ملخص الشهر"
+                title="مشاركة وتصدير (واتساب / PDF / Excel)"
+                className="flex h-10 w-10 items-center justify-center rounded-2xl bg-white text-teal-800 shadow-xs ring-1 ring-slate-200/80 hover:bg-teal-50 active:scale-95"
+              >
+                <Share2 className="h-4.5 w-4.5" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setSettingsOpen(true)}
+                aria-label="الإعدادات والنسخ الاحتياطي"
+                title="الإعدادات والنسخ الاحتياطي"
+                className="flex h-10 w-10 items-center justify-center rounded-2xl bg-white text-slate-700 shadow-xs ring-1 ring-slate-200/80 hover:bg-slate-100 active:scale-95"
+              >
+                <Settings className="h-4.5 w-4.5" />
+              </button>
+            </div>
+          </div>
+
+          {/* Month Switcher */}
+          <div className="mt-3 flex items-center justify-between gap-1 rounded-2xl bg-white p-1.5 shadow-xs ring-1 ring-slate-200/75">
+            <button
+              type="button"
+              onClick={() => setMonthKey((m) => shiftMonthKey(m, -1))}
+              className="flex items-center gap-1 rounded-xl px-2.5 py-2 text-xs font-bold text-slate-600 hover:bg-slate-100 active:scale-95"
+            >
+              <ChevronRight className="h-4 w-4 text-teal-700" />
+              <span>الشهر السابق</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setMonthKey(getCurrentMonthKey())}
+              title="العودة للشهر الحالي"
+              className="rounded-xl px-3 py-1.5 text-sm font-extrabold text-teal-900 hover:bg-teal-50/70"
+            >
+              {formatMonthArabic(monthKey)}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setMonthKey((m) => shiftMonthKey(m, 1))}
+              className="flex items-center gap-1 rounded-xl px-2.5 py-2 text-xs font-bold text-slate-600 hover:bg-slate-100 active:scale-95"
+            >
+              <span>الشهر التالي</span>
+              <ChevronLeft className="h-4 w-4 text-teal-700" />
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* Main Single-Page Scrollable Content */}
+      <main className="mx-auto max-w-lg space-y-4 px-4 pt-4">
+        <HeroSummary
+          monthIncome={summary.monthIncome}
+          carriedOver={summary.carriedOver}
+          carryOverEnabled={carryOverEnabled}
+          totalSpent={summary.totalSpent}
+          todaySpent={summary.todaySpent}
+          isCurrentMonth={monthKey === currentRealMonth}
+          remaining={summary.remaining}
+          dailyAverage={summary.dailyAverage}
+          privacyMode={privacyMode}
+          currencySymbol={activeCurrency.symbol}
+          onTogglePrivacy={() =>
+            void setSetting(SETTINGS_KEYS.PRIVACY_MODE, !privacyMode)
+          }
+        />
+
+        {/* Primary Action Buttons */}
+        <section aria-label="إجراءات سريعة" className="grid grid-cols-2 gap-3">
+          <button
+            type="button"
+            onClick={() => openNewModal('expense')}
+            className="flex items-center justify-center gap-2 rounded-2xl bg-[#0F766E] px-4 py-4 text-white shadow-md shadow-teal-900/15 transition-transform hover:bg-teal-800 active:scale-[0.97]"
+          >
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-white/20">
+              <Plus className="h-5 w-5" />
+            </span>
+            <span className="text-sm font-extrabold sm:text-base">
+              تسجيل مصروف
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => openNewModal('income')}
+            className="flex items-center justify-center gap-2 rounded-2xl bg-[#059669] px-4 py-4 text-white shadow-md shadow-emerald-900/15 transition-transform hover:bg-emerald-700 active:scale-[0.97]"
+          >
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-white/20">
+              <Plus className="h-5 w-5" />
+            </span>
+            <div className="text-right leading-tight">
+              <span className="block text-sm font-extrabold sm:text-base">
+                استلام مصروف
+              </span>
+              <span className="block text-[10px] font-semibold text-emerald-100">
+                إضافة رصيد
+              </span>
+            </div>
+          </button>
+        </section>
+
+        {/* Savings Box Card + Optional Goal */}
+        <SavingsCard
+          savingsBalance={savingsStats.balance}
+          monthAdded={savingsStats.monthAdded}
+          monthWithdrawn={savingsStats.monthWithdrawn}
+          savingsGoal={savingsGoal}
+          privacyMode={privacyMode}
+          currencySymbol={activeCurrency.symbol}
+          onAddToSavings={() =>
+            openNewModal('expense', { categoryId: SAVINGS_CATEGORY_ID })
+          }
+          onWithdrawFromSavings={() =>
+            openNewModal('income', { paymentMethod: SAVINGS_WITHDRAW_METHOD })
+          }
+          onToast={showToast}
+        />
+
+        {/* Recurring Monthly Fixed Obligations */}
+        <RecurringBillsCard
+          bills={recurringBills}
+          monthTransactions={monthTransactions}
+          categories={categories}
+          privacyMode={privacyMode}
+          currencySymbol={activeCurrency.symbol}
+          onPayBill={(bill) =>
+            openNewModal('expense', {
+              categoryId: bill.categoryId,
+              note: bill.name,
+              amount: bill.defaultAmount,
+            })
+          }
+          onToast={showToast}
+        />
+
+        {/* Gentle Monthly Backup Reminder */}
+        {shouldShowBackupReminder && (
+          <div className="flex items-center justify-between gap-2.5 rounded-2xl border border-amber-200 bg-amber-50/80 px-3.5 py-2.5">
+            <div className="flex min-w-0 items-center gap-2">
+              <ShieldCheck className="h-5 w-5 shrink-0 text-amber-700" />
+              <p className="text-xs font-bold text-amber-900">
+                احفظي نسخة احتياطية لبياناتك هذا الشهر لحمايتها من الفقدان
+              </p>
+            </div>
+            <div className="flex shrink-0 items-center gap-1">
+              <button
+                type="button"
+                onClick={handleQuickBackupNow}
+                className="rounded-xl bg-amber-600 px-2.5 py-1.5 text-[11px] font-extrabold text-white active:scale-95"
+              >
+                حفظ الآن
+              </button>
+              <button
+                type="button"
+                aria-label="تأجيل التذكير"
+                onClick={() =>
+                  void setSetting(
+                    SETTINGS_KEYS.BACKUP_DISMISSED_MONTH,
+                    currentRealMonth,
+                  )
+                }
+                className="rounded-lg p-1 text-amber-700 hover:bg-amber-100"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Live Spending Analytics Section */}
+        <AnalyticsCard
+          breakdown={summary.breakdown}
+          totalSpent={summary.totalSpent}
+          selectedCategoryId={selectedCategoryId}
+          privacyMode={privacyMode}
+          currencySymbol={activeCurrency.symbol}
+          onSelectCategory={setSelectedCategoryId}
+        />
+
+        {/* Chronological Transaction Ledger */}
+        <LedgerList
+          transactions={monthTransactions}
+          categoriesMap={categoriesMap}
+          selectedCategoryId={selectedCategoryId}
+          privacyMode={privacyMode}
+          currencySymbol={activeCurrency.symbol}
+          onClearCategoryFilter={() => setSelectedCategoryId(null)}
+          onEditTransaction={openEditModal}
+        />
+      </main>
+
+      {/* Subtle Floating '+' Button when scrolled */}
+      {showFloatingAdd &&
+        !txModalOpen &&
+        !settingsOpen &&
+        !exportModalOpen &&
+        !installGuideOpen && (
+          <button
+            type="button"
+            onClick={() => openNewModal('expense')}
+            aria-label="تسجيل مصروف سريع"
+            className="fixed bottom-5 left-5 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-[#0F766E] text-white shadow-xl shadow-teal-900/25 ring-4 ring-white transition-transform hover:bg-teal-800 active:scale-90"
+          >
+            <Plus className="h-7 w-7" />
+          </button>
+        )}
+
+      {/* Add / Edit Transaction Bottom Sheet */}
+      <TransactionModal
+        isOpen={txModalOpen}
+        mode={txModalMode}
+        categories={categories}
+        editingTransaction={editingTx}
+        initialCategoryId={txInitialCategoryId}
+        initialPaymentMethod={txInitialPaymentMethod}
+        initialNote={txInitialNote}
+        initialAmount={txInitialAmount}
+        quickNotes={
+          (editingTx?.type ?? txModalMode) === 'expense'
+            ? recentMeta.expenseNotes
+            : recentMeta.incomeNotes
+        }
+        availableSavings={savingsStats.balance}
+        currency={activeCurrency}
+        onClose={() => {
+          setTxModalOpen(false);
+          setEditingTx(null);
+          setTxInitialCategoryId(null);
+          setTxInitialPaymentMethod(null);
+          setTxInitialNote(null);
+          setTxInitialAmount(null);
+        }}
+        onSuccess={showToast}
+      />
+
+      {/* Export & Share Modal (WhatsApp / PDF / Excel) */}
+      <ExportShareModal
+        isOpen={exportModalOpen}
+        data={{
+          monthKey,
+          monthIncome: summary.monthIncome,
+          carriedOver: summary.carriedOver,
+          carryOverEnabled,
+          totalSpent: summary.totalSpent,
+          remaining: summary.remaining,
+          savingsBalance: savingsStats.balance,
+          currencySymbol: activeCurrency.symbol,
+          breakdown: summary.breakdown,
+          transactions: monthTransactions,
+          categoriesMap,
+        }}
+        onClose={() => setExportModalOpen(false)}
+        onToast={showToast}
+      />
+
+      {/* Settings & Backup Modal */}
+      <SettingsModal
+        isOpen={settingsOpen}
+        monthKey={monthKey}
+        carryOverEnabled={carryOverEnabled}
+        dailyReminderEnabled={dailyReminderEnabled}
+        currencyCode={currencyCode}
+        categories={categories}
+        isAppInstalled={isInstalled}
+        canPromptInstall={canPromptNatively}
+        onInstallApp={handleInstallApp}
+        onClose={() => setSettingsOpen(false)}
+        onToast={showToast}
+      />
+
+      {/* Install Guide Fallback Modal */}
+      <InstallGuideModal
+        isOpen={installGuideOpen}
+        isInstalled={isInstalled}
+        onClose={() => setInstallGuideOpen(false)}
+      />
+
+      {/* Non-intrusive Toast */}
+      {toastMessage && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="animate-toast-in fixed bottom-6 left-1/2 z-50 -translate-x-1/2 whitespace-nowrap rounded-full bg-slate-900/92 px-4 py-2.5 text-xs font-bold text-white shadow-lg backdrop-blur-sm"
+        >
+          {toastMessage}
+        </div>
+      )}
+    </div>
+  );
+}
+````
+
+---
+## `src/constants/categories.ts`
+
+````ts
+import type { LucideIcon } from 'lucide-react';
+import {
+  Apple,
+  Beef,
+  ShoppingBasket,
+  Croissant,
+  Receipt,
+  GraduationCap,
+  HeartPulse,
+  Car,
+  Sparkles,
+  Shirt,
+  CircleAlert,
+  Coffee,
+  Home,
+  Gift,
+  Utensils,
+  Wallet,
+  Baby,
+  Wrench,
+  Fuel,
+  Smartphone,
+  PiggyBank,
+} from 'lucide-react';
+
+export type CategoryIconName =
+  | 'apple'
+  | 'beef'
+  | 'basket'
+  | 'croissant'
+  | 'receipt'
+  | 'graduation'
+  | 'health'
+  | 'car'
+  | 'sparkles'
+  | 'shirt'
+  | 'alert'
+  | 'coffee'
+  | 'home'
+  | 'gift'
+  | 'utensils'
+  | 'wallet'
+  | 'baby'
+  | 'wrench'
+  | 'fuel'
+  | 'smartphone'
+  | 'piggy';
+
+export const CATEGORY_ICONS: Record<CategoryIconName, LucideIcon> = {
+  apple: Apple,
+  beef: Beef,
+  basket: ShoppingBasket,
+  croissant: Croissant,
+  receipt: Receipt,
+  graduation: GraduationCap,
+  health: HeartPulse,
+  car: Car,
+  sparkles: Sparkles,
+  shirt: Shirt,
+  alert: CircleAlert,
+  coffee: Coffee,
+  home: Home,
+  gift: Gift,
+  utensils: Utensils,
+  wallet: Wallet,
+  baby: Baby,
+  wrench: Wrench,
+  fuel: Fuel,
+  smartphone: Smartphone,
+  piggy: PiggyBank,
+};
+
+export const ICON_PICKER_OPTIONS: { name: CategoryIconName; label: string }[] = [
+  { name: 'apple', label: 'خضار' },
+  { name: 'beef', label: 'لحوم' },
+  { name: 'basket', label: 'بقالة' },
+  { name: 'croissant', label: 'مخبوزات' },
+  { name: 'receipt', label: 'فواتير' },
+  { name: 'graduation', label: 'دروس' },
+  { name: 'health', label: 'صحة' },
+  { name: 'car', label: 'مواصلات' },
+  { name: 'sparkles', label: 'منظفات' },
+  { name: 'shirt', label: 'ملابس' },
+  { name: 'alert', label: 'طوارئ' },
+  { name: 'home', label: 'البيت' },
+  { name: 'baby', label: 'أطفال' },
+  { name: 'utensils', label: 'أكل' },
+  { name: 'coffee', label: 'ضيافة' },
+  { name: 'gift', label: 'مناسبات' },
+  { name: 'wrench', label: 'صيانة' },
+  { name: 'smartphone', label: 'اتصالات' },
+  { name: 'fuel', label: 'بنزين/غاز' },
+  { name: 'piggy', label: 'تحويش' },
+  { name: 'wallet', label: 'أخرى' },
+];
+
+export interface CategoryColorPreset {
+  id: string;
+  color: string;
+  softBg: string;
+  textColor: string;
+  ringColor: string;
+}
+
+export const CATEGORY_COLOR_PRESETS: CategoryColorPreset[] = [
+  { id: 'emerald', color: '#10B981', softBg: '#ECFDF5', textColor: '#047857', ringColor: '#A7F3D0' },
+  { id: 'rose', color: '#F43F5E', softBg: '#FFF1F2', textColor: '#BE123C', ringColor: '#FECDD3' },
+  { id: 'amber', color: '#F59E0B', softBg: '#FFFBEB', textColor: '#B45309', ringColor: '#FDE68A' },
+  { id: 'orange', color: '#F97316', softBg: '#FFF7ED', textColor: '#C2410C', ringColor: '#FED7AA' },
+  { id: 'sky', color: '#0EA5E9', softBg: '#F0F9FF', textColor: '#0369A1', ringColor: '#BAE6FD' },
+  { id: 'indigo', color: '#6366F1', softBg: '#EEF2FF', textColor: '#4338CA', ringColor: '#C7D2FE' },
+  { id: 'teal', color: '#0F766E', softBg: '#F0FDFA', textColor: '#0F766E', ringColor: '#99F6E4' },
+  { id: 'cyan', color: '#06B6D4', softBg: '#ECFEFF', textColor: '#0E7490', ringColor: '#A5F3FC' },
+  { id: 'violet', color: '#8B5CF6', softBg: '#F5F3FF', textColor: '#6D28D9', ringColor: '#DDD6FE' },
+  { id: 'pink', color: '#EC4899', softBg: '#FDF2F8', textColor: '#BE185D', ringColor: '#FBCFE8' },
+  { id: 'slate', color: '#64748B', softBg: '#F1F5F9', textColor: '#334155', ringColor: '#CBD5E1' },
+];
+
+export interface ExpenseCategory {
+  id: string;
+  name: string;
+  subtitle: string;
+  icon: CategoryIconName;
+  color: string;
+  softBg: string;
+  textColor: string;
+  ringColor: string;
+  isCustom?: boolean;
+}
+
+export const SAVINGS_CATEGORY_ID = 'savings';
+export const SAVINGS_WITHDRAW_METHOD = 'سحب من التحويش';
+
+export const SAVINGS_CATEGORY: ExpenseCategory = {
+  id: SAVINGS_CATEGORY_ID,
+  name: 'تحويش وادخار',
+  subtitle: 'حجز مبلغ في صندوق التحويش',
+  icon: 'piggy',
+  color: '#2563EB',
+  softBg: '#EFF6FF',
+  textColor: '#1D4ED8',
+  ringColor: '#BFDBFE',
+};
+
+export const DEFAULT_CATEGORIES: ExpenseCategory[] = [
+  {
+    id: 'veg_fruit',
+    name: 'خضار وفاكهة',
+    subtitle: 'السوق، خضار، فاكهة',
+    icon: 'apple',
+    color: '#10B981',
+    softBg: '#ECFDF5',
+    textColor: '#047857',
+    ringColor: '#A7F3D0',
+  },
+  {
+    id: 'meat_poultry',
+    name: 'لحوم وفراخ وأسماك',
+    subtitle: 'جزارة، فراخ، سمك، بيض',
+    icon: 'beef',
+    color: '#F43F5E',
+    softBg: '#FFF1F2',
+    textColor: '#BE123C',
+    ringColor: '#FECDD3',
+  },
+  {
+    id: 'groceries',
+    name: 'بقالة وسوبر ماركت',
+    subtitle: 'ألبان، جبن، زيت، سكر، مستلزمات مطبخ',
+    icon: 'basket',
+    color: '#F59E0B',
+    softBg: '#FFFBEB',
+    textColor: '#B45309',
+    ringColor: '#FDE68A',
+  },
+  {
+    id: 'bakery',
+    name: 'عيش ومخبوزات',
+    subtitle: 'فرن، فينو، مخبوزات',
+    icon: 'croissant',
+    color: '#F97316',
+    softBg: '#FFF7ED',
+    textColor: '#C2410C',
+    ringColor: '#FED7AA',
+  },
+  {
+    id: 'bills',
+    name: 'فواتير وإنترنت',
+    subtitle: 'نت أرضي، كهرباء، غاز، مياه، شحن موبايل',
+    icon: 'receipt',
+    color: '#0EA5E9',
+    softBg: '#F0F9FF',
+    textColor: '#0369A1',
+    ringColor: '#BAE6FD',
+  },
+  {
+    id: 'kids_edu',
+    name: 'دروس ومصاريف الأولاد',
+    subtitle: 'دروس خصوصية، حضانة/مدرسة، كتب وأدوات',
+    icon: 'graduation',
+    color: '#6366F1',
+    softBg: '#EEF2FF',
+    textColor: '#4338CA',
+    ringColor: '#C7D2FE',
+  },
+  {
+    id: 'health',
+    name: 'صحة وأدوية',
+    subtitle: 'صيدلية، كشف، تحاليل',
+    icon: 'health',
+    color: '#EF4444',
+    softBg: '#FEF2F2',
+    textColor: '#B91C1C',
+    ringColor: '#FECACA',
+  },
+  {
+    id: 'transport',
+    name: 'مواصلات ومشاوير',
+    subtitle: 'توك توك، تاكسي، مواصلات',
+    icon: 'car',
+    color: '#06B6D4',
+    softBg: '#ECFEFF',
+    textColor: '#0E7490',
+    ringColor: '#A5F3FC',
+  },
+  {
+    id: 'home_supplies',
+    name: 'مستلزمات البيت والمنظفات',
+    subtitle: 'مسحوق، صابون، أدوات منزلية، صيانة',
+    icon: 'sparkles',
+    color: '#0F766E',
+    softBg: '#F0FDFA',
+    textColor: '#0F766E',
+    ringColor: '#99F6E4',
+  },
+  {
+    id: 'clothes',
+    name: 'ملابس ومستلزمات شخصية',
+    subtitle: 'هدوم، أحذية، مستلزمات شخصية',
+    icon: 'shirt',
+    color: '#8B5CF6',
+    softBg: '#F5F3FF',
+    textColor: '#6D28D9',
+    ringColor: '#DDD6FE',
+  },
+  {
+    id: 'misc',
+    name: 'طوارئ ونثريات',
+    subtitle: 'مناسبات، مجاملات، أخرى',
+    icon: 'alert',
+    color: '#64748B',
+    softBg: '#F1F5F9',
+    textColor: '#334155',
+    ringColor: '#CBD5E1',
+  },
+  SAVINGS_CATEGORY,
+];
+
+export const PAYMENT_METHODS = [
+  'كاش (نقدي)',
+  'إنستاباي (InstaPay)',
+  'فودافون كاش / محفظة',
+  'تحويل بنكي',
+  SAVINGS_WITHDRAW_METHOD,
+] as const;
+
+export function getCategoryIcon(iconName?: CategoryIconName): LucideIcon {
+  if (!iconName) return Wallet;
+  return CATEGORY_ICONS[iconName] ?? Wallet;
+}
+````
+
+---
+## `src/constants/currencies.ts`
+
+````ts
+export interface CurrencyOption {
+  code: string;
+  symbol: string;
+  label: string;
+  expensePresets: number[];
+  incomePresets: number[];
+}
+
+export const DEFAULT_CURRENCY_CODE = 'EGP';
+
+export const SUPPORTED_CURRENCIES: CurrencyOption[] = [
+  {
+    code: 'EGP',
+    symbol: 'ج.م',
+    label: 'الجنيه المصري (ج.م)',
+    expensePresets: [20, 50, 100, 200, 500],
+    incomePresets: [500, 1000, 2000, 5000],
+  },
+  {
+    code: 'SAR',
+    symbol: 'ر.س',
+    label: 'الريال السعودي (ر.س)',
+    expensePresets: [10, 20, 50, 100, 200],
+    incomePresets: [500, 1000, 2000, 5000],
+  },
+  {
+    code: 'AED',
+    symbol: 'د.إ',
+    label: 'الدرهم الإماراتي (د.إ)',
+    expensePresets: [10, 20, 50, 100, 200],
+    incomePresets: [500, 1000, 2000, 5000],
+  },
+  {
+    code: 'KWD',
+    symbol: 'د.ك',
+    label: 'الدينار الكويتي (د.ك)',
+    expensePresets: [1, 5, 10, 20, 50],
+    incomePresets: [50, 100, 200, 500],
+  },
+  {
+    code: 'JOD',
+    symbol: 'د.أ',
+    label: 'الدينار الأردني (د.أ)',
+    expensePresets: [1, 5, 10, 20, 50],
+    incomePresets: [50, 100, 200, 500],
+  },
+  {
+    code: 'QAR',
+    symbol: 'ر.ق',
+    label: 'الريال القطري (ر.ق)',
+    expensePresets: [10, 20, 50, 100, 200],
+    incomePresets: [500, 1000, 2000, 5000],
+  },
+  {
+    code: 'USD',
+    symbol: '$',
+    label: 'الدولار الأمريكي ($)',
+    expensePresets: [5, 10, 20, 50, 100],
+    incomePresets: [100, 250, 500, 1000],
+  },
+];
+
+export function getCurrencyByCode(code?: string | null): CurrencyOption {
+  return (
+    SUPPORTED_CURRENCIES.find((c) => c.code === code) ?? SUPPORTED_CURRENCIES[0]
+  );
+}
+````
+
+---
+## `src/db/database.ts`
+
+````ts
+import Dexie, { type Table } from 'dexie';
+import { DEFAULT_CATEGORIES, type ExpenseCategory } from '../constants/categories';
+
+export type TransactionType = 'income' | 'expense';
+
+export interface Transaction {
+  id?: number;
+  type: TransactionType;
+  amount: number;
+  categoryId?: string;
+  paymentMethod?: string;
+  note: string;
+  timestamp: string;
+  monthKey: string;
+}
+
+export interface AppSetting {
+  key: string;
+  value: unknown;
+}
+
+export const SETTINGS_KEYS = {
+  CARRY_OVER_ENABLED: 'carryOverEnabled',
+  CATEGORIES: 'categories',
+  PRIVACY_MODE: 'privacyMode',
+  SAVINGS_GOAL: 'savingsGoal',
+  LAST_BACKUP_AT: 'lastBackupAt',
+  BACKUP_DISMISSED_MONTH: 'backupDismissedMonth',
+  RECURRING_BILLS: 'recurringBills',
+  DAILY_REMINDER_ENABLED: 'dailyReminderEnabled',
+  CURRENCY: 'currency',
+} as const;
+
+export interface SavingsGoal {
+  title: string;
+  targetAmount: number;
+}
+
+export interface RecurringBill {
+  id: string;
+  name: string;
+  categoryId: string;
+  defaultAmount?: number;
+}
+
+export const DEFAULT_RECURRING_BILLS: RecurringBill[] = [
+  { id: 'bill_internet', name: 'نت أرضي', categoryId: 'bills' },
+  { id: 'bill_electricity', name: 'فاتورة كهرباء', categoryId: 'bills' },
+  { id: 'bill_gas_water', name: 'غاز ومياه', categoryId: 'bills' },
+  { id: 'bill_lessons', name: 'دروس الأولاد', categoryId: 'kids_edu' },
+];
+
+class MasroufDatabase extends Dexie {
+  transactions!: Table<Transaction, number>;
+  settings!: Table<AppSetting, string>;
+
+  constructor() {
+    super('MasroufElBeitDB');
+    this.version(1).stores({
+      transactions: '++id, type, categoryId, timestamp, monthKey',
+      settings: 'key',
+    });
+  }
+}
+
+export const db = new MasroufDatabase();
+
+export function toMonthKeyFromIso(isoTimestamp: string): string {
+  const date = new Date(isoTimestamp);
+  if (Number.isNaN(date.getTime())) {
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+  }
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  return `${year}-${month}`;
+}
+
+export async function addTransaction(input: Omit<Transaction, 'id' | 'monthKey'> & { monthKey?: string }): Promise<number> {
+  const cleanAmount = Math.round(Number(input.amount) * 100) / 100;
+  if (!Number.isFinite(cleanAmount) || cleanAmount <= 0) {
+    throw new Error('المبلغ يجب أن يكون أكبر من صفر');
+  }
+  if (input.type === 'expense' && !input.categoryId) {
+    throw new Error('يرجى اختيار بند المصروف');
+  }
+
+  const timestamp = input.timestamp || new Date().toISOString();
+  const monthKey = input.monthKey || toMonthKeyFromIso(timestamp);
+
+  return db.transactions.add({
+    type: input.type,
+    amount: cleanAmount,
+    categoryId: input.type === 'expense' ? input.categoryId : undefined,
+    paymentMethod: input.type === 'income' ? input.paymentMethod : undefined,
+    note: input.note.trim(),
+    timestamp,
+    monthKey,
+  });
+}
+
+export async function updateTransaction(
+  id: number,
+  updates: Partial<Omit<Transaction, 'id'>>,
+): Promise<void> {
+  const existing = await db.transactions.get(id);
+  if (!existing) {
+    throw new Error('العنصر غير موجود');
+  }
+
+  const nextType = updates.type ?? existing.type;
+  const nextAmount =
+    updates.amount !== undefined ? Math.round(Number(updates.amount) * 100) / 100 : existing.amount;
+  if (!Number.isFinite(nextAmount) || nextAmount <= 0) {
+    throw new Error('المبلغ يجب أن يكون أكبر من صفر');
+  }
+
+  const nextTimestamp = updates.timestamp ?? existing.timestamp;
+  const nextMonthKey = toMonthKeyFromIso(nextTimestamp);
+
+  await db.transactions.update(id, {
+    ...updates,
+    type: nextType,
+    amount: nextAmount,
+    timestamp: nextTimestamp,
+    monthKey: nextMonthKey,
+    note: (updates.note ?? existing.note).trim(),
+    categoryId: nextType === 'expense' ? (updates.categoryId ?? existing.categoryId) : undefined,
+    paymentMethod: nextType === 'income' ? (updates.paymentMethod ?? existing.paymentMethod) : undefined,
+  });
+}
+
+export async function deleteTransaction(id: number): Promise<void> {
+  await db.transactions.delete(id);
+}
+
+export async function resetMonthTransactions(monthKey: string): Promise<number> {
+  return db.transactions.where('monthKey').equals(monthKey).delete();
+}
+
+export async function getSetting<T>(key: string, fallback: T): Promise<T> {
+  const record = await db.settings.get(key);
+  return record ? (record.value as T) : fallback;
+}
+
+export async function setSetting<T>(key: string, value: T): Promise<void> {
+  await db.settings.put({ key, value });
+}
+
+export async function getStoredCategories(): Promise<ExpenseCategory[]> {
+  const stored = await getSetting<ExpenseCategory[] | null>(SETTINGS_KEYS.CATEGORIES, null);
+  if (!stored || !Array.isArray(stored) || stored.length === 0) {
+    return DEFAULT_CATEGORIES;
+  }
+  return stored;
+}
+
+export async function saveCategories(categories: ExpenseCategory[]): Promise<void> {
+  await setSetting(SETTINGS_KEYS.CATEGORIES, categories);
+}
+
+export async function resetCategoriesToDefault(): Promise<void> {
+  await setSetting(SETTINGS_KEYS.CATEGORIES, DEFAULT_CATEGORIES);
+}
+
+export async function markBackupCompleted(): Promise<void> {
+  await setSetting(SETTINGS_KEYS.LAST_BACKUP_AT, new Date().toISOString());
+}
+
+export interface BackupPayload {
+  app: string;
+  version: number;
+  exportedAt: string;
+  transactions: Transaction[];
+  settings: AppSetting[];
+}
+
+export async function exportBackupJson(): Promise<string> {
+  const [transactions, settings] = await Promise.all([
+    db.transactions.toArray(),
+    db.settings.toArray(),
+  ]);
+
+  const payload: BackupPayload = {
+    app: 'مصروف البيت',
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    transactions,
+    settings,
+  };
+
+  return JSON.stringify(payload, null, 2);
+}
+
+export async function importBackupJson(rawText: string): Promise<{ transactionsCount: number }> {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(rawText);
+  } catch {
+    throw new Error('ملف النسخة الاحتياطية غير صالح (صيغة JSON غير صحيحة)');
+  }
+
+  if (!parsed || typeof parsed !== 'object') {
+    throw new Error('بنية الملف غير صالحة');
+  }
+
+  const candidate = parsed as Partial<BackupPayload>;
+  if (!Array.isArray(candidate.transactions)) {
+    throw new Error('الملف لا يحتوي على سجل عمليات صحيح');
+  }
+
+  const sanitizedTransactions: Transaction[] = [];
+  for (const item of candidate.transactions) {
+    if (!item || typeof item !== 'object') continue;
+    const t = item as Partial<Transaction>;
+    if (t.type !== 'income' && t.type !== 'expense') continue;
+    const amount = Math.round(Number(t.amount) * 100) / 100;
+    if (!Number.isFinite(amount) || amount <= 0) continue;
+
+    const timestamp =
+      typeof t.timestamp === 'string' && !Number.isNaN(new Date(t.timestamp).getTime())
+        ? new Date(t.timestamp).toISOString()
+        : new Date().toISOString();
+
+    const monthKey =
+      typeof t.monthKey === 'string' && /^\d{4}-\d{2}$/.test(t.monthKey)
+        ? t.monthKey
+        : toMonthKeyFromIso(timestamp);
+
+    if (t.type === 'expense' && typeof t.categoryId !== 'string') continue;
+
+    sanitizedTransactions.push({
+      type: t.type,
+      amount,
+      categoryId: t.type === 'expense' ? t.categoryId : undefined,
+      paymentMethod: t.type === 'income' && typeof t.paymentMethod === 'string' ? t.paymentMethod : undefined,
+      note: typeof t.note === 'string' ? t.note.trim() : '',
+      timestamp,
+      monthKey,
+    });
+  }
+
+  const sanitizedSettings: AppSetting[] = [];
+  if (Array.isArray(candidate.settings)) {
+    for (const s of candidate.settings) {
+      if (s && typeof s === 'object' && typeof s.key === 'string') {
+        sanitizedSettings.push({ key: s.key, value: s.value });
+      }
+    }
+  }
+
+  await db.transaction('rw', db.transactions, db.settings, async () => {
+    await db.transactions.clear();
+    await db.settings.clear();
+    if (sanitizedTransactions.length > 0) {
+      await db.transactions.bulkAdd(sanitizedTransactions);
+    }
+    if (sanitizedSettings.length > 0) {
+      await db.settings.bulkPut(sanitizedSettings);
+    }
+  });
+
+  return { transactionsCount: sanitizedTransactions.length };
+}
+````
+
+---
+## `src/hooks/usePwaInstall.ts`
+
+````ts
+import { useCallback, useEffect, useState } from 'react';
+
+interface BeforeInstallPromptEvent extends Event {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>;
+}
+
+export function usePwaInstall() {
+  const [deferredPrompt, setDeferredPrompt] =
+    useState<BeforeInstallPromptEvent | null>(null);
+  const [isInstalled, setIsInstalled] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    const standaloneMatch = window.matchMedia?.(
+      '(display-mode: standalone)',
+    ).matches;
+    const iosStandalone = Boolean(
+      (navigator as Navigator & { standalone?: boolean }).standalone,
+    );
+    return Boolean(standaloneMatch || iosStandalone);
+  });
+
+  useEffect(() => {
+    const mediaQuery = window.matchMedia?.('(display-mode: standalone)');
+    const handleDisplayChange = (e: MediaQueryListEvent) => {
+      if (e.matches) setIsInstalled(true);
+    };
+    mediaQuery?.addEventListener?.('change', handleDisplayChange);
+
+    const handleBeforeInstall = (e: Event) => {
+      e.preventDefault();
+      setDeferredPrompt(e as BeforeInstallPromptEvent);
+    };
+
+    const handleAppInstalled = () => {
+      setIsInstalled(true);
+      setDeferredPrompt(null);
+    };
+
+    window.addEventListener('beforeinstallprompt', handleBeforeInstall);
+    window.addEventListener('appinstalled', handleAppInstalled);
+
+    return () => {
+      mediaQuery?.removeEventListener?.('change', handleDisplayChange);
+      window.removeEventListener('beforeinstallprompt', handleBeforeInstall);
+      window.removeEventListener('appinstalled', handleAppInstalled);
+    };
+  }, []);
+
+  const triggerInstall = useCallback(async (): Promise<
+    'accepted' | 'dismissed' | 'manual'
+  > => {
+    if (!deferredPrompt) {
+      return 'manual';
+    }
+    await deferredPrompt.prompt();
+    const { outcome } = await deferredPrompt.userChoice;
+    if (outcome === 'accepted') {
+      setDeferredPrompt(null);
+      setIsInstalled(true);
+    }
+    return outcome;
+  }, [deferredPrompt]);
+
+  return {
+    isInstalled,
+    canPromptNatively: Boolean(deferredPrompt),
+    triggerInstall,
+  };
+}
+````
+
+---
+## `src/utils/format.ts`
+
+````ts
+import type { ExpenseCategory } from '../constants/categories';
+
+const ARABIC_MONTHS = [
+  'يناير',
+  'فبراير',
+  'مارس',
+  'أبريل',
+  'مايو',
+  'يونيو',
+  'يوليو',
+  'أغسطس',
+  'سبتمبر',
+  'أكتوبر',
+  'نوفمبر',
+  'ديسمبر',
+] as const;
+
+const ARABIC_WEEKDAYS = [
+  'الأحد',
+  'الاثنين',
+  'الثلاثاء',
+  'الأربعاء',
+  'الخميس',
+  'الجمعة',
+  'السبت',
+] as const;
+
+export function formatNumber(value: number): string {
+  const rounded = Math.round(value * 100) / 100;
+  return new Intl.NumberFormat('en-US', {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
+  }).format(rounded);
+}
+
+export function formatEGP(amount: number, currencySymbol = 'ج.م'): string {
+  return `${formatNumber(amount)} ${currencySymbol}`;
+}
+
+export function getCurrentMonthKey(date = new Date()): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  return `${year}-${month}`;
+}
+
+export function formatMonthArabic(monthKey: string): string {
+  const [yearStr, monthStr] = monthKey.split('-');
+  const year = Number(yearStr);
+  const monthIdx = Number(monthStr) - 1;
+  const monthName = ARABIC_MONTHS[monthIdx] ?? monthStr;
+  return `${monthName} ${year}`;
+}
+
+export function shiftMonthKey(monthKey: string, delta: number): string {
+  const [yearStr, monthStr] = monthKey.split('-');
+  const date = new Date(Number(yearStr), Number(monthStr) - 1 + delta, 1);
+  return getCurrentMonthKey(date);
+}
+
+export function getDaysForAverage(monthKey: string): number {
+  const now = new Date();
+  const currentKey = getCurrentMonthKey(now);
+  if (monthKey === currentKey) {
+    return Math.max(1, now.getDate());
+  }
+  if (monthKey < currentKey) {
+    const [yearStr, monthStr] = monthKey.split('-');
+    return new Date(Number(yearStr), Number(monthStr), 0).getDate();
+  }
+  return 1;
+}
+
+export function toLocalDateKey(isoTimestamp: string): string {
+  const d = new Date(isoTimestamp);
+  if (Number.isNaN(d.getTime())) return toLocalDateKey(new Date().toISOString());
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+export function formatTimeArabic(isoTimestamp: string): string {
+  const d = new Date(isoTimestamp);
+  if (Number.isNaN(d.getTime())) return '';
+  let hours = d.getHours();
+  const minutes = String(d.getMinutes()).padStart(2, '0');
+  const period = hours >= 12 ? 'م' : 'ص';
+  hours = hours % 12;
+  if (hours === 0) hours = 12;
+  const hoursStr = String(hours).padStart(2, '0');
+  return `${hoursStr}:${minutes} ${period}`;
+}
+
+export function formatDateHeaderArabic(localDateKey: string): string {
+  const todayKey = toLocalDateKey(new Date().toISOString());
+  const yesterday = new Date();
+  yesterday.setDate(yesterday.getDate() - 1);
+  const yesterdayKey = toLocalDateKey(yesterday.toISOString());
+
+  if (localDateKey === todayKey) return 'اليوم';
+  if (localDateKey === yesterdayKey) return 'أمس';
+
+  const [y, m, d] = localDateKey.split('-').map(Number);
+  const date = new Date(y, m - 1, d);
+  const weekday = ARABIC_WEEKDAYS[date.getDay()] ?? '';
+  const monthName = ARABIC_MONTHS[m - 1] ?? '';
+  return `${weekday} ${d} ${monthName}`;
+}
+
+export function formatDateTimeFullArabic(isoTimestamp: string): string {
+  const dateKey = toLocalDateKey(isoTimestamp);
+  const dateLabel = formatDateHeaderArabic(dateKey);
+  const timeLabel = formatTimeArabic(isoTimestamp);
+  return `${dateLabel} • ${timeLabel}`;
+}
+
+export function toLocalDateTimeInputValue(isoTimestamp: string): string {
+  const d = new Date(isoTimestamp);
+  if (Number.isNaN(d.getTime())) {
+    return toLocalDateTimeInputValue(new Date().toISOString());
+  }
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  const hh = String(d.getHours()).padStart(2, '0');
+  const mm = String(d.getMinutes()).padStart(2, '0');
+  return `${y}-${m}-${day}T${hh}:${mm}`;
+}
+
+export function fromLocalDateTimeInputValue(localVal: string): string {
+  if (!localVal) return new Date().toISOString();
+  const parsed = new Date(localVal);
+  if (Number.isNaN(parsed.getTime())) return new Date().toISOString();
+  return parsed.toISOString();
+}
+
+export interface CategorySummaryRow {
+  category: ExpenseCategory;
+  total: number;
+  percentage: number;
+  count: number;
+}
+
+export function generateWhatsAppSummary(params: {
+  monthKey: string;
+  monthIncome: number;
+  carriedOver: number;
+  carryOverEnabled: boolean;
+  totalSpent: number;
+  remaining: number;
+  savingsBalance?: number;
+  currencySymbol?: string;
+  categoriesBreakdown: CategorySummaryRow[];
+}): string {
+  const {
+    monthKey,
+    monthIncome,
+    carriedOver,
+    carryOverEnabled,
+    totalSpent,
+    remaining,
+    savingsBalance,
+    currencySymbol = 'ج.م',
+    categoriesBreakdown,
+  } = params;
+
+  const fmt = (val: number) => formatEGP(val, currencySymbol);
+  const monthTitle = formatMonthArabic(monthKey);
+  const lines: string[] = [
+    `📊 *ملخص مصروف البيت — ${monthTitle}*`,
+    `━━━━━━━━━━━━━━━━━━`,
+    `💵 *إجمالي المستلم:* ${fmt(monthIncome)}`,
+  ];
+
+  if (carryOverEnabled && carriedOver !== 0) {
+    lines.push(`🔄 *مرحل من الشهر السابق:* ${fmt(carriedOver)}`);
+  }
+
+  lines.push(`🛒 *إجمالي المصروفات:* ${fmt(totalSpent)}`);
+  lines.push(
+    `${remaining >= 0 ? '✅' : '⚠️'} *المتبقي حالياً:* ${fmt(remaining)}`,
+  );
+
+  if (savingsBalance !== undefined && savingsBalance > 0) {
+    lines.push(`🐷 *رصيد التحويش المتراكم:* ${fmt(savingsBalance)}`);
+  }
+
+  if (categoriesBreakdown.length > 0) {
+    lines.push('');
+    lines.push(`📂 *تفاصيل المصاريف حسب البند:*`);
+    for (const row of categoriesBreakdown) {
+      const pct = row.percentage.toFixed(1);
+      lines.push(`• ${row.category.name}: ${fmt(row.total)} (${pct}%)`);
+    }
+  } else {
+    lines.push('');
+    lines.push(`لا توجد مصروفات مسجلة في هذا الشهر حتى الآن.`);
+  }
+
+  lines.push('');
+  lines.push(`_تم التحديث من تطبيق مصروف البيت_`);
+  return lines.join('\n');
+}
+````
+
+---
+## `src/utils/shareFile.ts`
+
+````ts
+export async function shareOrDownloadFile(
+  blob: Blob,
+  fileName: string,
+  title: string,
+): Promise<'shared' | 'downloaded' | 'cancelled'> {
+  const file = new File([blob], fileName, { type: blob.type });
+  const nav = navigator as Navigator & {
+    canShare?: (data?: ShareData) => boolean;
+  };
+
+  if (typeof nav.share === 'function' && nav.canShare?.({ files: [file] })) {
+    try {
+      await nav.share({
+        title,
+        files: [file],
+      });
+      return 'shared';
+    } catch (err) {
+      if (err instanceof Error && err.name === 'AbortError') {
+        return 'cancelled';
+      }
+    }
+  }
+
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = fileName;
+  document.body.appendChild(anchor);
+  anchor.click();
+  document.body.removeChild(anchor);
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+  return 'downloaded';
+}
+````
+
+---
+## `src/utils/exportReports.ts`
+
+````ts
+import * as XLSX from 'xlsx';
+import { DEFAULT_CATEGORIES, type ExpenseCategory } from '../constants/categories';
+import type { Transaction } from '../db/database';
+import {
+  formatDateHeaderArabic,
+  formatEGP,
+  formatMonthArabic,
+  formatNumber,
+  formatTimeArabic,
+  toLocalDateKey,
+  type CategorySummaryRow,
+} from './format';
+import { shareOrDownloadFile } from './shareFile';
+
+export interface MonthlyExportData {
+  monthKey: string;
+  monthIncome: number;
+  carriedOver: number;
+  carryOverEnabled: boolean;
+  totalSpent: number;
+  remaining: number;
+  savingsBalance: number;
+  currencySymbol: string;
+  breakdown: CategorySummaryRow[];
+  transactions: Transaction[];
+  categoriesMap: Map<string, ExpenseCategory>;
+}
+
+export async function exportMonthToXlsx(
+  data: MonthlyExportData,
+): Promise<'shared' | 'downloaded' | 'cancelled'> {
+  const monthTitle = formatMonthArabic(data.monthKey);
+  const wb = XLSX.utils.book_new();
+  wb.Workbook = { Views: [{ RTL: true }] };
+
+  // Sheet 1: Monthly Summary + Category Breakdown
+  const sym = data.currencySymbol || 'ج.م';
+  const summaryRows: (string | number)[][] = [
+    ['تقرير مصروف البيت', monthTitle],
+    [],
+    ['البند', `القيمة (${sym})`],
+    ['إجمالي المصروف المستلم', Math.round(data.monthIncome * 100) / 100],
+  ];
+
+  if (data.carryOverEnabled && data.carriedOver !== 0) {
+    summaryRows.push([
+      'مرحل من الشهر السابق',
+      Math.round(data.carriedOver * 100) / 100,
+    ]);
+  }
+
+  summaryRows.push(
+    ['إجمالي اللي اتصرف', Math.round(data.totalSpent * 100) / 100],
+    ['المتبقي حالياً', Math.round(data.remaining * 100) / 100],
+    ['رصيد التحويش المتراكم', Math.round(data.savingsBalance * 100) / 100],
+    [],
+    ['تفاصيل المصاريف حسب البند', `المبلغ (${sym})`, 'النسبة (%)', 'عدد العمليات'],
+  );
+
+  for (const row of data.breakdown) {
+    summaryRows.push([
+      row.category.name,
+      Math.round(row.total * 100) / 100,
+      `${row.percentage.toFixed(1)}%`,
+      row.count,
+    ]);
+  }
+
+  const wsSummary = XLSX.utils.aoa_to_sheet(summaryRows);
+  wsSummary['!views'] = [{ RTL: true }];
+  wsSummary['!cols'] = [{ wch: 28 }, { wch: 18 }, { wch: 14 }, { wch: 14 }];
+  XLSX.utils.book_append_sheet(wb, wsSummary, 'ملخص الشهر');
+
+  // Sheet 2: Full Chronological Transactions Ledger
+  const sortedTxs = [...data.transactions].sort(
+    (a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime(),
+  );
+
+  const ledgerRows: (string | number)[][] = [
+    ['التاريخ', 'الوقت', 'النوع', 'البند / طريقة الاستلام', `المبلغ (${sym})`, 'ملاحظة'],
+  ];
+
+  for (const tx of sortedTxs) {
+    const dateStr = toLocalDateKey(tx.timestamp);
+    const timeStr = formatTimeArabic(tx.timestamp);
+    const typeLabel = tx.type === 'income' ? 'مستلم' : 'مصروف';
+    const catOrMethod =
+      tx.type === 'income'
+        ? tx.paymentMethod || 'كاش'
+        : (data.categoriesMap.get(tx.categoryId || 'misc')?.name ??
+          DEFAULT_CATEGORIES[DEFAULT_CATEGORIES.length - 1].name);
+
+    ledgerRows.push([
+      dateStr,
+      timeStr,
+      typeLabel,
+      catOrMethod,
+      Math.round(tx.amount * 100) / 100,
+      tx.note || '',
+    ]);
+  }
+
+  const wsLedger = XLSX.utils.aoa_to_sheet(ledgerRows);
+  wsLedger['!views'] = [{ RTL: true }];
+  wsLedger['!cols'] = [
+    { wch: 14 },
+    { wch: 12 },
+    { wch: 10 },
+    { wch: 26 },
+    { wch: 15 },
+    { wch: 32 },
+  ];
+  XLSX.utils.book_append_sheet(wb, wsLedger, 'سجل العمليات');
+
+  const arrayBuffer = XLSX.write(wb, { bookType: 'xlsx', type: 'array' }) as ArrayBuffer;
+  const blob = new Blob([arrayBuffer], {
+    type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  });
+
+  return shareOrDownloadFile(
+    blob,
+    `masrouf-el-beit-${data.monthKey}.xlsx`,
+    `تقرير مصروف البيت - ${monthTitle}`,
+  );
+}
+
+// --- Pure JS JPEG-to-PDF 1.4 Builder (A4 Portrait, Multi-Page, Arabic-perfect via Canvas) ---
+
+function base64ToBytes(base64: string): Uint8Array {
+  const binary = atob(base64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return bytes;
+}
+
+function buildPdfFromJpegPages(
+  pages: { jpegBytes: Uint8Array; widthPx: number; heightPx: number }[],
+): Blob {
+  const encoder = new TextEncoder();
+  const chunks: Uint8Array[] = [];
+  let byteOffset = 0;
+  const offsets: number[] = [];
+
+  const pushBytes = (arr: Uint8Array) => {
+    chunks.push(arr);
+    byteOffset += arr.length;
+  };
+  const pushText = (str: string) => {
+    pushBytes(encoder.encode(str));
+  };
+
+  pushText('%PDF-1.4\n%\xFF\xFF\xFF\xFF\n');
+
+  const pageCount = pages.length;
+  // Object layout:
+  // 1: Catalog
+  // 2: Pages
+  // For each page i (0..pageCount-1):
+  //   pageObj = 3 + i*3
+  //   contentObj = 4 + i*3
+  //   imageObj = 5 + i*3
+  const pageObjIds: number[] = [];
+  for (let i = 0; i < pageCount; i++) {
+    pageObjIds.push(3 + i * 3);
+  }
+
+  // 1: Catalog
+  offsets[1] = byteOffset;
+  pushText('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
+
+  // 2: Pages
+  offsets[2] = byteOffset;
+  pushText(
+    `2 0 obj\n<< /Type /Pages /Kids [${pageObjIds.map((id) => `${id} 0 R`).join(' ')}] /Count ${pageCount} >>\nendobj\n`,
+  );
+
+  // A4 in points: 595.28 x 841.89
+  const a4W = 595.28;
+  const a4H = 841.89;
+
+  for (let i = 0; i < pageCount; i++) {
+    const pageId = 3 + i * 3;
+    const contentId = 4 + i * 3;
+    const imgId = 5 + i * 3;
+    const { jpegBytes, widthPx, heightPx } = pages[i];
+
+    const contentStream = `q\n${a4W.toFixed(2)} 0 0 ${a4H.toFixed(2)} 0 0 cm\n/Im0 Do\nQ\n`;
+
+    // Page object
+    offsets[pageId] = byteOffset;
+    pushText(
+      `${pageId} 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${a4W} ${a4H}] /Resources << /XObject << /Im0 ${imgId} 0 R >> >> /Contents ${contentId} 0 R >>\nendobj\n`,
+    );
+
+    // Content stream object
+    offsets[contentId] = byteOffset;
+    pushText(
+      `${contentId} 0 obj\n<< /Length ${contentStream.length} >>\nstream\n${contentStream}endstream\nendobj\n`,
+    );
+
+    // Image XObject
+    offsets[imgId] = byteOffset;
+    pushText(
+      `${imgId} 0 obj\n<< /Type /XObject /Subtype /Image /Width ${widthPx} /Height ${heightPx} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpegBytes.length} >>\nstream\n`,
+    );
+    pushBytes(jpegBytes);
+    pushText('\nendstream\nendobj\n');
+  }
+
+  const totalObjs = 2 + pageCount * 3;
+  const xrefOffset = byteOffset;
+  pushText(`xref\n0 ${totalObjs + 1}\n`);
+  pushText('0000000000 65535 f \n');
+  for (let id = 1; id <= totalObjs; id++) {
+    pushText(`${String(offsets[id]).padStart(10, '0')} 00000 n \n`);
+  }
+  pushText(
+    `trailer\n<< /Size ${totalObjs + 1} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF`,
+  );
+
+  const merged = new Uint8Array(byteOffset);
+  let pos = 0;
+  for (const chunk of chunks) {
+    merged.set(chunk, pos);
+    pos += chunk.length;
+  }
+  return new Blob([merged], { type: 'application/pdf' });
+}
+
+function drawRoundedRect(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number,
+) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + w - r, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+  ctx.lineTo(x + w, y + h - r);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  ctx.lineTo(x + r, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+  ctx.lineTo(x, y + r);
+  ctx.quadraticCurveTo(x, y, x + r, y);
+  ctx.closePath();
+}
+
+export async function exportMonthToPdf(
+  data: MonthlyExportData,
+): Promise<'shared' | 'downloaded' | 'cancelled'> {
+  if ('fonts' in document) {
+    await document.fonts.ready;
+  }
+
+  const W = 1240;
+  const H = 1754;
+  const MARGIN = 64;
+  const CONTENT_W = W - MARGIN * 2;
+  const FONT = '"Cairo", system-ui, -apple-system, sans-serif';
+  const monthTitle = formatMonthArabic(data.monthKey);
+
+  const createPageCanvas = () => {
+    const canvas = document.createElement('canvas');
+    canvas.width = W;
+    canvas.height = H;
+    const ctx = canvas.getContext('2d')!;
+    ctx.direction = 'rtl';
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(0, 0, W, H);
+    return { canvas, ctx };
+  };
+
+  const pages: HTMLCanvasElement[] = [];
+  let { canvas, ctx } = createPageCanvas();
+  pages.push(canvas);
+
+  const finalizePage = (pageIndex: number) => {
+    ctx.save();
+    ctx.direction = 'rtl';
+    ctx.fillStyle = '#94A3B8';
+    ctx.font = `500 20px ${FONT}`;
+    ctx.textAlign = 'center';
+    ctx.fillText(
+      `مصروف البيت • ${monthTitle} • صفحة ${pageIndex}`,
+      W / 2,
+      H - 34,
+    );
+    ctx.restore();
+  };
+
+  const ensureSpace = (neededHeight: number, currentY: number): number => {
+    if (currentY + neededHeight <= H - 80) return currentY;
+    finalizePage(pages.length);
+    const next = createPageCanvas();
+    canvas = next.canvas;
+    ctx = next.ctx;
+    pages.push(canvas);
+
+    // Compact continuation header
+    ctx.fillStyle = '#0F766E';
+    ctx.font = `700 24px ${FONT}`;
+    ctx.textAlign = 'right';
+    ctx.fillText(`تقرير مصروف البيت — ${monthTitle} (تابع)`, W - MARGIN, 64);
+    ctx.strokeStyle = '#E2E8F0';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(MARGIN, 84);
+    ctx.lineTo(W - MARGIN, 84);
+    ctx.stroke();
+    return 118;
+  };
+
+  // --- Header Banner ---
+  drawRoundedRect(ctx, MARGIN, 48, CONTENT_W, 132, 24);
+  ctx.fillStyle = '#0F766E';
+  ctx.fill();
+
+  ctx.textAlign = 'right';
+  ctx.fillStyle = '#FFFFFF';
+  ctx.font = `800 40px ${FONT}`;
+  ctx.fillText(`تقرير مصروف البيت — ${monthTitle}`, W - MARGIN - 36, 108);
+
+  ctx.fillStyle = '#CCFBF1';
+  ctx.font = `500 22px ${FONT}`;
+  ctx.fillText(
+    `تاريخ الاستخراج: ${formatDateHeaderArabic(toLocalDateKey(new Date().toISOString()))} • ${formatTimeArabic(new Date().toISOString())}`,
+    W - MARGIN - 36,
+    150,
+  );
+
+  let y = 210;
+
+  // --- Summary Cards (3 columns) ---
+  const sym = data.currencySymbol || 'ج.م';
+  const cardGap = 20;
+  const cardW = (CONTENT_W - cardGap * 2) / 3;
+  const cards = [
+    {
+      label: 'المتبقي حالياً',
+      value: formatEGP(data.remaining, sym),
+      bg: data.remaining >= 0 ? '#F0FDFA' : '#FFF1F2',
+      border: data.remaining >= 0 ? '#99F6E4' : '#FECDD3',
+      color: data.remaining >= 0 ? '#0F766E' : '#BE123C',
+    },
+    {
+      label: 'إجمالي اللي اتصرف',
+      value: formatEGP(data.totalSpent, sym),
+      bg: '#FFF1F2',
+      border: '#FECDD3',
+      color: '#BE123C',
+    },
+    {
+      label:
+        data.carryOverEnabled && data.carriedOver !== 0
+          ? `المستلم (+ مرحل ${formatNumber(data.carriedOver)})`
+          : 'إجمالي المستلم',
+      value: formatEGP(data.monthIncome, sym),
+      bg: '#ECFDF5',
+      border: '#A7F3D0',
+      color: '#047857',
+    },
+  ];
+
+  cards.forEach((card, idx) => {
+    const cx = MARGIN + idx * (cardW + cardGap);
+    drawRoundedRect(ctx, cx, y, cardW, 122, 20);
+    ctx.fillStyle = card.bg;
+    ctx.fill();
+    ctx.strokeStyle = card.border;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#475569';
+    ctx.font = `600 20px ${FONT}`;
+    ctx.fillText(card.label, cx + cardW - 24, y + 46);
+
+    ctx.fillStyle = card.color;
+    ctx.font = `800 30px ${FONT}`;
+    ctx.fillText(card.value, cx + cardW - 24, y + 92);
+  });
+
+  y += 142;
+
+  if (data.savingsBalance > 0) {
+    drawRoundedRect(ctx, MARGIN, y, CONTENT_W, 56, 14);
+    ctx.fillStyle = '#EFF6FF';
+    ctx.fill();
+    ctx.strokeStyle = '#BFDBFE';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#1E40AF';
+    ctx.font = `700 22px ${FONT}`;
+    ctx.fillText('رصيد التحويش والادخار المتراكم:', W - MARGIN - 24, y + 36);
+
+    ctx.textAlign = 'left';
+    ctx.font = `800 24px ${FONT}`;
+    ctx.fillText(formatEGP(data.savingsBalance, sym), MARGIN + 24, y + 36);
+    y += 76;
+  } else {
+    y += 18;
+  }
+
+  // --- Category Breakdown Section ---
+  ctx.textAlign = 'right';
+  ctx.fillStyle = '#0F172A';
+  ctx.font = `800 28px ${FONT}`;
+  ctx.fillText('توزيع المصاريف حسب البند', W - MARGIN, y);
+  y += 22;
+
+  if (data.breakdown.length === 0) {
+    drawRoundedRect(ctx, MARGIN, y, CONTENT_W, 72, 16);
+    ctx.fillStyle = '#F8FAFC';
+    ctx.fill();
+    ctx.fillStyle = '#64748B';
+    ctx.font = `600 22px ${FONT}`;
+    ctx.textAlign = 'center';
+    ctx.fillText('لا توجد مصروفات مسجلة في هذا الشهر', W / 2, y + 44);
+    y += 100;
+  } else {
+    // Table Header
+    drawRoundedRect(ctx, MARGIN, y, CONTENT_W, 50, 12);
+    ctx.fillStyle = '#F1F5F9';
+    ctx.fill();
+
+    ctx.fillStyle = '#334155';
+    ctx.font = `700 20px ${FONT}`;
+    ctx.textAlign = 'right';
+    ctx.fillText('البند', W - MARGIN - 24, y + 32);
+    ctx.textAlign = 'center';
+    ctx.fillText('العمليات', MARGIN + 340, y + 32);
+    ctx.fillText('النسبة', MARGIN + 200, y + 32);
+    ctx.textAlign = 'left';
+    ctx.fillText('الإجمالي', MARGIN + 24, y + 32);
+    y += 58;
+
+    for (const row of data.breakdown) {
+      y = ensureSpace(56, y);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(MARGIN, y, CONTENT_W, 50);
+
+      // Colored dot
+      ctx.beginPath();
+      ctx.arc(W - MARGIN - 24, y + 25, 8, 0, Math.PI * 2);
+      ctx.fillStyle = row.category.color;
+      ctx.fill();
+
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#0F172A';
+      ctx.font = `700 21px ${FONT}`;
+      ctx.fillText(row.category.name, W - MARGIN - 46, y + 32);
+
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#64748B';
+      ctx.font = `600 20px ${FONT}`;
+      ctx.fillText(String(row.count), MARGIN + 340, y + 32);
+
+      ctx.fillStyle = row.category.textColor;
+      ctx.font = `700 20px ${FONT}`;
+      ctx.fillText(`${row.percentage.toFixed(1)}%`, MARGIN + 200, y + 32);
+
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#0F172A';
+      ctx.font = `800 21px ${FONT}`;
+      ctx.fillText(formatEGP(row.total, sym), MARGIN + 24, y + 32);
+
+      ctx.strokeStyle = '#F1F5F9';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(MARGIN, y + 50);
+      ctx.lineTo(W - MARGIN, y + 50);
+      ctx.stroke();
+      y += 52;
+    }
+    y += 28;
+  }
+
+  // --- Transactions Ledger Table ---
+  y = ensureSpace(130, y);
+  ctx.textAlign = 'right';
+  ctx.fillStyle = '#0F172A';
+  ctx.font = `800 28px ${FONT}`;
+  ctx.fillText(`سجل العمليات (${data.transactions.length})`, W - MARGIN, y);
+  y += 22;
+
+  const sortedTxs = [...data.transactions].sort(
+    (a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime(),
+  );
+
+  if (sortedTxs.length === 0) {
+    drawRoundedRect(ctx, MARGIN, y, CONTENT_W, 72, 16);
+    ctx.fillStyle = '#F8FAFC';
+    ctx.fill();
+    ctx.fillStyle = '#64748B';
+    ctx.font = `600 22px ${FONT}`;
+    ctx.textAlign = 'center';
+    ctx.fillText('لا توجد عمليات مسجلة في هذا الشهر', W / 2, y + 44);
+  } else {
+    const drawLedgerHeader = (topY: number) => {
+      drawRoundedRect(ctx, MARGIN, topY, CONTENT_W, 48, 12);
+      ctx.fillStyle = '#F1F5F9';
+      ctx.fill();
+      ctx.fillStyle = '#334155';
+      ctx.font = `700 19px ${FONT}`;
+      ctx.textAlign = 'right';
+      ctx.fillText('البند / البيان', W - MARGIN - 20, topY + 31);
+      ctx.fillText('الملاحظة', W - MARGIN - 360, topY + 31);
+      ctx.textAlign = 'center';
+      ctx.fillText('التاريخ والوقت', MARGIN + 280, topY + 31);
+      ctx.textAlign = 'left';
+      ctx.fillText('المبلغ', MARGIN + 20, topY + 31);
+    };
+
+    drawLedgerHeader(y);
+    y += 54;
+
+    for (const tx of sortedTxs) {
+      const beforeY = y;
+      y = ensureSpace(56, y);
+      if (y < beforeY) {
+        drawLedgerHeader(y);
+        y += 54;
+      }
+
+      const isIncome = tx.type === 'income';
+      const title = isIncome
+        ? `استلام (${tx.paymentMethod || 'كاش'})`
+        : (data.categoriesMap.get(tx.categoryId || 'misc')?.name ?? 'مصروف');
+      const dateTime = `${toLocalDateKey(tx.timestamp)} • ${formatTimeArabic(tx.timestamp)}`;
+      const noteText = (tx.note || '—').slice(0, 34);
+
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#0F172A';
+      ctx.font = `700 20px ${FONT}`;
+      ctx.fillText(title, W - MARGIN - 20, y + 32);
+
+      ctx.fillStyle = '#64748B';
+      ctx.font = `500 19px ${FONT}`;
+      ctx.fillText(noteText, W - MARGIN - 360, y + 32);
+
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#64748B';
+      ctx.font = `500 18px ${FONT}`;
+      ctx.fillText(dateTime, MARGIN + 280, y + 32);
+
+      ctx.textAlign = 'left';
+      ctx.fillStyle = isIncome ? '#059669' : '#E11D48';
+      ctx.font = `800 20px ${FONT}`;
+      ctx.fillText(
+        `${isIncome ? '+' : '-'} ${formatEGP(tx.amount, sym)}`,
+        MARGIN + 20,
+        y + 32,
+      );
+
+      ctx.strokeStyle = '#F1F5F9';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(MARGIN, y + 50);
+      ctx.lineTo(W - MARGIN, y + 50);
+      ctx.stroke();
+      y += 52;
+    }
+  }
+
+  finalizePage(pages.length);
+
+  const jpegPages = pages.map((pageCanvas) => {
+    const dataUrl = pageCanvas.toDataURL('image/jpeg', 0.92);
+    const base64 = dataUrl.split(',')[1] ?? '';
+    return {
+      jpegBytes: base64ToBytes(base64),
+      widthPx: pageCanvas.width,
+      heightPx: pageCanvas.height,
+    };
+  });
+
+  const pdfBlob = buildPdfFromJpegPages(jpegPages);
+  return shareOrDownloadFile(
+    pdfBlob,
+    `masrouf-el-beit-${data.monthKey}.pdf`,
+    `تقرير مصروف البيت PDF - ${monthTitle}`,
+  );
+}
+````
+
+---
+## `src/utils/notifications.ts`
+
+````ts
+import { Capacitor } from '@capacitor/core';
+import { LocalNotifications } from '@capacitor/local-notifications';
+
+const DAILY_REMINDER_ID = 9001;
+
+export function isNativeCapacitorApp(): boolean {
+  return Capacitor.isNativePlatform();
+}
+
+export async function syncDailyReminderNotification(
+  enabled: boolean,
+): Promise<{ status: 'scheduled' | 'cancelled' | 'web-only' | 'denied' }> {
+  if (!Capacitor.isNativePlatform()) {
+    return { status: 'web-only' };
+  }
+
+  try {
+    if (!enabled) {
+      await LocalNotifications.cancel({
+        notifications: [{ id: DAILY_REMINDER_ID }],
+      });
+      return { status: 'cancelled' };
+    }
+
+    const perm = await LocalNotifications.checkPermissions();
+    let displayPerm = perm.display;
+    if (displayPerm !== 'granted') {
+      const requested = await LocalNotifications.requestPermissions();
+      displayPerm = requested.display;
+    }
+    if (displayPerm !== 'granted') {
+      return { status: 'denied' };
+    }
+
+    await LocalNotifications.cancel({
+      notifications: [{ id: DAILY_REMINDER_ID }],
+    });
+
+    await LocalNotifications.schedule({
+      notifications: [
+        {
+          id: DAILY_REMINDER_ID,
+          title: 'مصروف البيت',
+          body: 'هل سجّلتي مصاريف النهارده؟ دقيقتين وتطمني على الميزانية 💚',
+          schedule: {
+            on: {
+              hour: 21,
+              minute: 0,
+            },
+            repeats: true,
+            allowWhileIdle: true,
+          },
+        },
+      ],
+    });
+
+    return { status: 'scheduled' };
+  } catch {
+    return { status: 'web-only' };
+  }
+}
+````
+
+---
+## `src/components/HeroSummary.tsx`
+
+````ts
+import { ArrowDownLeft, ArrowUpRight, Eye, EyeOff, RefreshCw, TrendingDown } from 'lucide-react';
+import { formatEGP } from '../utils/format';
+
+interface HeroSummaryProps {
+  monthIncome: number;
+  carriedOver: number;
+  carryOverEnabled: boolean;
+  totalSpent: number;
+  todaySpent: number;
+  isCurrentMonth: boolean;
+  remaining: number;
+  dailyAverage: number;
+  privacyMode: boolean;
+  currencySymbol: string;
+  onTogglePrivacy: () => void;
+}
+
+export function HeroSummary({
+  monthIncome,
+  carriedOver,
+  carryOverEnabled,
+  totalSpent,
+  todaySpent,
+  isCurrentMonth,
+  remaining,
+  dailyAverage,
+  privacyMode,
+  currencySymbol,
+  onTogglePrivacy,
+}: HeroSummaryProps) {
+  const mask = (amount: number) =>
+    privacyMode ? `•••• ${currencySymbol}` : formatEGP(amount, currencySymbol);
+  const totalAvailable = monthIncome + (carryOverEnabled ? carriedOver : 0);
+  const rawPercent =
+    totalAvailable > 0
+      ? (totalSpent / totalAvailable) * 100
+      : totalSpent > 0
+        ? 100
+        : 0;
+  const clampedPercent = Math.min(100, Math.max(0, rawPercent));
+  const displayPercent = Math.round(rawPercent);
+
+  const isEmpty = totalAvailable === 0 && totalSpent === 0;
+  const isDeficit = remaining < 0;
+
+  let statusLevel: 'neutral' | 'safe' | 'warn' | 'danger' = 'safe';
+  if (isEmpty) {
+    statusLevel = 'neutral';
+  } else if (isDeficit || rawPercent > 90) {
+    statusLevel = 'danger';
+  } else if (rawPercent >= 70) {
+    statusLevel = 'warn';
+  }
+
+  const statusStyles = {
+    neutral: {
+      badgeBg: 'bg-teal-50 text-teal-800 border-teal-200/70',
+      dot: 'bg-teal-500',
+      label: 'جاهز لتسجيل الشهر',
+      bar: 'bg-teal-500',
+      balanceText: 'text-slate-900',
+    },
+    safe: {
+      badgeBg: 'bg-emerald-50 text-emerald-800 border-emerald-200/80',
+      dot: 'bg-emerald-500',
+      label: 'الوضع مطمئن',
+      bar: 'bg-emerald-500',
+      balanceText: 'text-emerald-700',
+    },
+    warn: {
+      badgeBg: 'bg-amber-50 text-amber-800 border-amber-200/80',
+      dot: 'bg-amber-500',
+      label: 'انتبهي للمصروف',
+      bar: 'bg-amber-500',
+      balanceText: 'text-amber-700',
+    },
+    danger: {
+      badgeBg: 'bg-rose-50 text-rose-800 border-rose-200/80',
+      dot: 'bg-rose-500',
+      label: isDeficit ? 'تجاوز الميزانية' : 'اقتربتي من النفاد',
+      bar: 'bg-rose-500',
+      balanceText: 'text-rose-600',
+    },
+  }[statusLevel];
+
+  return (
+    <section
+      aria-label="ملخص الرصيد الشهري"
+      className="relative overflow-hidden rounded-3xl bg-white p-5 shadow-[0_8px_30px_rgb(15,118,110,0.08)] ring-1 ring-teal-900/5"
+    >
+      {/* Subtle decorative corner glow */}
+      <div className="pointer-events-none absolute -top-12 -left-12 h-36 w-36 rounded-full bg-teal-50/80 blur-2xl" />
+
+      <div className="relative">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <span className="text-sm font-semibold text-slate-500">
+              المتبقي معاكي حالياً
+            </span>
+            <button
+              type="button"
+              onClick={onTogglePrivacy}
+              aria-label={privacyMode ? 'إظهار الأرقام' : 'إخفاء الأرقام للخصوصية'}
+              title={privacyMode ? 'إظهار الأرقام' : 'إخفاء الأرقام'}
+              className="flex h-7 w-7 items-center justify-center rounded-full bg-slate-100 text-slate-500 hover:bg-slate-200 active:scale-95"
+            >
+              {privacyMode ? (
+                <EyeOff className="h-3.5 w-3.5" />
+              ) : (
+                <Eye className="h-3.5 w-3.5" />
+              )}
+            </button>
+          </div>
+          <span
+            className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${statusStyles.badgeBg}`}
+          >
+            <span className={`h-2 w-2 rounded-full ${statusStyles.dot}`} />
+            {statusStyles.label}
+          </span>
+        </div>
+
+        <div className="mt-2 flex items-baseline gap-2">
+          <p
+            dir="ltr"
+            className={`tabular-nums-clean text-4xl font-extrabold tracking-tight sm:text-[2.6rem] ${statusStyles.balanceText}`}
+          >
+            {privacyMode
+              ? `•••• ${currencySymbol}`
+              : remaining < 0
+                ? `- ${formatEGP(Math.abs(remaining), currencySymbol)}`
+                : formatEGP(remaining, currencySymbol)}
+          </p>
+        </div>
+
+        {/* Progress Bar */}
+        <div className="mt-4">
+          <div className="mb-1.5 flex items-center justify-between text-xs font-medium text-slate-500">
+            <span>نسبة المصروف من المتاح</span>
+            <span className="tabular-nums-clean font-bold text-slate-700">
+              {isEmpty ? '0%' : `${displayPercent}%`}
+            </span>
+          </div>
+          <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
+            <div
+              className={`h-full rounded-full transition-all duration-500 ease-out ${statusStyles.bar}`}
+              style={{ width: `${clampedPercent}%` }}
+            />
+          </div>
+        </div>
+
+        {/* Two Side-by-Side Stat Pills */}
+        <div className="mt-4 grid grid-cols-2 gap-3">
+          {/* Total Received */}
+          <div className="rounded-2xl bg-emerald-50/75 p-3 ring-1 ring-emerald-900/5">
+            <div className="flex items-center gap-1.5 text-xs font-semibold text-emerald-800">
+              <span className="flex h-5 w-5 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
+                <ArrowDownLeft className="h-3.5 w-3.5" />
+              </span>
+              <span className="truncate">إجمالي المستلم</span>
+            </div>
+            <p className="tabular-nums-clean mt-1.5 text-lg font-extrabold text-emerald-900">
+              {mask(monthIncome)}
+            </p>
+            {carryOverEnabled && carriedOver !== 0 ? (
+              <div className="mt-1 inline-flex items-center gap-1 rounded-md bg-white/80 px-1.5 py-0.5 text-[11px] font-semibold text-teal-800">
+                <RefreshCw className="h-2.5 w-2.5" />
+                <span>
+                  مرحل:{' '}
+                  {privacyMode
+                    ? '••••'
+                    : carriedOver > 0
+                      ? `+${formatEGP(carriedOver, currencySymbol)}`
+                      : formatEGP(carriedOver, currencySymbol)}
+                </span>
+              </div>
+            ) : (
+              <p className="mt-1 text-[11px] font-medium text-emerald-700/80">
+                الميزانية المتاحة: {mask(totalAvailable)}
+              </p>
+            )}
+          </div>
+
+          {/* Total Spent */}
+          <div className="rounded-2xl bg-rose-50/75 p-3 ring-1 ring-rose-900/5">
+            <div className="flex items-center gap-1.5 text-xs font-semibold text-rose-800">
+              <span className="flex h-5 w-5 items-center justify-center rounded-full bg-rose-100 text-rose-700">
+                <ArrowUpRight className="h-3.5 w-3.5" />
+              </span>
+              <span className="truncate">إجمالي اللي اتصرف</span>
+            </div>
+            <p className="tabular-nums-clean mt-1.5 text-lg font-extrabold text-rose-900">
+              {mask(totalSpent)}
+            </p>
+            <div className="mt-1 flex flex-col gap-0.5 text-[11px] font-medium text-rose-700/90">
+              {isCurrentMonth && (
+                <span className="truncate">
+                  النهارده: <strong className="tabular-nums-clean">{mask(todaySpent)}</strong>
+                </span>
+              )}
+              <div className="flex items-center gap-1">
+                <TrendingDown className="h-3 w-3 shrink-0" />
+                <span className="truncate">
+                  متوسط اليوم: <strong className="tabular-nums-clean">{mask(dailyAverage)}</strong>
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+````
+
+---
+## `src/components/SavingsCard.tsx`
+
+````ts
+import { useState } from 'react';
+import { ArrowDownToLine, Check, Pencil, PiggyBank, Plus, Target, Trash2 } from 'lucide-react';
+import { SETTINGS_KEYS, setSetting, type SavingsGoal } from '../db/database';
+import { formatEGP } from '../utils/format';
+
+interface SavingsCardProps {
+  savingsBalance: number;
+  monthAdded: number;
+  monthWithdrawn: number;
+  savingsGoal: SavingsGoal | null;
+  privacyMode: boolean;
+  currencySymbol: string;
+  onAddToSavings: () => void;
+  onWithdrawFromSavings: () => void;
+  onToast: (msg: string) => void;
+}
+
+export function SavingsCard({
+  savingsBalance,
+  monthAdded,
+  monthWithdrawn,
+  savingsGoal,
+  privacyMode,
+  currencySymbol,
+  onAddToSavings,
+  onWithdrawFromSavings,
+  onToast,
+}: SavingsCardProps) {
+  const [editingGoal, setEditingGoal] = useState(false);
+  const [goalTitle, setGoalTitle] = useState(savingsGoal?.title ?? '');
+  const [goalTarget, setGoalTarget] = useState(
+    savingsGoal?.targetAmount ? String(savingsGoal.targetAmount) : '',
+  );
+
+  const mask = (amt: number) =>
+    privacyMode ? `•••• ${currencySymbol}` : formatEGP(amt, currencySymbol);
+
+  const openGoalEditor = () => {
+    setGoalTitle(savingsGoal?.title ?? '');
+    setGoalTarget(
+      savingsGoal?.targetAmount ? String(savingsGoal.targetAmount) : '',
+    );
+    setEditingGoal(true);
+  };
+
+  const handleSaveGoal = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const amount = Number.parseFloat(goalTarget);
+    if (!Number.isFinite(amount) || amount <= 0) {
+      onToast('اكتبي مبلغ هدف صحيح أكبر من صفر');
+      return;
+    }
+    const title = goalTitle.trim() || 'هدف التحويش';
+    await setSetting<SavingsGoal>(SETTINGS_KEYS.SAVINGS_GOAL, {
+      title,
+      targetAmount: Math.round(amount * 100) / 100,
+    });
+    setEditingGoal(false);
+    onToast('تم حفظ هدف التحويش ✓');
+  };
+
+  const handleClearGoal = async () => {
+    await setSetting<SavingsGoal | null>(SETTINGS_KEYS.SAVINGS_GOAL, null);
+    setEditingGoal(false);
+    onToast('تم مسح هدف التحويش');
+  };
+
+  const goalPct =
+    savingsGoal && savingsGoal.targetAmount > 0
+      ? Math.min(100, Math.round((savingsBalance / savingsGoal.targetAmount) * 100))
+      : 0;
+  const remainingForGoal = savingsGoal
+    ? Math.max(0, savingsGoal.targetAmount - savingsBalance)
+    : 0;
+
+  return (
+    <section
+      aria-label="صندوق التحويش والادخار"
+      className="rounded-3xl bg-white p-4 shadow-sm ring-1 ring-blue-900/10"
+    >
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-blue-50 text-blue-700">
+            <PiggyBank className="h-5 w-5" />
+          </span>
+          <div className="min-w-0">
+            <h2 className="text-sm font-extrabold text-slate-900">
+              صندوق التحويش والادخار
+            </h2>
+            <p className="truncate text-[11px] font-medium text-slate-500">
+              رصيد متراكم منفصل عن مصروف الشهر
+            </p>
+          </div>
+        </div>
+
+        <div className="shrink-0 text-left">
+          <p
+            dir="ltr"
+            className="tabular-nums-clean text-lg font-extrabold text-blue-700"
+          >
+            {mask(savingsBalance)}
+          </p>
+        </div>
+      </div>
+
+      {/* Savings Goal Progress or Prompt */}
+      {!editingGoal && savingsGoal && savingsGoal.targetAmount > 0 && (
+        <div className="mt-3 rounded-2xl bg-blue-50/60 p-2.5 ring-1 ring-blue-100">
+          <div className="flex items-center justify-between gap-2 text-xs">
+            <div className="flex min-w-0 items-center gap-1.5 font-bold text-blue-900">
+              <Target className="h-3.5 w-3.5 shrink-0 text-blue-600" />
+              <span className="truncate">{savingsGoal.title}</span>
+            </div>
+            <div className="flex shrink-0 items-center gap-1.5">
+              <span className="tabular-nums-clean font-extrabold text-blue-700">
+                {goalPct}%
+              </span>
+              <button
+                type="button"
+                onClick={openGoalEditor}
+                aria-label="تعديل هدف التحويش"
+                className="rounded-lg p-1 text-blue-600 hover:bg-blue-100"
+              >
+                <Pencil className="h-3 w-3" />
+              </button>
+            </div>
+          </div>
+
+          <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-blue-100">
+            <div
+              className="h-full rounded-full bg-blue-600 transition-all duration-500"
+              style={{ width: `${goalPct}%` }}
+            />
+          </div>
+
+          <div className="mt-1 flex items-center justify-between text-[11px] font-semibold text-blue-800/80">
+            <span>الهدف: {mask(savingsGoal.targetAmount)}</span>
+            <span>
+              {remainingForGoal === 0
+                ? 'تم تحقيق الهدف 🎉'
+                : `المتبقي: ${mask(remainingForGoal)}`}
+            </span>
+          </div>
+        </div>
+      )}
+
+      {!editingGoal && !savingsGoal && (
+        <div className="mt-2 flex items-center justify-between">
+          <button
+            type="button"
+            onClick={openGoalEditor}
+            className="inline-flex items-center gap-1 text-[11px] font-bold text-blue-700 hover:underline"
+          >
+            <Target className="h-3.5 w-3.5" />
+            <span>+ تحديد هدف للتحويش (اختياري)</span>
+          </button>
+        </div>
+      )}
+
+      {editingGoal && (
+        <form
+          onSubmit={handleSaveGoal}
+          className="mt-3 space-y-2 rounded-2xl bg-blue-50/70 p-3 ring-1 ring-blue-200"
+        >
+          <p className="text-xs font-extrabold text-blue-900">هدف صندوق التحويش</p>
+          <div className="grid grid-cols-2 gap-2">
+            <input
+              type="text"
+              value={goalTitle}
+              onChange={(e) => setGoalTitle(e.target.value)}
+              placeholder="مثال: مصاريف العيد"
+              className="rounded-xl border border-blue-200 bg-white px-2.5 py-2 text-xs font-bold text-slate-800 focus:border-blue-600 focus:outline-none"
+            />
+            <input
+              type="number"
+              inputMode="decimal"
+              value={goalTarget}
+              onChange={(e) => setGoalTarget(e.target.value)}
+              placeholder="المبلغ (مثال: 10000)"
+              className="rounded-xl border border-blue-200 bg-white px-2.5 py-2 text-xs font-bold text-slate-800 focus:border-blue-600 focus:outline-none"
+            />
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="submit"
+              className="flex flex-1 items-center justify-center gap-1 rounded-xl bg-blue-600 py-2 text-xs font-extrabold text-white active:scale-95"
+            >
+              <Check className="h-3.5 w-3.5" />
+              <span>حفظ الهدف</span>
+            </button>
+            {savingsGoal && (
+              <button
+                type="button"
+                onClick={handleClearGoal}
+                aria-label="حذف الهدف"
+                className="rounded-xl bg-rose-50 px-2.5 py-2 text-rose-600 ring-1 ring-rose-200"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setEditingGoal(false)}
+              className="rounded-xl bg-white px-3 py-2 text-xs font-bold text-slate-600 ring-1 ring-slate-200"
+            >
+              إلغاء
+            </button>
+          </div>
+        </form>
+      )}
+
+      {(monthAdded > 0 || monthWithdrawn > 0) && (
+        <div className="mt-2.5 flex flex-wrap items-center gap-2">
+          {monthAdded > 0 && (
+            <span className="tabular-nums-clean rounded-lg bg-blue-50 px-2 py-0.5 text-[11px] font-bold text-blue-800">
+              + حجز هذا الشهر: {mask(monthAdded)}
+            </span>
+          )}
+          {monthWithdrawn > 0 && (
+            <span className="tabular-nums-clean rounded-lg bg-amber-50 px-2 py-0.5 text-[11px] font-bold text-amber-800">
+              - سحب هذا الشهر: {mask(monthWithdrawn)}
+            </span>
+          )}
+        </div>
+      )}
+
+      <div className="mt-3 grid grid-cols-2 gap-2">
+        <button
+          type="button"
+          onClick={onAddToSavings}
+          className="flex items-center justify-center gap-1.5 rounded-xl bg-blue-600 py-2.5 text-xs font-extrabold text-white shadow-xs hover:bg-blue-700 active:scale-[0.98]"
+        >
+          <Plus className="h-4 w-4" />
+          <span>حجز للتحويش</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={onWithdrawFromSavings}
+          className="flex items-center justify-center gap-1.5 rounded-xl bg-blue-50 py-2.5 text-xs font-extrabold text-blue-800 ring-1 ring-blue-200 hover:bg-blue-100 active:scale-[0.98]"
+        >
+          <ArrowDownToLine className="h-4 w-4" />
+          <span>سحب للمصروف</span>
+        </button>
+      </div>
+    </section>
+  );
+}
+````
+
+---
+## `src/components/RecurringBillsCard.tsx`
+
+````ts
+import { useState } from 'react';
+import {
+  CalendarCheck2,
+  CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  Circle,
+  Plus,
+  Trash2,
+} from 'lucide-react';
+import type { ExpenseCategory } from '../constants/categories';
+import {
+  SETTINGS_KEYS,
+  setSetting,
+  type RecurringBill,
+  type Transaction,
+} from '../db/database';
+import { formatEGP } from '../utils/format';
+
+interface RecurringBillsCardProps {
+  bills: RecurringBill[];
+  monthTransactions: Transaction[];
+  categories: ExpenseCategory[];
+  privacyMode: boolean;
+  currencySymbol: string;
+  onPayBill: (bill: RecurringBill) => void;
+  onToast: (msg: string) => void;
+}
+
+export function RecurringBillsCard({
+  bills,
+  monthTransactions,
+  categories,
+  privacyMode,
+  currencySymbol,
+  onPayBill,
+  onToast,
+}: RecurringBillsCardProps) {
+  const [expanded, setExpanded] = useState(false);
+  const [isAdding, setIsAdding] = useState(false);
+  const [newName, setNewName] = useState('');
+  const [newCategoryId, setNewCategoryId] = useState(
+    categories.find((c) => c.id === 'bills')?.id ?? categories[0]?.id ?? 'bills',
+  );
+  const [newDefaultAmt, setNewDefaultAmt] = useState('');
+
+  const billStatuses = bills.map((bill) => {
+    const matched = monthTransactions.filter(
+      (tx) =>
+        tx.type === 'expense' &&
+        tx.note.trim().toLowerCase().includes(bill.name.trim().toLowerCase()),
+    );
+    const paidAmount = matched.reduce((acc, t) => acc + t.amount, 0);
+    return {
+      bill,
+      isPaid: matched.length > 0,
+      paidAmount,
+    };
+  });
+
+  const paidCount = billStatuses.filter((b) => b.isPaid).length;
+
+  const handleAddBill = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = newName.trim();
+    if (!trimmed) {
+      onToast('اكتبي اسم الالتزام أولاً');
+      return;
+    }
+    const parsedAmt = Number.parseFloat(newDefaultAmt);
+    const nextBill: RecurringBill = {
+      id: `bill_${Date.now()}`,
+      name: trimmed,
+      categoryId: newCategoryId,
+      defaultAmount: Number.isFinite(parsedAmt) && parsedAmt > 0 ? parsedAmt : undefined,
+    };
+    await setSetting(SETTINGS_KEYS.RECURRING_BILLS, [...bills, nextBill]);
+    setNewName('');
+    setNewDefaultAmt('');
+    setIsAdding(false);
+    onToast('تمت إضافة الالتزام الشهري ✓');
+  };
+
+  const handleDeleteBill = async (id: string) => {
+    await setSetting(
+      SETTINGS_KEYS.RECURRING_BILLS,
+      bills.filter((b) => b.id !== id),
+    );
+    onToast('تم حذف الالتزام');
+  };
+
+  return (
+    <section
+      aria-label="الالتزامات الشهرية الثابتة"
+      className="rounded-3xl bg-white p-4 shadow-sm ring-1 ring-slate-200/70"
+    >
+      <button
+        type="button"
+        onClick={() => setExpanded((prev) => !prev)}
+        className="flex w-full items-center justify-between gap-2 text-right"
+      >
+        <div className="flex items-center gap-2.5">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-700">
+            <CalendarCheck2 className="h-4.5 w-4.5" />
+          </span>
+          <div>
+            <h2 className="text-sm font-extrabold text-slate-900">
+              الالتزامات الشهرية الثابتة
+            </h2>
+            <p className="text-[11px] font-medium text-slate-500">
+              تم تسجيل {paidCount} من {bills.length} هذا الشهر
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <span
+            className={`tabular-nums-clean rounded-full px-2.5 py-0.5 text-[11px] font-extrabold ${
+              bills.length > 0 && paidCount === bills.length
+                ? 'bg-emerald-50 text-emerald-700'
+                : 'bg-amber-50 text-amber-800'
+            }`}
+          >
+            {paidCount}/{bills.length}
+          </span>
+          {expanded ? (
+            <ChevronUp className="h-4.5 w-4.5 text-slate-400" />
+          ) : (
+            <ChevronDown className="h-4.5 w-4.5 text-slate-400" />
+          )}
+        </div>
+      </button>
+
+      {expanded && (
+        <div className="mt-3.5 space-y-2 border-t border-slate-100 pt-3">
+          {billStatuses.map(({ bill, isPaid, paidAmount }) => (
+            <div
+              key={bill.id}
+              className={`flex items-center justify-between gap-2 rounded-2xl px-3 py-2.5 ring-1 ${
+                isPaid
+                  ? 'bg-emerald-50/50 ring-emerald-200/80'
+                  : 'bg-slate-50/70 ring-slate-200/70'
+              }`}
+            >
+              <div className="flex min-w-0 items-center gap-2">
+                {isPaid ? (
+                  <CheckCircle2 className="h-4.5 w-4.5 shrink-0 text-emerald-600" />
+                ) : (
+                  <Circle className="h-4.5 w-4.5 shrink-0 text-slate-400" />
+                )}
+                <div className="min-w-0">
+                  <p className="truncate text-xs font-bold text-slate-800">
+                    {bill.name}
+                  </p>
+                  {isPaid ? (
+                    <p className="tabular-nums-clean text-[11px] font-semibold text-emerald-700">
+                      مدفوع: {privacyMode ? `•••• ${currencySymbol}` : formatEGP(paidAmount, currencySymbol)}
+                    </p>
+                  ) : bill.defaultAmount ? (
+                    <p className="tabular-nums-clean text-[11px] text-slate-400">
+                      المعتاد: {privacyMode ? `•••• ${currencySymbol}` : formatEGP(bill.defaultAmount, currencySymbol)}
+                    </p>
+                  ) : null}
+                </div>
+              </div>
+
+              <div className="flex shrink-0 items-center gap-1.5">
+                {!isPaid && (
+                  <button
+                    type="button"
+                    onClick={() => onPayBill(bill)}
+                    className="rounded-xl bg-[#0F766E] px-2.5 py-1.5 text-[11px] font-extrabold text-white active:scale-95"
+                  >
+                    تسجيل الدفع
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => handleDeleteBill(bill.id)}
+                  aria-label={`حذف ${bill.name}`}
+                  className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            </div>
+          ))}
+
+          {isAdding ? (
+            <form
+              onSubmit={handleAddBill}
+              className="space-y-2 rounded-2xl bg-slate-50 p-3 ring-1 ring-slate-200"
+            >
+              <input
+                type="text"
+                value={newName}
+                onChange={(e) => setNewName(e.target.value)}
+                placeholder="اسم الالتزام (مثال: اشتراك الجيم)"
+                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-800 focus:border-teal-600 focus:outline-none"
+              />
+              <div className="grid grid-cols-2 gap-2">
+                <select
+                  value={newCategoryId}
+                  onChange={(e) => setNewCategoryId(e.target.value)}
+                  className="rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs font-bold text-slate-700 focus:border-teal-600 focus:outline-none"
+                >
+                  {categories.map((cat) => (
+                    <option key={cat.id} value={cat.id}>
+                      {cat.name}
+                    </option>
+                  ))}
+                </select>
+                <input
+                  type="number"
+                  inputMode="decimal"
+                  value={newDefaultAmt}
+                  onChange={(e) => setNewDefaultAmt(e.target.value)}
+                  placeholder="المبلغ المعتاد (اختياري)"
+                  className="rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs font-bold text-slate-800 focus:border-teal-600 focus:outline-none"
+                />
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="submit"
+                  className="flex-1 rounded-xl bg-teal-700 py-2 text-xs font-extrabold text-white active:scale-95"
+                >
+                  إضافة
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsAdding(false)}
+                  className="rounded-xl bg-white px-3 py-2 text-xs font-bold text-slate-600 ring-1 ring-slate-200"
+                >
+                  إلغاء
+                </button>
+              </div>
+            </form>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setIsAdding(true)}
+              className="flex w-full items-center justify-center gap-1 rounded-xl border border-dashed border-slate-300 py-2 text-xs font-bold text-slate-600 hover:bg-slate-50"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              <span>إضافة التزام شهري جديد</span>
+            </button>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}
+````
+
+---
+## `src/components/AnalyticsCard.tsx`
+
+````ts
+import { PieChart, X } from 'lucide-react';
+import { getCategoryIcon } from '../constants/categories';
+import { formatEGP, type CategorySummaryRow } from '../utils/format';
+
+interface AnalyticsCardProps {
+  breakdown: CategorySummaryRow[];
+  totalSpent: number;
+  selectedCategoryId: string | null;
+  privacyMode: boolean;
+  currencySymbol: string;
+  onSelectCategory: (categoryId: string | null) => void;
+}
+
+export function AnalyticsCard({
+  breakdown,
+  totalSpent,
+  selectedCategoryId,
+  privacyMode,
+  currencySymbol,
+  onSelectCategory,
+}: AnalyticsCardProps) {
+  if (totalSpent <= 0 || breakdown.length === 0) {
+    return (
+      <section
+        aria-label="تحليل مصاريف الشهر"
+        className="rounded-3xl bg-white p-5 shadow-sm ring-1 ring-slate-200/70"
+      >
+        <div className="flex items-center gap-2">
+          <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-teal-50 text-teal-700">
+            <PieChart className="h-4 w-4" />
+          </div>
+          <h2 className="text-base font-bold text-slate-900">تحليل مصاريف الشهر</h2>
+        </div>
+        <div className="mt-4 rounded-2xl border border-dashed border-slate-200 bg-slate-50/70 px-4 py-6 text-center">
+          <p className="text-sm font-semibold text-slate-600">
+            مفيش مصروفات متسجلة في الشهر ده لسه
+          </p>
+          <p className="mt-1 text-xs text-slate-400">
+            أول ما تسجلي أي مصروف هيظهرلك هنا رسم بياني وتوزيع النسب لكل بند
+          </p>
+        </div>
+      </section>
+    );
+  }
+
+  // SVG Donut geometry
+  const size = 168;
+  const strokeWidth = 24;
+  const radius = (size - strokeWidth) / 2;
+  const circumference = 2 * Math.PI * radius;
+
+  let cumulativeOffset = 0;
+  const segments = breakdown.map((row) => {
+    const fraction = totalSpent > 0 ? row.total / totalSpent : 0;
+    const dashLength = Math.max(0, fraction * circumference);
+    const gap = breakdown.length > 1 ? Math.min(3, dashLength * 0.25) : 0;
+    const visibleLength = Math.max(0, dashLength - gap);
+    const segment = {
+      row,
+      dashArray: `${visibleLength} ${circumference - visibleLength}`,
+      dashOffset: -cumulativeOffset,
+    };
+    cumulativeOffset += dashLength;
+    return segment;
+  });
+
+  return (
+    <section
+      aria-label="تحليل مصاريف الشهر"
+      className="rounded-3xl bg-white p-5 shadow-sm ring-1 ring-slate-200/70"
+    >
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-teal-50 text-teal-700">
+            <PieChart className="h-4 w-4" />
+          </div>
+          <div>
+            <h2 className="text-base font-bold text-slate-900">تحليل مصاريف الشهر</h2>
+            <p className="text-[11px] text-slate-500">اضغطي على أي بند لتصفية السجل</p>
+          </div>
+        </div>
+
+        {selectedCategoryId && (
+          <button
+            type="button"
+            onClick={() => onSelectCategory(null)}
+            className="inline-flex items-center gap-1 rounded-full bg-teal-50 px-3 py-1 text-xs font-bold text-teal-800 ring-1 ring-teal-200 active:scale-95"
+          >
+            <span>عرض الكل</span>
+            <X className="h-3.5 w-3.5" />
+          </button>
+        )}
+      </div>
+
+      {/* Centered Donut Chart */}
+      <div className="mt-4 flex justify-center">
+        <div className="relative flex items-center justify-center" style={{ width: size, height: size }}>
+          <svg
+            width={size}
+            height={size}
+            viewBox={`0 0 ${size} ${size}`}
+            className="-rotate-90 overflow-visible"
+            role="img"
+            aria-label="رسم بياني لتوزيع المصاريف"
+          >
+            <circle
+              cx={size / 2}
+              cy={size / 2}
+              r={radius}
+              fill="none"
+              stroke="#F1F5F9"
+              strokeWidth={strokeWidth}
+            />
+            {segments.map(({ row, dashArray, dashOffset }) => {
+              const isSelected = selectedCategoryId === row.category.id;
+              const isDimmed = selectedCategoryId !== null && !isSelected;
+              return (
+                <circle
+                  key={row.category.id}
+                  cx={size / 2}
+                  cy={size / 2}
+                  r={radius}
+                  fill="none"
+                  stroke={row.category.color}
+                  strokeWidth={isSelected ? strokeWidth + 4 : strokeWidth}
+                  strokeDasharray={dashArray}
+                  strokeDashoffset={dashOffset}
+                  strokeLinecap="butt"
+                  className="cursor-pointer transition-all duration-300"
+                  style={{ opacity: isDimmed ? 0.3 : 1 }}
+                  onClick={() =>
+                    onSelectCategory(isSelected ? null : row.category.id)
+                  }
+                />
+              );
+            })}
+          </svg>
+          <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-5 text-center">
+            <span className="text-[11px] font-semibold text-slate-500">إجمالي المصروف</span>
+            <span className="tabular-nums-clean mt-0.5 text-base font-extrabold text-slate-900">
+              {privacyMode ? `•••• ${currencySymbol}` : formatEGP(totalSpent, currencySymbol)}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      {/* Category Breakdown List (Highest to Lowest) */}
+      <div className="mt-5 space-y-2.5">
+        {breakdown.map((row) => {
+          const Icon = getCategoryIcon(row.category.icon);
+          const isSelected = selectedCategoryId === row.category.id;
+          const pctString = row.percentage.toFixed(1);
+
+          return (
+            <button
+              key={row.category.id}
+              type="button"
+              onClick={() => onSelectCategory(isSelected ? null : row.category.id)}
+              className={`w-full rounded-2xl p-2.5 text-right transition-all active:scale-[0.99] ${
+                isSelected
+                  ? 'bg-teal-50/70 ring-2 ring-teal-600'
+                  : 'bg-slate-50/70 hover:bg-slate-100/70 ring-1 ring-slate-200/60'
+              }`}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <span
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl"
+                    style={{
+                      backgroundColor: row.category.softBg,
+                      color: row.category.textColor,
+                    }}
+                  >
+                    <Icon className="h-4.5 w-4.5" />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-bold text-slate-800">
+                      {row.category.name}
+                    </p>
+                    <p className="text-[11px] text-slate-500">
+                      {row.count} {row.count === 1 ? 'عملية' : 'عمليات'}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="shrink-0 text-left">
+                  <p className="tabular-nums-clean text-sm font-extrabold text-slate-900">
+                    {privacyMode ? `•••• ${currencySymbol}` : formatEGP(row.total, currencySymbol)}
+                  </p>
+                  <p
+                    className="tabular-nums-clean text-xs font-bold"
+                    style={{ color: row.category.textColor }}
+                  >
+                    {pctString}%
+                  </p>
+                </div>
+              </div>
+
+              <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-200/70">
+                <div
+                  className="h-full rounded-full transition-all duration-500"
+                  style={{
+                    width: `${Math.min(100, Math.max(2, row.percentage))}%`,
+                    backgroundColor: row.category.color,
+                  }}
+                />
+              </div>
+            </button>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+````
+
+---
+## `src/components/LedgerList.tsx`
+
+````ts
+import { useMemo, useState } from 'react';
+import { ArrowDownLeft, Clock, PiggyBank, ReceiptText, Search, X } from 'lucide-react';
+import {
+  getCategoryIcon,
+  SAVINGS_WITHDRAW_METHOD,
+  type ExpenseCategory,
+} from '../constants/categories';
+import type { Transaction } from '../db/database';
+import {
+  formatDateHeaderArabic,
+  formatEGP,
+  formatTimeArabic,
+  toLocalDateKey,
+} from '../utils/format';
+
+export type LedgerFilterTab = 'all' | 'expense' | 'income';
+
+interface LedgerListProps {
+  transactions: Transaction[];
+  categoriesMap: Map<string, ExpenseCategory>;
+  selectedCategoryId: string | null;
+  privacyMode: boolean;
+  currencySymbol: string;
+  onClearCategoryFilter: () => void;
+  onEditTransaction: (tx: Transaction) => void;
+}
+
+export function LedgerList({
+  transactions,
+  categoriesMap,
+  selectedCategoryId,
+  privacyMode,
+  currencySymbol,
+  onClearCategoryFilter,
+  onEditTransaction,
+}: LedgerListProps) {
+  const [filterTab, setFilterTab] = useState<LedgerFilterTab>('all');
+  const [searchQuery, setSearchQuery] = useState('');
+
+  const filteredTransactions = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+
+    return [...transactions]
+      .sort(
+        (a, b) =>
+          new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime(),
+      )
+      .filter((tx) => {
+        if (selectedCategoryId) {
+          if (tx.type !== 'expense' || tx.categoryId !== selectedCategoryId) {
+            return false;
+          }
+        }
+        if (filterTab === 'expense' && tx.type !== 'expense') return false;
+        if (filterTab === 'income' && tx.type !== 'income') return false;
+
+        if (q) {
+          const catName = tx.categoryId
+            ? (categoriesMap.get(tx.categoryId)?.name ?? '')
+            : 'استلام مصروف';
+          const method = tx.paymentMethod ?? '';
+          const note = tx.note ?? '';
+          const haystack = `${catName} ${method} ${note}`.toLowerCase();
+          if (!haystack.includes(q)) return false;
+        }
+        return true;
+      });
+  }, [transactions, selectedCategoryId, filterTab, searchQuery, categoriesMap]);
+
+  const groupedByDate = useMemo(() => {
+    const groups = new Map<
+      string,
+      { dateKey: string; items: Transaction[]; daySpent: number; dayIncome: number }
+    >();
+
+    for (const tx of filteredTransactions) {
+      const dateKey = toLocalDateKey(tx.timestamp);
+      const existing = groups.get(dateKey);
+      if (existing) {
+        existing.items.push(tx);
+        if (tx.type === 'expense') existing.daySpent += tx.amount;
+        else existing.dayIncome += tx.amount;
+      } else {
+        groups.set(dateKey, {
+          dateKey,
+          items: [tx],
+          daySpent: tx.type === 'expense' ? tx.amount : 0,
+          dayIncome: tx.type === 'income' ? tx.amount : 0,
+        });
+      }
+    }
+
+    return Array.from(groups.values());
+  }, [filteredTransactions]);
+
+  const activeCategory = selectedCategoryId
+    ? categoriesMap.get(selectedCategoryId)
+    : undefined;
+
+  return (
+    <section
+      aria-label="سجل المصاريف والمبالغ المستلمة"
+      className="rounded-3xl bg-white p-5 shadow-sm ring-1 ring-slate-200/70"
+    >
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-teal-50 text-teal-700">
+            <ReceiptText className="h-4 w-4" />
+          </div>
+          <h2 className="text-base font-bold text-slate-900">
+            سجل المصاريف والمبالغ المستلمة
+          </h2>
+        </div>
+        <span className="tabular-nums-clean rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-bold text-slate-600">
+          {filteredTransactions.length}
+        </span>
+      </div>
+
+      {/* Selected Category Filter Chip */}
+      {activeCategory && (
+        <div className="mt-3 flex items-center justify-between rounded-2xl bg-teal-50 px-3 py-2 ring-1 ring-teal-200">
+          <span className="text-xs font-bold text-teal-900">
+            تصفية البند: {activeCategory.name}
+          </span>
+          <button
+            type="button"
+            onClick={onClearCategoryFilter}
+            className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-xs font-bold text-teal-800 shadow-xs active:scale-95"
+          >
+            <span>عرض الكل</span>
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      )}
+
+      {/* Filter Tabs */}
+      <div className="mt-3.5 grid grid-cols-3 gap-1.5 rounded-2xl bg-slate-100/90 p-1">
+        {(
+          [
+            { id: 'all', label: 'الكل' },
+            { id: 'expense', label: 'المصاريف' },
+            { id: 'income', label: 'المستلم' },
+          ] as const
+        ).map((tab) => {
+          const active = filterTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setFilterTab(tab.id)}
+              className={`rounded-xl py-2 text-xs font-extrabold transition-all ${
+                active
+                  ? 'bg-white text-teal-800 shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              {tab.label}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Search Box */}
+      <div className="relative mt-3">
+        <Search className="pointer-events-none absolute top-1/2 right-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
+        <input
+          type="text"
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          placeholder="ابحثي بالملاحظة أو اسم البند..."
+          className="w-full rounded-2xl border border-slate-200 bg-slate-50/70 py-2.5 pr-10 pl-9 text-sm font-medium text-slate-800 placeholder:text-slate-400 focus:border-teal-600 focus:bg-white focus:outline-none"
+        />
+        {searchQuery && (
+          <button
+            type="button"
+            aria-label="مسح البحث"
+            onClick={() => setSearchQuery('')}
+            className="absolute top-1/2 left-3 -translate-y-1/2 rounded-full p-0.5 text-slate-400 hover:text-slate-600"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        )}
+      </div>
+
+      {/* Grouped Entries */}
+      {groupedByDate.length === 0 ? (
+        <div className="mt-5 rounded-2xl border border-dashed border-slate-200 bg-slate-50/70 px-4 py-8 text-center">
+          <p className="text-sm font-bold text-slate-600">
+            {transactions.length === 0
+              ? 'السجل فاضي في الشهر ده'
+              : 'مفيش نتائج مطابقة للبحث أو التصفية'}
+          </p>
+          <p className="mt-1 text-xs text-slate-400">
+            {transactions.length === 0
+              ? 'اضغطي على "تسجيل مصروف" أو "استلام مصروف" فوق للبدء'
+              : 'جربي مسح كلمة البحث أو اختيار "الكل"'}
+          </p>
+        </div>
+      ) : (
+        <div className="mt-4 space-y-4">
+          {groupedByDate.map((group) => (
+            <div key={group.dateKey}>
+              {/* Date Group Header */}
+              <div className="mb-2 flex items-center justify-between px-1">
+                <span className="text-xs font-extrabold text-slate-600">
+                  {formatDateHeaderArabic(group.dateKey)}
+                </span>
+                <div className="flex items-center gap-2 text-[11px] font-bold">
+                  {group.dayIncome > 0 && (
+                    <span className="tabular-nums-clean text-emerald-700">
+                      {privacyMode ? '+ ••••' : `+ ${formatEGP(group.dayIncome, currencySymbol)}`}
+                    </span>
+                  )}
+                  {group.daySpent > 0 && (
+                    <span className="tabular-nums-clean text-rose-600">
+                      {privacyMode ? '- ••••' : `- ${formatEGP(group.daySpent, currencySymbol)}`}
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              {/* Rows */}
+              <div className="divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-100 bg-slate-50/40">
+                {group.items.map((tx) => {
+                  const isIncome = tx.type === 'income';
+                  const isSavingsWithdraw =
+                    isIncome && tx.paymentMethod === SAVINGS_WITHDRAW_METHOD;
+                  const cat = tx.categoryId
+                    ? categoriesMap.get(tx.categoryId)
+                    : undefined;
+                  const Icon = isSavingsWithdraw
+                    ? PiggyBank
+                    : isIncome
+                      ? ArrowDownLeft
+                      : getCategoryIcon(cat?.icon);
+
+                  return (
+                    <button
+                      key={tx.id ?? tx.timestamp}
+                      type="button"
+                      onClick={() => onEditTransaction(tx)}
+                      className="flex w-full items-center justify-between gap-3 bg-white px-3.5 py-3 text-right transition-colors hover:bg-slate-50/80 active:bg-slate-100/70"
+                    >
+                      <div className="flex min-w-0 items-center gap-3">
+                        <span
+                          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl"
+                          style={
+                            isSavingsWithdraw
+                              ? { backgroundColor: '#EFF6FF', color: '#1D4ED8' }
+                              : isIncome
+                                ? { backgroundColor: '#ECFDF5', color: '#059669' }
+                                : {
+                                    backgroundColor: cat?.softBg ?? '#F1F5F9',
+                                    color: cat?.textColor ?? '#334155',
+                                  }
+                          }
+                        >
+                          <Icon className="h-5 w-5" />
+                        </span>
+
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="truncate text-sm font-bold text-slate-900">
+                              {isSavingsWithdraw
+                                ? 'سحب من التحويش'
+                                : isIncome
+                                  ? 'استلام مصروف'
+                                  : (cat?.name ?? 'مصروف')}
+                            </span>
+                            {isIncome && tx.paymentMethod && !isSavingsWithdraw && (
+                              <span className="rounded-md bg-emerald-50 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700">
+                                {tx.paymentMethod}
+                              </span>
+                            )}
+                          </div>
+
+                          {tx.note && (
+                            <p className="mt-0.5 truncate text-xs font-medium text-slate-500">
+                              {tx.note}
+                            </p>
+                          )}
+
+                          <div className="mt-0.5 flex items-center gap-1 text-[11px] font-medium text-slate-400">
+                            <Clock className="h-3 w-3" />
+                            <span className="tabular-nums-clean">
+                              {formatTimeArabic(tx.timestamp)}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="shrink-0 text-left">
+                        <span
+                          dir="ltr"
+                          className={`tabular-nums-clean text-sm font-extrabold ${
+                            isIncome ? 'text-emerald-600' : 'text-rose-600'
+                          }`}
+                        >
+                          {privacyMode
+                            ? `•••• ${currencySymbol}`
+                            : `${isIncome ? '+' : '-'} ${formatEGP(tx.amount, currencySymbol)}`}
+                        </span>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+````
+
+---
+## `src/components/TransactionModal.tsx`
+
+````ts
+import { useEffect, useRef, useState } from 'react';
+import { CalendarClock, Check, PiggyBank, Trash2, Wallet, X } from 'lucide-react';
+import {
+  getCategoryIcon,
+  PAYMENT_METHODS,
+  SAVINGS_CATEGORY_ID,
+  SAVINGS_WITHDRAW_METHOD,
+  type ExpenseCategory,
+} from '../constants/categories';
+import type { CurrencyOption } from '../constants/currencies';
+import {
+  addTransaction,
+  deleteTransaction,
+  updateTransaction,
+  type Transaction,
+  type TransactionType,
+} from '../db/database';
+import {
+  formatDateTimeFullArabic,
+  formatEGP,
+  fromLocalDateTimeInputValue,
+  toLocalDateTimeInputValue,
+} from '../utils/format';
+
+export interface QuickNoteSuggestion {
+  note: string;
+  categoryId?: string;
+  paymentMethod?: string;
+}
+
+interface TransactionModalProps {
+  isOpen: boolean;
+  mode: TransactionType;
+  categories: ExpenseCategory[];
+  editingTransaction: Transaction | null;
+  initialCategoryId?: string | null;
+  initialPaymentMethod?: string | null;
+  initialNote?: string | null;
+  initialAmount?: number | null;
+  quickNotes?: QuickNoteSuggestion[];
+  availableSavings: number;
+  currency: CurrencyOption;
+  onClose: () => void;
+  onSuccess: (message: string) => void;
+}
+
+function normalizeNumericInput(raw: string): string {
+  const arabicDigits = '٠١٢٣٤٥٦٧٨٩';
+  const persianDigits = '۰۱۲۳۴۵۶۷۸۹';
+  let result = '';
+  for (const ch of raw) {
+    const arIdx = arabicDigits.indexOf(ch);
+    if (arIdx !== -1) {
+      result += String(arIdx);
+      continue;
+    }
+    const faIdx = persianDigits.indexOf(ch);
+    if (faIdx !== -1) {
+      result += String(faIdx);
+      continue;
+    }
+    if (ch === '٫' || ch === ',') {
+      result += '.';
+      continue;
+    }
+    result += ch;
+  }
+  return result.replace(/[^0-9.]/g, '');
+}
+
+export function TransactionModal({
+  isOpen,
+  mode,
+  categories,
+  editingTransaction,
+  initialCategoryId,
+  initialPaymentMethod,
+  initialNote,
+  initialAmount,
+  quickNotes = [],
+  availableSavings,
+  currency,
+  onClose,
+  onSuccess,
+}: TransactionModalProps) {
+  const isEditing = Boolean(editingTransaction?.id);
+  const activeType: TransactionType = editingTransaction?.type ?? mode;
+
+  const [amountText, setAmountText] = useState('');
+  const [categoryId, setCategoryId] = useState<string>('');
+  const [paymentMethod, setPaymentMethod] = useState<string>(PAYMENT_METHODS[0]);
+  const [note, setNote] = useState('');
+  const [dateTimeLocal, setDateTimeLocal] = useState('');
+  const [showDatePicker, setShowDatePicker] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
+
+  const amountInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+
+    if (editingTransaction) {
+      setAmountText(String(editingTransaction.amount));
+      setCategoryId(editingTransaction.categoryId ?? categories[0]?.id ?? '');
+      setPaymentMethod(editingTransaction.paymentMethod ?? PAYMENT_METHODS[0]);
+      setNote(editingTransaction.note ?? '');
+      setDateTimeLocal(toLocalDateTimeInputValue(editingTransaction.timestamp));
+      setShowDatePicker(true);
+    } else {
+      setAmountText(initialAmount && initialAmount > 0 ? String(initialAmount) : '');
+      setCategoryId(initialCategoryId || categories[0]?.id || '');
+      setPaymentMethod(initialPaymentMethod || PAYMENT_METHODS[0]);
+      setNote(initialNote || '');
+      setDateTimeLocal(toLocalDateTimeInputValue(new Date().toISOString()));
+      setShowDatePicker(mode === 'income');
+    }
+
+    setConfirmDelete(false);
+    setErrorMsg(null);
+    setIsSaving(false);
+
+    if (!editingTransaction) {
+      const timer = setTimeout(() => {
+        amountInputRef.current?.focus();
+      }, 80);
+      return () => clearTimeout(timer);
+    }
+  }, [
+    isOpen,
+    editingTransaction,
+    mode,
+    categories,
+    initialCategoryId,
+    initialPaymentMethod,
+    initialNote,
+    initialAmount,
+  ]);
+
+  if (!isOpen) return null;
+
+  const maxWithdrawableSavings =
+    editingTransaction?.type === 'income' &&
+    editingTransaction.paymentMethod === SAVINGS_WITHDRAW_METHOD
+      ? availableSavings + editingTransaction.amount
+      : availableSavings;
+
+  const isSavingsDeposit = activeType === 'expense' && categoryId === SAVINGS_CATEGORY_ID;
+  const isSavingsWithdraw =
+    activeType === 'income' && paymentMethod === SAVINGS_WITHDRAW_METHOD;
+
+  const handleAmountChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const cleaned = normalizeNumericInput(e.target.value);
+    const parts = cleaned.split('.');
+    const formatted =
+      parts.length > 2 ? `${parts[0]}.${parts.slice(1).join('')}` : cleaned;
+    setAmountText(formatted);
+    if (errorMsg) setErrorMsg(null);
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const parsedAmount = Number.parseFloat(amountText);
+    if (!Number.isFinite(parsedAmount) || parsedAmount <= 0) {
+      setErrorMsg('اكتبي مبلغ صحيح أكبر من صفر');
+      amountInputRef.current?.focus();
+      return;
+    }
+
+    if (activeType === 'expense' && !categoryId) {
+      setErrorMsg('اختاري بند المصروف أولاً');
+      return;
+    }
+
+    if (isSavingsWithdraw && parsedAmount > maxWithdrawableSavings) {
+      setErrorMsg(
+        maxWithdrawableSavings <= 0
+          ? `رصيد التحويش الحالي 0 ${currency.symbol} — أضيفي مبلغاً للتحويش أولاً`
+          : `الحد الأقصى المتاح للسحب من التحويش هو ${formatEGP(maxWithdrawableSavings, currency.symbol)}`,
+      );
+      amountInputRef.current?.focus();
+      return;
+    }
+
+    setIsSaving(true);
+    setErrorMsg(null);
+
+    try {
+      const isoTimestamp = fromLocalDateTimeInputValue(dateTimeLocal);
+
+      if (isEditing && editingTransaction?.id !== undefined) {
+        await updateTransaction(editingTransaction.id, {
+          type: activeType,
+          amount: parsedAmount,
+          categoryId: activeType === 'expense' ? categoryId : undefined,
+          paymentMethod: activeType === 'income' ? paymentMethod : undefined,
+          note,
+          timestamp: isoTimestamp,
+        });
+        onSuccess('تم حفظ التعديلات بنجاح ✓');
+      } else {
+        await addTransaction({
+          type: activeType,
+          amount: parsedAmount,
+          categoryId: activeType === 'expense' ? categoryId : undefined,
+          paymentMethod: activeType === 'income' ? paymentMethod : undefined,
+          note,
+          timestamp: isoTimestamp,
+        });
+        onSuccess(
+          isSavingsDeposit
+            ? 'تم حجز المبلغ في صندوق التحويش ✓'
+            : isSavingsWithdraw
+              ? 'تم السحب من التحويش وإضافته للرصيد ✓'
+              : activeType === 'expense'
+                ? 'تم تسجيل المصروف بنجاح ✓'
+                : 'تمت إضافة الرصيد بنجاح ✓',
+        );
+      }
+      onClose();
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'حدث خطأ أثناء الحفظ');
+      setIsSaving(false);
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!editingTransaction?.id) return;
+    if (!confirmDelete) {
+      setConfirmDelete(true);
+      return;
+    }
+
+    setIsSaving(true);
+    try {
+      await deleteTransaction(editingTransaction.id);
+      onSuccess('تم حذف العملية بنجاح');
+      onClose();
+    } catch {
+      setErrorMsg('تعذر حذف العملية');
+      setIsSaving(false);
+    }
+  };
+
+  const isExpense = activeType === 'expense';
+  const currentIsoPreview = fromLocalDateTimeInputValue(dateTimeLocal);
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/45 backdrop-blur-[2px] sm:items-center sm:p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-label={isExpense ? 'تسجيل مصروف' : 'استلام مصروف'}
+      onClick={onClose}
+    >
+      <div
+        className="animate-sheet-up safe-bottom max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-white p-5 shadow-2xl sm:rounded-3xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Drag Handle */}
+        <div className="mx-auto mb-3 h-1.5 w-12 rounded-full bg-slate-200 sm:hidden" />
+
+        {/* Header */}
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <span
+              className={`flex h-10 w-10 items-center justify-center rounded-2xl ${
+                isExpense
+                  ? 'bg-teal-50 text-teal-700'
+                  : 'bg-emerald-50 text-emerald-700'
+              }`}
+            >
+              <Wallet className="h-5 w-5" />
+            </span>
+            <div>
+              <h3 className="text-lg font-extrabold text-slate-900">
+                {isEditing
+                  ? isExpense
+                    ? 'تعديل المصروف'
+                    : 'تعديل المبلغ المستلم'
+                  : isSavingsDeposit
+                    ? 'حجز مبلغ للتحويش والادخار'
+                    : isSavingsWithdraw
+                      ? 'سحب من صندوق التحويش'
+                      : isExpense
+                        ? 'تسجيل مصروف جديد'
+                        : 'استلام مصروف (إضافة رصيد)'}
+              </h3>
+              <p className="text-xs text-slate-500">
+                {isSavingsDeposit
+                  ? 'يُخصم من متاح الشهر ويُضاف إلى رصيد التحويش المتراكم'
+                  : isSavingsWithdraw
+                    ? 'يُخصم من التحويش ويُضاف إلى رصيد الشهر الحالي'
+                    : isExpense
+                      ? 'اكتبي المبلغ واختاري البند في ثانية'
+                      : 'سجلي المبلغ اللي استلمتيه مع الطريقة والوقت'}
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="إغلاق"
+            className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-slate-500 hover:bg-slate-200 active:scale-95"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit} className="mt-4 space-y-4">
+          {/* Amount Input */}
+          <div
+            className={`rounded-2xl border-2 p-3.5 transition-colors ${
+              errorMsg
+                ? 'border-rose-400 bg-rose-50/40'
+                : isExpense
+                  ? 'border-teal-600/25 bg-teal-50/30 focus-within:border-teal-600'
+                  : 'border-emerald-600/25 bg-emerald-50/30 focus-within:border-emerald-600'
+            }`}
+          >
+            <label
+              htmlFor="tx-amount"
+              className="block text-xs font-bold text-slate-500"
+            >
+              {isExpense
+                ? `المبلغ المدفوع (${currency.symbol})`
+                : `المبلغ المستلم (${currency.symbol})`}
+            </label>
+            <div className="mt-1 flex items-center gap-2">
+              <input
+                ref={amountInputRef}
+                id="tx-amount"
+                type="text"
+                inputMode="decimal"
+                placeholder="0"
+                value={amountText}
+                onChange={handleAmountChange}
+                className="tabular-nums-clean w-full bg-transparent text-3xl font-extrabold text-slate-900 placeholder:text-slate-300 focus:outline-none"
+              />
+              <span className="shrink-0 rounded-xl bg-white px-3 py-1.5 text-sm font-extrabold text-slate-600 shadow-xs ring-1 ring-slate-200/70">
+                {currency.symbol}
+              </span>
+            </div>
+          </div>
+
+          {errorMsg && (
+            <p className="rounded-xl bg-rose-50 px-3 py-2 text-xs font-bold text-rose-700">
+              {errorMsg}
+            </p>
+          )}
+
+          {/* Quick Egyptian Banknote Amount Chips */}
+          {!isEditing && (
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-[11px] font-bold text-slate-400">مبالغ سريعة:</span>
+              {(isExpense ? currency.expensePresets : currency.incomePresets).map(
+                (preset) => (
+                  <button
+                    key={preset}
+                    type="button"
+                    onClick={() => {
+                      setAmountText(String(preset));
+                      if (errorMsg) setErrorMsg(null);
+                    }}
+                    className={`tabular-nums-clean rounded-xl px-2.5 py-1 text-xs font-extrabold transition-colors active:scale-95 ${
+                      amountText === String(preset)
+                        ? isExpense
+                          ? 'bg-teal-600 text-white'
+                          : 'bg-emerald-600 text-white'
+                        : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                    }`}
+                  >
+                    {preset}
+                  </button>
+                ),
+              )}
+            </div>
+          )}
+
+          {/* Expense Category Grid OR Income Payment Method Chips */}
+          {isExpense ? (
+            <div>
+              <label className="mb-2 block text-xs font-bold text-slate-600">
+                بند المصروف
+              </label>
+              <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+                {categories.map((cat) => {
+                  const Icon = getCategoryIcon(cat.icon);
+                  const selected = categoryId === cat.id;
+                  return (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      onClick={() => {
+                        setCategoryId(cat.id);
+                        if (errorMsg) setErrorMsg(null);
+                      }}
+                      className={`relative flex flex-col items-center justify-center gap-1.5 rounded-2xl p-2.5 text-center transition-all active:scale-95 ${
+                        selected
+                          ? 'bg-teal-50 ring-2 ring-teal-600 shadow-xs'
+                          : 'bg-slate-50/90 ring-1 ring-slate-200/70 hover:bg-slate-100'
+                      }`}
+                    >
+                      {selected && (
+                        <span className="absolute top-1.5 left-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-teal-600 text-white">
+                          <Check className="h-2.5 w-2.5" />
+                        </span>
+                      )}
+                      <span
+                        className="flex h-9 w-9 items-center justify-center rounded-xl"
+                        style={{
+                          backgroundColor: cat.softBg,
+                          color: cat.textColor,
+                        }}
+                      >
+                        <Icon className="h-4.5 w-4.5" />
+                      </span>
+                      <span className="line-clamp-2 text-[11px] leading-tight font-bold text-slate-800">
+                        {cat.name}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ) : (
+            <div>
+              <label className="mb-2 block text-xs font-bold text-slate-600">
+                طريقة الاستلام
+              </label>
+              <div className="grid grid-cols-2 gap-2">
+                {PAYMENT_METHODS.map((method) => {
+                  const selected = paymentMethod === method;
+                  const isSavingsOption = method === SAVINGS_WITHDRAW_METHOD;
+                  return (
+                    <button
+                      key={method}
+                      type="button"
+                      onClick={() => {
+                        setPaymentMethod(method);
+                        if (errorMsg) setErrorMsg(null);
+                      }}
+                      className={`flex items-center justify-center gap-1.5 rounded-2xl px-3 py-3 text-xs font-bold transition-all active:scale-95 ${
+                        isSavingsOption ? 'col-span-2' : ''
+                      } ${
+                        selected
+                          ? isSavingsOption
+                            ? 'bg-blue-600 text-white shadow-sm'
+                            : 'bg-emerald-600 text-white shadow-sm'
+                          : isSavingsOption
+                            ? 'bg-blue-50 text-blue-800 ring-1 ring-blue-200 hover:bg-blue-100'
+                            : 'bg-slate-50 text-slate-700 ring-1 ring-slate-200 hover:bg-slate-100'
+                      }`}
+                    >
+                      {selected ? (
+                        <Check className="h-3.5 w-3.5 shrink-0" />
+                      ) : isSavingsOption ? (
+                        <PiggyBank className="h-3.5 w-3.5 shrink-0" />
+                      ) : null}
+                      <span className="truncate">{method}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {isSavingsWithdraw && (
+                <div className="mt-2 flex items-center justify-between rounded-xl bg-blue-50 px-3 py-2 text-xs font-bold text-blue-800 ring-1 ring-blue-200">
+                  <span>رصيد التحويش المتاح للسحب:</span>
+                  <span className="tabular-nums-clean font-extrabold">
+                    {formatEGP(maxWithdrawableSavings, currency.symbol)}
+                  </span>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Note Input + 1-Tap Quick Notes */}
+          <div>
+            <label
+              htmlFor="tx-note"
+              className="mb-1.5 block text-xs font-bold text-slate-600"
+            >
+              ملاحظة (اختياري)
+            </label>
+            <input
+              id="tx-note"
+              type="text"
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              placeholder={
+                isSavingsDeposit
+                  ? 'مثال: تحويش من مصروف الأسبوع'
+                  : isSavingsWithdraw
+                    ? 'مثال: سحب لمصاريف طارئة'
+                    : isExpense
+                      ? 'مثال: فرخة وخضار من السوق'
+                      : 'مثال: مصروف الأسبوع الأول'
+              }
+              className="w-full rounded-2xl border border-slate-200 bg-slate-50/70 px-3.5 py-3 text-sm font-medium text-slate-800 placeholder:text-slate-400 focus:border-teal-600 focus:bg-white focus:outline-none"
+            />
+            {quickNotes.length > 0 && (
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {quickNotes.map((item) => {
+                  const isActive = note.trim() === item.note;
+                  return (
+                    <button
+                      key={item.note}
+                      type="button"
+                      onClick={() => {
+                        setNote(item.note);
+                        if (isExpense && item.categoryId) {
+                          setCategoryId(item.categoryId);
+                        } else if (!isExpense && item.paymentMethod) {
+                          setPaymentMethod(item.paymentMethod);
+                        }
+                      }}
+                      className={`rounded-full px-2.5 py-1 text-[11px] font-bold transition-colors active:scale-95 ${
+                        isActive
+                          ? 'bg-teal-600 text-white'
+                          : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                      }`}
+                    >
+                      {item.note}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          {/* Date & Time Picker */}
+          <div className="rounded-2xl bg-slate-50/80 p-3 ring-1 ring-slate-200/70">
+            <button
+              type="button"
+              onClick={() => setShowDatePicker((prev) => !prev)}
+              className="flex w-full items-center justify-between gap-2 text-xs font-bold text-slate-600"
+            >
+              <span className="flex items-center gap-1.5">
+                <CalendarClock className="h-4 w-4 text-teal-700" />
+                <span>
+                  {!isEditing && !showDatePicker
+                    ? 'الوقت: الآن — اضغطي للتعديل'
+                    : `الوقت: ${formatDateTimeFullArabic(currentIsoPreview)}`}
+                </span>
+              </span>
+              <span className="text-teal-700">
+                {showDatePicker ? 'إخفاء' : 'تعديل'}
+              </span>
+            </button>
+
+            {showDatePicker && (
+              <div className="mt-2.5">
+                <input
+                  type="datetime-local"
+                  value={dateTimeLocal}
+                  onChange={(e) => setDateTimeLocal(e.target.value)}
+                  className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-800 focus:border-teal-600 focus:outline-none"
+                />
+              </div>
+            )}
+          </div>
+
+          {/* Primary Save Button */}
+          <button
+            type="submit"
+            disabled={isSaving}
+            className={`flex w-full items-center justify-center gap-2 rounded-2xl py-4 text-base font-extrabold text-white shadow-md transition-all active:scale-[0.98] disabled:opacity-60 ${
+              isExpense
+                ? 'bg-[#0F766E] hover:bg-teal-800 shadow-teal-900/15'
+                : 'bg-[#059669] hover:bg-emerald-700 shadow-emerald-900/15'
+            }`}
+          >
+            <Check className="h-5 w-5" />
+            <span>
+              {isEditing
+                ? 'حفظ التعديلات'
+                : isSavingsDeposit
+                  ? 'حجز في التحويش'
+                  : isSavingsWithdraw
+                    ? 'سحب وإضافة للرصيد'
+                    : isExpense
+                      ? 'حفظ المصروف'
+                      : 'إضافة للرصيد'}
+            </span>
+          </button>
+
+          {/* Delete button when editing */}
+          {isEditing && (
+            <div className="pt-1">
+              {!confirmDelete ? (
+                <button
+                  type="button"
+                  onClick={() => setConfirmDelete(true)}
+                  className="flex w-full items-center justify-center gap-1.5 rounded-2xl border border-rose-200 bg-rose-50/70 py-3 text-sm font-bold text-rose-700 hover:bg-rose-100 active:scale-[0.98]"
+                >
+                  <Trash2 className="h-4 w-4" />
+                  <span>حذف العملية</span>
+                </button>
+              ) : (
+                <div className="flex items-center gap-2 rounded-2xl border border-rose-300 bg-rose-50 p-2">
+                  <button
+                    type="button"
+                    disabled={isSaving}
+                    onClick={handleDelete}
+                    className="flex-1 rounded-xl bg-rose-600 py-2.5 text-sm font-extrabold text-white active:scale-95"
+                  >
+                    تأكيد الحذف نهائياً
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDelete(false)}
+                    className="rounded-xl bg-white px-4 py-2.5 text-sm font-bold text-slate-700 ring-1 ring-slate-200 active:scale-95"
+                  >
+                    إلغاء
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+        </form>
+      </div>
+    </div>
+  );
+}
+````
+
+---
+## `src/components/ExportShareModal.tsx`
+
+````ts
+import { useState } from 'react';
+import {
+  Copy,
+  FileSpreadsheet,
+  FileText,
+  Loader2,
+  MessageCircle,
+  Share2,
+  X,
+} from 'lucide-react';
+import type { MonthlyExportData } from '../utils/exportReports';
+import { markBackupCompleted } from '../db/database';
+import { formatMonthArabic, generateWhatsAppSummary } from '../utils/format';
+
+interface ExportShareModalProps {
+  isOpen: boolean;
+  data: MonthlyExportData;
+  onClose: () => void;
+  onToast: (message: string) => void;
+}
+
+export function ExportShareModal({
+  isOpen,
+  data,
+  onClose,
+  onToast,
+}: ExportShareModalProps) {
+  const [busyAction, setBusyAction] = useState<'pdf' | 'xlsx' | null>(null);
+
+  if (!isOpen) return null;
+
+  const monthTitle = formatMonthArabic(data.monthKey);
+
+  const buildSummaryText = () =>
+    generateWhatsAppSummary({
+      monthKey: data.monthKey,
+      monthIncome: data.monthIncome,
+      carriedOver: data.carriedOver,
+      carryOverEnabled: data.carryOverEnabled,
+      totalSpent: data.totalSpent,
+      remaining: data.remaining,
+      savingsBalance: data.savingsBalance,
+      currencySymbol: data.currencySymbol,
+      categoriesBreakdown: data.breakdown,
+    });
+
+  const copySummaryToClipboard = async (text: string) => {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+    } else {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      document.execCommand('copy');
+      document.body.removeChild(textarea);
+    }
+  };
+
+  const handleCopyOnly = async () => {
+    try {
+      await copySummaryToClipboard(buildSummaryText());
+      onToast('تم نسخ ملخص الشهر للواتساب ✓');
+      onClose();
+    } catch {
+      onToast('تعذر نسخ الملخص');
+    }
+  };
+
+  const handleWhatsAppShare = async () => {
+    const text = buildSummaryText();
+    if (typeof navigator.share === 'function') {
+      try {
+        await navigator.share({
+          title: `ملخص مصروف البيت - ${monthTitle}`,
+          text,
+        });
+        onClose();
+        return;
+      } catch (err) {
+        if (err instanceof Error && err.name === 'AbortError') return;
+      }
+    }
+    await handleCopyOnly();
+  };
+
+  const handleExportPdf = async () => {
+    setBusyAction('pdf');
+    try {
+      const { exportMonthToPdf } = await import('../utils/exportReports');
+      const result = await exportMonthToPdf(data);
+      if (result === 'shared') {
+        await markBackupCompleted();
+        onToast('تمت مشاركة ملف PDF ✓');
+        onClose();
+      } else if (result === 'downloaded') {
+        await markBackupCompleted();
+        onToast('تم حفظ ملف PDF بنجاح ✓');
+        onClose();
+      }
+    } catch {
+      onToast('تعذر إنشاء ملف PDF');
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  const handleExportXlsx = async () => {
+    setBusyAction('xlsx');
+    try {
+      const { exportMonthToXlsx } = await import('../utils/exportReports');
+      const result = await exportMonthToXlsx(data);
+      if (result === 'shared') {
+        await markBackupCompleted();
+        onToast('تمت مشاركة ملف Excel ✓');
+        onClose();
+      } else if (result === 'downloaded') {
+        await markBackupCompleted();
+        onToast('تم حفظ ملف Excel (.xlsx) بنجاح ✓');
+        onClose();
+      }
+    } catch {
+      onToast('تعذر إنشاء ملف Excel');
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/45 backdrop-blur-[2px] sm:items-center sm:p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-label="تصدير ومشاركة ملخص الشهر"
+      onClick={onClose}
+    >
+      <div
+        className="animate-sheet-up safe-bottom max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-white p-5 shadow-2xl sm:rounded-3xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="mx-auto mb-3 h-1.5 w-12 rounded-full bg-slate-200 sm:hidden" />
+
+        {/* Header */}
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-teal-50 text-teal-700">
+              <Share2 className="h-5 w-5" />
+            </span>
+            <div>
+              <h3 className="text-lg font-extrabold text-slate-900">
+                مشاركة وتصدير التقرير
+              </h3>
+              <p className="text-xs font-medium text-slate-500">
+                ملخص شهر {monthTitle}
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="إغلاق"
+            className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-slate-500 hover:bg-slate-200 active:scale-95"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+
+        {/* Options */}
+        <div className="mt-4 space-y-3">
+          {/* WhatsApp Summary */}
+          <div className="rounded-2xl border border-emerald-200/80 bg-emerald-50/50 p-3.5">
+            <div className="flex items-center gap-3">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#059669] text-white shadow-xs">
+                <MessageCircle className="h-5 w-5" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-extrabold text-slate-900">
+                  ملخص الواتساب النصي
+                </p>
+                <p className="text-xs text-slate-500">
+                  رسالة منسقة بالإجمالي ونسب كل بند جاهزة للإرسال
+                </p>
+              </div>
+            </div>
+
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                disabled={busyAction !== null}
+                onClick={handleWhatsAppShare}
+                className="flex items-center justify-center gap-1.5 rounded-xl bg-[#059669] py-2.5 text-xs font-extrabold text-white shadow-xs hover:bg-emerald-700 active:scale-95 disabled:opacity-60"
+              >
+                <Share2 className="h-4 w-4" />
+                <span>مشاركة الآن</span>
+              </button>
+
+              <button
+                type="button"
+                disabled={busyAction !== null}
+                onClick={handleCopyOnly}
+                className="flex items-center justify-center gap-1.5 rounded-xl bg-white py-2.5 text-xs font-extrabold text-emerald-800 ring-1 ring-emerald-300 hover:bg-emerald-50 active:scale-95 disabled:opacity-60"
+              >
+                <Copy className="h-4 w-4" />
+                <span>نسخ النص</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Export PDF */}
+          <button
+            type="button"
+            disabled={busyAction !== null}
+            onClick={handleExportPdf}
+            className="flex w-full items-center gap-3.5 rounded-2xl border border-rose-200/80 bg-rose-50/45 p-3.5 text-right transition-colors hover:bg-rose-50 active:scale-[0.99] disabled:opacity-60"
+          >
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-rose-600 text-white shadow-xs">
+              {busyAction === 'pdf' ? (
+                <Loader2 className="h-5 w-5 animate-spin" />
+              ) : (
+                <FileText className="h-5 w-5" />
+              )}
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-extrabold text-slate-900">
+                تصدير / حفظ كملف PDF
+              </p>
+              <p className="text-xs text-slate-500">
+                تقرير منسق بالملخص وتفاصيل البنود وسجل العمليات للطباعة أو المشاركة
+              </p>
+            </div>
+          </button>
+
+          {/* Export Excel (XLSX) */}
+          <button
+            type="button"
+            disabled={busyAction !== null}
+            onClick={handleExportXlsx}
+            className="flex w-full items-center gap-3.5 rounded-2xl border border-teal-200/80 bg-teal-50/45 p-3.5 text-right transition-colors hover:bg-teal-50 active:scale-[0.99] disabled:opacity-60"
+          >
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#0F766E] text-white shadow-xs">
+              {busyAction === 'xlsx' ? (
+                <Loader2 className="h-5 w-5 animate-spin" />
+              ) : (
+                <FileSpreadsheet className="h-5 w-5" />
+              )}
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-extrabold text-slate-900">
+                تصدير / حفظ كملف Excel (.xlsx)
+              </p>
+              <p className="text-xs text-slate-500">
+                ملف إكسل بصفحتين: ملخص الشهر + جدول العمليات الكامل بالعربي
+              </p>
+            </div>
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+````
+
+---
+## `src/components/SettingsModal.tsx`
+
+````ts
+import { useRef, useState } from 'react';
+import {
+  AlertTriangle,
+  Bell,
+  Check,
+  CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  Coins,
+  Download,
+  ExternalLink,
+  Pencil,
+  Plus,
+  RefreshCw,
+  RotateCcw,
+  Shield,
+  Smartphone,
+  Trash2,
+  Upload,
+  X,
+} from 'lucide-react';
+import { SUPPORTED_CURRENCIES } from '../constants/currencies';
+import {
+  CATEGORY_COLOR_PRESETS,
+  getCategoryIcon,
+  ICON_PICKER_OPTIONS,
+  type CategoryIconName,
+  type ExpenseCategory,
+} from '../constants/categories';
+import {
+  exportBackupJson,
+  importBackupJson,
+  markBackupCompleted,
+  resetCategoriesToDefault,
+  resetMonthTransactions,
+  saveCategories,
+  SETTINGS_KEYS,
+  setSetting,
+} from '../db/database';
+import {
+  isNativeCapacitorApp,
+  syncDailyReminderNotification,
+} from '../utils/notifications';
+import { formatMonthArabic } from '../utils/format';
+
+interface SettingsModalProps {
+  isOpen: boolean;
+  monthKey: string;
+  carryOverEnabled: boolean;
+  dailyReminderEnabled: boolean;
+  currencyCode: string;
+  categories: ExpenseCategory[];
+  isAppInstalled: boolean;
+  canPromptInstall: boolean;
+  onInstallApp: () => void;
+  onClose: () => void;
+  onToast: (message: string) => void;
+}
+
+export function SettingsModal({
+  isOpen,
+  monthKey,
+  carryOverEnabled,
+  dailyReminderEnabled,
+  currencyCode,
+  categories,
+  isAppInstalled,
+  canPromptInstall,
+  onInstallApp,
+  onClose,
+  onToast,
+}: SettingsModalProps) {
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const [showCategoriesEditor, setShowCategoriesEditor] = useState(false);
+  const [editingCatId, setEditingCatId] = useState<string | null>(null);
+  const [isAddingCategory, setIsAddingCategory] = useState(false);
+  const [catName, setCatName] = useState('');
+  const [catSubtitle, setCatSubtitle] = useState('');
+  const [catIcon, setCatIcon] = useState<CategoryIconName>('wallet');
+  const [catColorIdx, setCatColorIdx] = useState(0);
+
+  const [pendingImportText, setPendingImportText] = useState<string | null>(null);
+  const [pendingImportFileName, setPendingImportFileName] = useState<string>('');
+  const [confirmResetMonth, setConfirmResetMonth] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [isBusy, setIsBusy] = useState(false);
+
+  if (!isOpen) return null;
+
+  const handleToggleCarryOver = async () => {
+    await setSetting(SETTINGS_KEYS.CARRY_OVER_ENABLED, !carryOverEnabled);
+    onToast(
+      !carryOverEnabled
+        ? 'تم تفعيل ترحيل الرصيد من الشهر السابق'
+        : 'تم إيقاف ترحيل الرصيد',
+    );
+  };
+
+  const handleCurrencyChange = async (nextCode: string) => {
+    await setSetting(SETTINGS_KEYS.CURRENCY, nextCode);
+    const chosen = SUPPORTED_CURRENCIES.find((c) => c.code === nextCode);
+    onToast(`تم تغيير العملة إلى ${chosen?.label ?? nextCode} ✓`);
+  };
+
+  const handleToggleDailyReminder = async () => {
+    const nextVal = !dailyReminderEnabled;
+    const res = await syncDailyReminderNotification(nextVal);
+    if (res.status === 'denied') {
+      onToast('يرجى السماح بالإشعارات من إعدادات الهاتف');
+      return;
+    }
+    await setSetting(SETTINGS_KEYS.DAILY_REMINDER_ENABLED, nextVal);
+    if (res.status === 'web-only' && nextVal) {
+      onToast('تم حفظ التفضيل (يعمل التذكير تلقائياً داخل نسخة الـ APK)');
+    } else {
+      onToast(
+        nextVal
+          ? 'تم تفعيل التذكير اليومي الساعة 9 مساءً ✓'
+          : 'تم إيقاف التذكير اليومي',
+      );
+    }
+  };
+
+  const handleExportJson = async () => {
+    setIsBusy(true);
+    setErrorMsg(null);
+    try {
+      const jsonStr = await exportBackupJson();
+      const fileName = `masrouf-el-beit-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8' });
+
+      // Web Share API with file fallback to download link (WebView & Capacitor safe)
+      const file = new File([blob], fileName, { type: 'application/json' });
+      const nav = navigator as Navigator & {
+        canShare?: (data?: ShareData) => boolean;
+      };
+
+      if (typeof nav.share === 'function' && nav.canShare?.({ files: [file] })) {
+        try {
+          await nav.share({
+            title: 'نسخة احتياطية - مصروف البيت',
+            files: [file],
+          });
+          await markBackupCompleted();
+          onToast('تمت مشاركة النسخة الاحتياطية ✓');
+          setIsBusy(false);
+          return;
+        } catch (shareErr) {
+          // If user cancelled or WebView rejected file share, fall through to download
+          if (shareErr instanceof Error && shareErr.name === 'AbortError') {
+            setIsBusy(false);
+            return;
+          }
+        }
+      }
+
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.download = fileName;
+      document.body.appendChild(anchor);
+      anchor.click();
+      document.body.removeChild(anchor);
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+      await markBackupCompleted();
+      onToast('تم تنزيل ملف النسخة الاحتياطية ✓');
+    } catch {
+      setErrorMsg('تعذر تصدير النسخة الاحتياطية');
+    } finally {
+      setIsBusy(false);
+    }
+  };
+
+  const handleFileSelected = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
+    try {
+      const text = await file.text();
+      setPendingImportText(text);
+      setPendingImportFileName(file.name);
+      setErrorMsg(null);
+    } catch {
+      setErrorMsg('تعذر قراءة الملف المختار');
+    }
+  };
+
+  const handleConfirmImport = async () => {
+    if (!pendingImportText) return;
+    setIsBusy(true);
+    setErrorMsg(null);
+    try {
+      const { transactionsCount } = await importBackupJson(pendingImportText);
+      setPendingImportText(null);
+      setPendingImportFileName('');
+      onToast(`تمت استعادة ${transactionsCount} عملية بنجاح ✓`);
+      onClose();
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error ? err.message : 'ملف النسخة الاحتياطية غير صالح',
+      );
+    } finally {
+      setIsBusy(false);
+    }
+  };
+
+  const handleResetMonth = async () => {
+    setIsBusy(true);
+    setErrorMsg(null);
+    try {
+      const deletedCount = await resetMonthTransactions(monthKey);
+      setConfirmResetMonth(false);
+      onToast(
+        deletedCount > 0
+          ? `تم مسح ${deletedCount} عملية من شهر ${formatMonthArabic(monthKey)}`
+          : 'لا توجد عمليات لمسحها في هذا الشهر',
+      );
+      onClose();
+    } catch {
+      setErrorMsg('تعذر تصفير الشهر');
+    } finally {
+      setIsBusy(false);
+    }
+  };
+
+  const startAddCategory = () => {
+    setIsAddingCategory(true);
+    setEditingCatId(null);
+    setCatName('');
+    setCatSubtitle('');
+    setCatIcon('wallet');
+    setCatColorIdx(0);
+  };
+
+  const startEditCategory = (cat: ExpenseCategory) => {
+    setIsAddingCategory(false);
+    setEditingCatId(cat.id);
+    setCatName(cat.name);
+    setCatSubtitle(cat.subtitle);
+    setCatIcon(cat.icon);
+    const idx = CATEGORY_COLOR_PRESETS.findIndex((p) => p.color === cat.color);
+    setCatColorIdx(idx >= 0 ? idx : 0);
+  };
+
+  const handleSaveCategory = async () => {
+    const trimmed = catName.trim();
+    if (!trimmed) {
+      setErrorMsg('اكتبي اسم البند أولاً');
+      return;
+    }
+
+    const preset = CATEGORY_COLOR_PRESETS[catColorIdx] ?? CATEGORY_COLOR_PRESETS[0];
+
+    if (isAddingCategory) {
+      const newCategory: ExpenseCategory = {
+        id: `custom_${Date.now()}`,
+        name: trimmed,
+        subtitle: catSubtitle.trim() || 'بند مخصص',
+        icon: catIcon,
+        color: preset.color,
+        softBg: preset.softBg,
+        textColor: preset.textColor,
+        ringColor: preset.ringColor,
+        isCustom: true,
+      };
+      await saveCategories([...categories, newCategory]);
+      setIsAddingCategory(false);
+      onToast('تمت إضافة البند الجديد ✓');
+    } else if (editingCatId) {
+      const updated = categories.map((c) =>
+        c.id === editingCatId
+          ? {
+              ...c,
+              name: trimmed,
+              subtitle: catSubtitle.trim() || c.subtitle,
+              icon: catIcon,
+              color: preset.color,
+              softBg: preset.softBg,
+              textColor: preset.textColor,
+              ringColor: preset.ringColor,
+            }
+          : c,
+      );
+      await saveCategories(updated);
+      setEditingCatId(null);
+      onToast('تم تعديل البند ✓');
+    }
+    setErrorMsg(null);
+  };
+
+  const handleDeleteCustomCategory = async (catId: string) => {
+    if (categories.length <= 1) return;
+    await saveCategories(categories.filter((c) => c.id !== catId));
+    onToast('تم حذف البند');
+  };
+
+  const handleResetCategories = async () => {
+    await resetCategoriesToDefault();
+    setEditingCatId(null);
+    setIsAddingCategory(false);
+    onToast('تمت استعادة البنود الافتراضية ✓');
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/45 backdrop-blur-[2px] sm:items-center sm:p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-label="الإعدادات والنسخ الاحتياطي"
+      onClick={onClose}
+    >
+      <div
+        className="animate-sheet-up safe-bottom max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-white p-5 shadow-2xl sm:rounded-3xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="mx-auto mb-3 h-1.5 w-12 rounded-full bg-slate-200 sm:hidden" />
+
+        {/* Header */}
+        <div className="flex items-center justify-between gap-2">
+          <div>
+            <h3 className="text-lg font-extrabold text-slate-900">
+              الإعدادات والنسخ الاحتياطي
+            </h3>
+            <p className="text-xs text-slate-500">
+              بياناتك محفوظة على جهازك 100% بدون إنترنت
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="إغلاق"
+            className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-slate-500 hover:bg-slate-200 active:scale-95"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+
+        {errorMsg && (
+          <div className="mt-3 rounded-2xl bg-rose-50 px-3.5 py-2.5 text-xs font-bold text-rose-700 ring-1 ring-rose-200">
+            {errorMsg}
+          </div>
+        )}
+
+        <div className="mt-4 space-y-3.5">
+          {/* Install App Locally (PWA) */}
+          <div className="rounded-2xl border border-teal-200/80 bg-teal-50/50 p-3.5">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-start gap-2.5">
+                <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#0F766E] text-white">
+                  {isAppInstalled ? (
+                    <CheckCircle2 className="h-4 w-4" />
+                  ) : (
+                    <Smartphone className="h-4 w-4" />
+                  )}
+                </span>
+                <div>
+                  <p className="text-sm font-bold text-slate-900">
+                    {isAppInstalled
+                      ? 'التطبيق مثبت ويعمل محلياً'
+                      : 'تحميل التطبيق على الموبايل'}
+                  </p>
+                  <p className="mt-0.5 text-xs text-slate-500">
+                    {isAppInstalled
+                      ? 'التطبيق يعمل الآن بشكل مستقل بدون إنترنت 100%'
+                      : canPromptInstall
+                        ? 'ثبتي التطبيق على الشاشة الرئيسية ليعمل أوفلاين بدون سيرفر'
+                        : 'أضيفي التطبيق للشاشة الرئيسية ليعمل محلياً بدون إنترنت'}
+                  </p>
+                </div>
+              </div>
+
+              {!isAppInstalled && (
+                <button
+                  type="button"
+                  onClick={onInstallApp}
+                  className="shrink-0 rounded-xl bg-[#0F766E] px-3 py-2 text-xs font-extrabold text-white shadow-xs hover:bg-teal-800 active:scale-95"
+                >
+                  تثبيت
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Currency Selector */}
+          <div className="flex items-center justify-between gap-3 rounded-2xl bg-slate-50/90 p-3.5 ring-1 ring-slate-200/70">
+            <div className="flex items-start gap-2.5">
+              <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
+                <Coins className="h-4 w-4" />
+              </span>
+              <div>
+                <p className="text-sm font-bold text-slate-900">العملة المستخدمة</p>
+                <p className="mt-0.5 text-xs text-slate-500">
+                  اختاري عملة بلدك للعرض والتقارير
+                </p>
+              </div>
+            </div>
+
+            <select
+              value={currencyCode}
+              onChange={(e) => void handleCurrencyChange(e.target.value)}
+              aria-label="العملة المستخدمة"
+              className="rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs font-extrabold text-slate-800 focus:border-teal-600 focus:outline-none"
+            >
+              {SUPPORTED_CURRENCIES.map((cur) => (
+                <option key={cur.code} value={cur.code}>
+                  {cur.label}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {/* Carry Over Setting */}
+          <div className="flex items-center justify-between gap-3 rounded-2xl bg-slate-50/90 p-3.5 ring-1 ring-slate-200/70">
+            <div className="flex items-start gap-2.5">
+              <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-teal-50 text-teal-700">
+                <RefreshCw className="h-4 w-4" />
+              </span>
+              <div>
+                <p className="text-sm font-bold text-slate-900">
+                  ترحيل الرصيد المتبقي من الشهر السابق
+                </p>
+                <p className="mt-0.5 text-xs text-slate-500">
+                  يضيف ما تبقى (أو العجز) من الشهور السابقة تلقائياً للشهر الحالي
+                </p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              role="switch"
+              aria-checked={carryOverEnabled}
+              onClick={handleToggleCarryOver}
+              className={`relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full transition-colors ${
+                carryOverEnabled ? 'bg-teal-600' : 'bg-slate-300'
+              }`}
+            >
+              <span
+                className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform ${
+                  carryOverEnabled ? '-translate-x-6' : '-translate-x-1'
+                }`}
+              />
+            </button>
+          </div>
+
+          {/* Daily 9 PM Reminder (Capacitor APK) */}
+          <div className="flex items-center justify-between gap-3 rounded-2xl bg-slate-50/90 p-3.5 ring-1 ring-slate-200/70">
+            <div className="flex items-start gap-2.5">
+              <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-700">
+                <Bell className="h-4 w-4" />
+              </span>
+              <div>
+                <p className="text-sm font-bold text-slate-900">
+                  تذكير يومي الساعة 9 مساءً
+                </p>
+                <p className="mt-0.5 text-xs text-slate-500">
+                  {isNativeCapacitorApp()
+                    ? 'إشعار يومي: هل سجّلتي مصاريف النهارده؟'
+                    : 'تذكير محلي يومي (يعمل تلقائياً عند التغليف كـ Android APK)'}
+                </p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              role="switch"
+              aria-checked={dailyReminderEnabled}
+              onClick={handleToggleDailyReminder}
+              className={`relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full transition-colors ${
+                dailyReminderEnabled ? 'bg-teal-600' : 'bg-slate-300'
+              }`}
+            >
+              <span
+                className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform ${
+                  dailyReminderEnabled ? '-translate-x-6' : '-translate-x-1'
+                }`}
+              />
+            </button>
+          </div>
+
+          {/* Categories Editor Collapsible */}
+          <div className="rounded-2xl bg-slate-50/90 p-3.5 ring-1 ring-slate-200/70">
+            <button
+              type="button"
+              onClick={() => setShowCategoriesEditor((prev) => !prev)}
+              className="flex w-full items-center justify-between text-right"
+            >
+              <div>
+                <p className="text-sm font-bold text-slate-900">
+                  بنود المصاريف ({categories.length})
+                </p>
+                <p className="text-xs text-slate-500">
+                  تعديل أسماء البنود أو إضافة بند جديد
+                </p>
+              </div>
+              {showCategoriesEditor ? (
+                <ChevronUp className="h-5 w-5 text-slate-500" />
+              ) : (
+                <ChevronDown className="h-5 w-5 text-slate-500" />
+              )}
+            </button>
+
+            {showCategoriesEditor && (
+              <div className="mt-3 space-y-2.5 border-t border-slate-200/70 pt-3">
+                {/* Add / Edit Category Form */}
+                {(isAddingCategory || editingCatId) && (
+                  <div className="space-y-2.5 rounded-2xl bg-white p-3 ring-1 ring-teal-200">
+                    <p className="text-xs font-extrabold text-teal-800">
+                      {isAddingCategory ? 'إضافة بند جديد' : 'تعديل البند'}
+                    </p>
+                    <input
+                      type="text"
+                      value={catName}
+                      onChange={(e) => setCatName(e.target.value)}
+                      placeholder="اسم البند (مثال: مصروفات العربية)"
+                      className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-bold text-slate-800 focus:border-teal-600 focus:outline-none"
+                    />
+                    <input
+                      type="text"
+                      value={catSubtitle}
+                      onChange={(e) => setCatSubtitle(e.target.value)}
+                      placeholder="وصف مختصر (اختياري)"
+                      className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-medium text-slate-700 focus:border-teal-600 focus:outline-none"
+                    />
+
+                    {/* Color swatches */}
+                    <div className="flex flex-wrap gap-1.5 pt-1">
+                      {CATEGORY_COLOR_PRESETS.map((preset, idx) => (
+                        <button
+                          key={preset.id}
+                          type="button"
+                          onClick={() => setCatColorIdx(idx)}
+                          className={`h-6 w-6 rounded-full transition-transform ${
+                            catColorIdx === idx
+                              ? 'scale-110 ring-2 ring-slate-800 ring-offset-1'
+                              : ''
+                          }`}
+                          style={{ backgroundColor: preset.color }}
+                          aria-label={preset.id}
+                        />
+                      ))}
+                    </div>
+
+                    {/* Icon picker */}
+                    <div className="flex flex-wrap gap-1.5 pt-1">
+                      {ICON_PICKER_OPTIONS.map((opt) => {
+                        const IconComp = getCategoryIcon(opt.name);
+                        const active = catIcon === opt.name;
+                        return (
+                          <button
+                            key={opt.name}
+                            type="button"
+                            onClick={() => setCatIcon(opt.name)}
+                            title={opt.label}
+                            className={`flex h-8 w-8 items-center justify-center rounded-xl transition-all ${
+                              active
+                                ? 'bg-teal-600 text-white'
+                                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                            }`}
+                          >
+                            <IconComp className="h-4 w-4" />
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    <div className="flex items-center gap-2 pt-1">
+                      <button
+                        type="button"
+                        onClick={handleSaveCategory}
+                        className="flex flex-1 items-center justify-center gap-1 rounded-xl bg-teal-600 py-2 text-xs font-extrabold text-white active:scale-95"
+                      >
+                        <Check className="h-3.5 w-3.5" />
+                        <span>حفظ</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsAddingCategory(false);
+                          setEditingCatId(null);
+                        }}
+                        className="rounded-xl bg-slate-100 px-3 py-2 text-xs font-bold text-slate-600"
+                      >
+                        إلغاء
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                <div className="max-h-52 space-y-1.5 overflow-y-auto pl-1">
+                  {categories.map((cat) => {
+                    const Icon = getCategoryIcon(cat.icon);
+                    return (
+                      <div
+                        key={cat.id}
+                        className="flex items-center justify-between gap-2 rounded-xl bg-white px-2.5 py-2 ring-1 ring-slate-200/60"
+                      >
+                        <div className="flex min-w-0 items-center gap-2">
+                          <span
+                            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg"
+                            style={{
+                              backgroundColor: cat.softBg,
+                              color: cat.textColor,
+                            }}
+                          >
+                            <Icon className="h-3.5 w-3.5" />
+                          </span>
+                          <span className="truncate text-xs font-bold text-slate-800">
+                            {cat.name}
+                          </span>
+                        </div>
+                        <div className="flex shrink-0 items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => startEditCategory(cat)}
+                            aria-label={`تعديل ${cat.name}`}
+                            className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100"
+                          >
+                            <Pencil className="h-3.5 w-3.5" />
+                          </button>
+                          {cat.isCustom && (
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteCustomCategory(cat.id)}
+                              aria-label={`حذف ${cat.name}`}
+                              className="rounded-lg p-1.5 text-rose-500 hover:bg-rose-50"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <div className="flex items-center justify-between gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={startAddCategory}
+                    className="inline-flex items-center gap-1 rounded-xl bg-teal-600 px-3 py-2 text-xs font-extrabold text-white active:scale-95"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    <span>إضافة بند جديد</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleResetCategories}
+                    className="inline-flex items-center gap-1 rounded-xl bg-white px-3 py-2 text-xs font-bold text-slate-600 ring-1 ring-slate-200 hover:bg-slate-100"
+                  >
+                    <RotateCcw className="h-3.5 w-3.5" />
+                    <span>استعادة الافتراضي</span>
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Backup & Restore */}
+          <div className="rounded-2xl bg-slate-50/90 p-3.5 ring-1 ring-slate-200/70">
+            <p className="text-sm font-bold text-slate-900">النسخ الاحتياطي</p>
+            <p className="mt-0.5 text-xs text-slate-500">
+              احفظي نسخة من بياناتك على الموبايل أو استعيدي نسخة سابقة
+            </p>
+
+            <div className="mt-3 grid grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                disabled={isBusy}
+                onClick={handleExportJson}
+                className="flex items-center justify-center gap-1.5 rounded-xl bg-teal-700 py-2.5 text-xs font-extrabold text-white shadow-xs active:scale-95 disabled:opacity-60"
+              >
+                <Download className="h-4 w-4" />
+                <span>تصدير JSON</span>
+              </button>
+
+              <button
+                type="button"
+                disabled={isBusy}
+                onClick={() => fileInputRef.current?.click()}
+                className="flex items-center justify-center gap-1.5 rounded-xl bg-white py-2.5 text-xs font-extrabold text-slate-800 ring-1 ring-slate-300 hover:bg-slate-100 active:scale-95 disabled:opacity-60"
+              >
+                <Upload className="h-4 w-4" />
+                <span>استيراد JSON</span>
+              </button>
+            </div>
+
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="application/json,.json"
+              onChange={handleFileSelected}
+              className="hidden"
+            />
+
+            {pendingImportText && (
+              <div className="mt-3 rounded-xl border border-amber-300 bg-amber-50 p-3">
+                <p className="text-xs font-bold text-amber-900">
+                  استبدال البيانات الحالية بالملف: {pendingImportFileName}؟
+                </p>
+                <div className="mt-2 flex items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={isBusy}
+                    onClick={handleConfirmImport}
+                    className="flex-1 rounded-lg bg-amber-600 py-2 text-xs font-extrabold text-white active:scale-95"
+                  >
+                    نعم، استعادة الآن
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPendingImportText(null);
+                      setPendingImportFileName('');
+                    }}
+                    className="rounded-lg bg-white px-3 py-2 text-xs font-bold text-slate-700 ring-1 ring-slate-200"
+                  >
+                    إلغاء
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Reset Selected Month */}
+          <div className="rounded-2xl border border-rose-200/80 bg-rose-50/40 p-3.5">
+            {!confirmResetMonth ? (
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <p className="text-sm font-bold text-rose-900">
+                    تصفير شهر {formatMonthArabic(monthKey)}
+                  </p>
+                  <p className="text-xs text-rose-700/80">
+                    حذف جميع المصاريف والمبالغ المستلمة في هذا الشهر فقط
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setConfirmResetMonth(true)}
+                  className="shrink-0 rounded-xl bg-white px-3 py-2 text-xs font-extrabold text-rose-700 ring-1 ring-rose-300 hover:bg-rose-100 active:scale-95"
+                >
+                  تصفير الشهر
+                </button>
+              </div>
+            ) : (
+              <div className="space-y-2.5">
+                <div className="flex items-start gap-2 text-xs font-bold text-rose-800">
+                  <AlertTriangle className="h-4 w-4 shrink-0" />
+                  <span>
+                    هل أنتِ متأكدة من مسح كل عمليات شهر {formatMonthArabic(monthKey)}؟ لا يمكن التراجع بعد الحذف.
+                  </span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={isBusy}
+                    onClick={handleResetMonth}
+                    className="flex-1 rounded-xl bg-rose-600 py-2.5 text-xs font-extrabold text-white active:scale-95"
+                  >
+                    تأكيد مسح الشهر
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmResetMonth(false)}
+                    className="rounded-xl bg-white px-4 py-2.5 text-xs font-bold text-slate-700 ring-1 ring-slate-200"
+                  >
+                    إلغاء
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Privacy Policy Link */}
+          <a
+            href="./privacy.html"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center justify-between rounded-2xl bg-slate-50/90 px-3.5 py-3 text-xs font-bold text-slate-700 ring-1 ring-slate-200/70 hover:bg-slate-100"
+          >
+            <span className="flex items-center gap-2">
+              <Shield className="h-4 w-4 text-teal-700" />
+              <span>سياسة الخصوصية (Privacy Policy)</span>
+            </span>
+            <ExternalLink className="h-3.5 w-3.5 text-slate-400" />
+          </a>
+        </div>
+      </div>
+    </div>
+  );
+}
+````
+
+---
+## `src/components/InstallGuideModal.tsx`
+
+````ts
+import { CheckCircle2, MoreVertical, Share, Smartphone, X } from 'lucide-react';
+
+interface InstallGuideModalProps {
+  isOpen: boolean;
+  isInstalled: boolean;
+  onClose: () => void;
+}
+
+export function InstallGuideModal({
+  isOpen,
+  isInstalled,
+  onClose,
+}: InstallGuideModalProps) {
+  if (!isOpen) return null;
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/45 backdrop-blur-[2px] sm:items-center sm:p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-label="تثبيت التطبيق على الموبايل"
+      onClick={onClose}
+    >
+      <div
+        className="animate-sheet-up safe-bottom w-full max-w-md rounded-t-3xl bg-white p-5 shadow-2xl sm:rounded-3xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="mx-auto mb-3 h-1.5 w-12 rounded-full bg-slate-200 sm:hidden" />
+
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-teal-50 text-teal-700">
+              <Smartphone className="h-5 w-5" />
+            </span>
+            <div>
+              <h3 className="text-base font-extrabold text-slate-900">
+                تحميل وتثبيت التطبيق على الموبايل
+              </h3>
+              <p className="text-xs text-slate-500">
+                ليعمل كتطبيق مستقل بدون إنترنت 100%
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="إغلاق"
+            className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-slate-500 hover:bg-slate-200 active:scale-95"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+
+        {isInstalled ? (
+          <div className="mt-4 flex items-center gap-2.5 rounded-2xl bg-emerald-50 p-4 text-emerald-900 ring-1 ring-emerald-200">
+            <CheckCircle2 className="h-6 w-6 shrink-0 text-emerald-600" />
+            <p className="text-sm font-bold">
+              التطبيق مثبت بالفعل ويعمل بشكل محلي كامل بدون إنترنت!
+            </p>
+          </div>
+        ) : (
+          <div className="mt-4 space-y-3 text-right">
+            <div className="rounded-2xl bg-slate-50 p-3.5 ring-1 ring-slate-200/70">
+              <p className="text-xs font-extrabold text-teal-800">
+                على أندرويد (Google Chrome):
+              </p>
+              <ol className="mt-1.5 space-y-1 text-xs font-medium text-slate-600">
+                <li className="flex items-center gap-1.5">
+                  <span>1. اضغطي على قائمة المتصفح بالأعلى</span>
+                  <MoreVertical className="inline h-3.5 w-3.5 text-slate-700" />
+                </li>
+                <li>2. اختاري <strong>"تثبيت التطبيق"</strong> أو <strong>"إضافة إلى الشاشة الرئيسية"</strong></li>
+                <li>3. اضغطي <strong>"تثبيت"</strong> — وسيظهر كأيقونة تطبيق على الموبايل ويعمل بدون إنترنت.</li>
+              </ol>
+            </div>
+
+            <div className="rounded-2xl bg-slate-50 p-3.5 ring-1 ring-slate-200/70">
+              <p className="text-xs font-extrabold text-slate-700">
+                على آيفون (Safari):
+              </p>
+              <ol className="mt-1.5 space-y-1 text-xs font-medium text-slate-600">
+                <li className="flex items-center gap-1.5">
+                  <span>1. اضغطي على زر المشاركة بالأسفل</span>
+                  <Share className="inline h-3.5 w-3.5 text-slate-700" />
+                </li>
+                <li>2. اختاري <strong>"إضافة إلى الصفحة الرئيسية"</strong> (Add to Home Screen).</li>
+              </ol>
+            </div>
+          </div>
+        )}
+
+        <button
+          type="button"
+          onClick={onClose}
+          className="mt-4 w-full rounded-2xl bg-[#0F766E] py-3 text-sm font-extrabold text-white active:scale-[0.98]"
+        >
+          فهمت
+        </button>
+      </div>
+    </div>
+  );
+}
+````
+
+---
+## `android/app/build.gradle`
+
+````groovy
+apply plugin: 'com.android.application'
+
+android {
+    namespace "com.masroufelbeit.app"
+    compileSdk rootProject.ext.compileSdkVersion
+    defaultConfig {
+        applicationId "com.masroufelbeit.app"
+        minSdkVersion rootProject.ext.minSdkVersion
+        targetSdkVersion rootProject.ext.targetSdkVersion
+        versionCode 4
+        versionName "1.0.4"
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        aaptOptions {
+             // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
+             // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
+            ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+        }
+    }
+    signingConfigs {
+        release {
+            def keystorePath = System.getenv("ANDROID_KEYSTORE_PATH")
+            if (keystorePath && file(keystorePath).exists()) {
+                storeFile file(keystorePath)
+                storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("ANDROID_KEY_ALIAS")
+                keyPassword System.getenv("ANDROID_KEY_PASSWORD")
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            def keystorePath = System.getenv("ANDROID_KEYSTORE_PATH")
+            if (keystorePath && file(keystorePath).exists()) {
+                signingConfig signingConfigs.release
+            }
+        }
+    }
+}
+
+repositories {
+    flatDir{
+        dirs '../capacitor-cordova-android-plugins/src/main/libs', 'libs'
+    }
+}
+
+dependencies {
+    implementation fileTree(include: ['*.jar'], dir: 'libs')
+    implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
+    implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
+    implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
+    implementation project(':capacitor-android')
+    testImplementation "junit:junit:$junitVersion"
+    androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
+    androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
+    implementation project(':capacitor-cordova-android-plugins')
+}
+
+apply from: 'capacitor.build.gradle'
+
+try {
+    def servicesJSON = file('google-services.json')
+    if (servicesJSON.text) {
+        apply plugin: 'com.google.gms.google-services'
+    }
+} catch(Exception e) {
+    logger.info("google-services.json not found, google-services plugin not applied. Push Notifications won't work")
+}
+````
+
+---
+## `android/app/src/main/AndroidManifest.xml`
+
+````xml
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application
+        android:allowBackup="true"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:theme="@style/AppTheme">
+
+        <activity
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode|navigation"
+            android:name=".MainActivity"
+            android:label="@string/title_activity_main"
+            android:theme="@style/AppTheme.NoActionBarLaunch"
+            android:launchMode="singleTask"
+            android:exported="true">
+
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+
+        </activity>
+
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths"></meta-data>
+        </provider>
+    </application>
+
+    <!-- Permissions -->
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+</manifest>
+````
+
+---
+## `android/app/src/main/res/values/ic_launcher_background.xml`
+
+````xml
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ic_launcher_background">#0F766E</color>
+</resources>
+````
+
+---
+## `android/app/src/main/res/values/strings.xml`
+
+````xml
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">مصروف البيت</string>
+    <string name="title_activity_main">مصروف البيت</string>
+    <string name="package_name">com.masroufelbeit.app</string>
+    <string name="custom_url_scheme">com.masroufelbeit.app</string>
+</resources>
+````
+
+---
+## Binary Assets Generator (`public/*.png` & `android/app/src/main/res/mipmap-*/drawable*/splash.png`)
+
+بعد تشغيل `npm install && npm run build && npx cap add android`، شغّل هذا السكربت عبر Node.js لتوليد أيقونات PWA وأيقونات وشاشات الأندرويد المخصصة بالكامل بدون أي مكتبات خارجية:
+
+````js
+const fs = require("fs");
+const zlib = require("zlib");
+
+function crc32(buf) {
+  let c = 0xffffffff;
+  for (let i = 0; i < buf.length; i++) {
+    c ^= buf[i];
+    for (let k = 0; k < 8; k++) c = (c >>> 1) ^ (0xedb88320 & -(c & 1));
+  }
+  return (c ^ 0xffffffff) >>> 0;
+}
+function makeChunk(type, data) {
+  const len = Buffer.alloc(4);
+  len.writeUInt32BE(data.length, 0);
+  const typeBuf = Buffer.from(type, "ascii");
+  const crcBuf = Buffer.alloc(4);
+  crcBuf.writeUInt32BE(crc32(Buffer.concat([typeBuf, data])), 0);
+  return Buffer.concat([len, typeBuf, data, crcBuf]);
+}
+function encodePNG(width, height, rgba) {
+  const sig = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(width, 0);
+  ihdr.writeUInt32BE(height, 4);
+  ihdr[8] = 8; ihdr[9] = 6;
+  const stride = width * 4;
+  const raw = Buffer.alloc((stride + 1) * height);
+  for (let y = 0; y < height; y++) {
+    raw[y * (stride + 1)] = 0;
+    rgba.copy(raw, y * (stride + 1) + 1, y * stride, (y + 1) * stride);
+  }
+  const idat = zlib.deflateSync(raw, { level: 9 });
+  return Buffer.concat([sig, makeChunk("IHDR", ihdr), makeChunk("IDAT", idat), makeChunk("IEND", Buffer.alloc(0))]);
+}
+function sdRoundedBox(px, py, cx, cy, hw, hh, r) {
+  const dx = Math.abs(px - cx) - hw + r;
+  const dy = Math.abs(py - cy) - hh + r;
+  return Math.hypot(Math.max(dx, 0), Math.max(dy, 0)) + Math.min(Math.max(dx, dy), 0) - r;
+}
+function sdSegment(px, py, x1, y1, x2, y2) {
+  const dx = x2 - x1, dy = y2 - y1;
+  const t = Math.max(0, Math.min(1, ((px - x1) * dx + (py - y1) * dy) / (dx * dx + dy * dy)));
+  return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
+}
+function blendOver(rgba, idx, r, g, b, alpha) {
+  const a = Math.max(0, Math.min(1, alpha));
+  if (a <= 0) return;
+  const dstA = rgba[idx + 3] / 255;
+  const outA = a + dstA * (1 - a);
+  if (outA <= 0) return;
+  rgba[idx] = Math.round((r * a + rgba[idx] * dstA * (1 - a)) / outA);
+  rgba[idx + 1] = Math.round((g * a + rgba[idx + 1] * dstA * (1 - a)) / outA);
+  rgba[idx + 2] = Math.round((b * a + rgba[idx + 2] * dstA * (1 - a)) / outA);
+  rgba[idx + 3] = Math.round(outA * 255);
+}
+function drawEmblemPixel(rgba, idx, px, py, aa) {
+  const dRoof1 = sdSegment(px, py, 116, 230, 256, 116) - 14;
+  const dRoof2 = sdSegment(px, py, 256, 116, 396, 230) - 14;
+  const dRoof = Math.min(dRoof1, dRoof2);
+  if (dRoof < aa) blendOver(rgba, idx, 167, 243, 208, 1 - Math.max(0, dRoof) / aa);
+  const dBody = sdRoundedBox(px, py, 256, 304, 124, 86, 36);
+  if (dBody < aa) {
+    const wt = Math.max(0, Math.min(1, (py - 218) / 172));
+    blendOver(rgba, idx, Math.round(255 * (1 - wt) + 230 * wt), Math.round(255 * (1 - wt) + 244 * wt), Math.round(255 * (1 - wt) + 241 * wt), 1 - Math.max(0, dBody) / aa);
+  }
+  const dLine1 = sdRoundedBox(px, py, 206, 277, 38, 9, 9);
+  if (dLine1 < aa) blendOver(rgba, idx, 15, 118, 110, 0.22 * (1 - Math.max(0, dLine1) / aa));
+  const dLine2 = sdRoundedBox(px, py, 194, 311, 26, 9, 9);
+  if (dLine2 < aa) blendOver(rgba, idx, 15, 118, 110, 0.16 * (1 - Math.max(0, dLine2) / aa));
+  const dClasp = sdRoundedBox(px, py, 335, 304, 57, 28, 22);
+  if (dClasp < aa) blendOver(rgba, idx, 16, 185, 129, 1 - Math.max(0, dClasp) / aa);
+  const dDot = Math.hypot(px - 310, py - 304) - 12;
+  if (dDot < aa) blendOver(rgba, idx, 255, 255, 255, 1 - Math.max(0, dDot) / aa);
+}
+function renderFullIcon(size, outPath) {
+  const rgba = Buffer.alloc(size * size * 4);
+  const scale = size / 512, aa = 1.2 / scale;
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const px = (x + 0.5) / scale, py = (y + 0.5) / scale, idx = (y * size + x) * 4;
+      const t = (px + py) / 1024;
+      rgba[idx] = Math.round(15 * (1 - t) + 13 * t);
+      rgba[idx + 1] = Math.round(118 * (1 - t) + 92 * t);
+      rgba[idx + 2] = Math.round(110 * (1 - t) + 86 * t);
+      rgba[idx + 3] = 255;
+      drawEmblemPixel(rgba, idx, px, py, aa);
+    }
+  }
+  fs.writeFileSync(outPath, encodePNG(size, size, rgba));
+}
+function renderLauncherIcon(size, shape, outPath) {
+  const rgba = Buffer.alloc(size * size * 4);
+  const scale = size / 512, aa = 1.3 / scale;
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const px = (x + 0.5) / scale, py = (y + 0.5) / scale, idx = (y * size + x) * 4;
+      if (shape === "foreground") {
+        drawEmblemPixel(rgba, idx, (px - 256) / 0.66 + 256, (py - 256) / 0.66 + 256, aa / 0.66);
+      } else {
+        const dMask = shape === "round"
+          ? Math.hypot(px - 256, py - 256) - 244
+          : sdRoundedBox(px, py, 256, 256, 236, 236, 56);
+        const maskAlpha = dMask < aa ? 1 - Math.max(0, dMask) / aa : 0;
+        if (maskAlpha > 0) {
+          const t = (px + py) / 1024;
+          blendOver(rgba, idx, Math.round(15 * (1 - t) + 13 * t), Math.round(118 * (1 - t) + 92 * t), Math.round(110 * (1 - t) + 86 * t), maskAlpha);
+          if (maskAlpha > 0.95) drawEmblemPixel(rgba, idx, (px - 256) / 0.92 + 256, (py - 256) / 0.92 + 256, aa / 0.92);
+        }
+      }
+    }
+  }
+  fs.writeFileSync(outPath, encodePNG(size, size, rgba));
+}
+function renderSplash(width, height, outPath) {
+  const rgba = Buffer.alloc(width * height * 4);
+  const scale = (Math.min(width, height) * 0.34) / 512, aa = 1.4 / scale;
+  const cx = width / 2, cy = height / 2;
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const idx = (y * width + x) * 4, t = (x / width + y / height) / 2;
+      rgba[idx] = Math.round(15 * (1 - t) + 13 * t);
+      rgba[idx + 1] = Math.round(118 * (1 - t) + 92 * t);
+      rgba[idx + 2] = Math.round(110 * (1 - t) + 86 * t);
+      rgba[idx + 3] = 255;
+      const px = (x + 0.5 - cx) / scale + 256, py = (y + 0.5 - cy) / scale + 256;
+      if (px >= 40 && px <= 472 && py >= 40 && py <= 472) drawEmblemPixel(rgba, idx, px, py, aa);
+    }
+  }
+  fs.writeFileSync(outPath, encodePNG(width, height, rgba));
+}
+
+renderFullIcon(192, "public/pwa-192x192.png");
+renderFullIcon(512, "public/pwa-512x512.png");
+renderFullIcon(180, "public/apple-touch-icon.png");
+
+for (const [dir, iconSz, fgSz] of [["mipmap-mdpi",48,108],["mipmap-hdpi",72,162],["mipmap-xhdpi",96,216],["mipmap-xxhdpi",144,324],["mipmap-xxxhdpi",192,432]]) {
+  renderLauncherIcon(iconSz, "square", `android/app/src/main/res/${dir}/ic_launcher.png`);
+  renderLauncherIcon(iconSz, "round", `android/app/src/main/res/${dir}/ic_launcher_round.png`);
+  renderLauncherIcon(fgSz, "foreground", `android/app/src/main/res/${dir}/ic_launcher_foreground.png`);
+}
+for (const [dir, w, h] of [["drawable",480,320],["drawable-land-mdpi",480,320],["drawable-land-hdpi",800,480],["drawable-land-xhdpi",1280,720],["drawable-land-xxhdpi",1600,960],["drawable-land-xxxhdpi",1920,1280],["drawable-port-mdpi",320,480],["drawable-port-hdpi",480,800],["drawable-port-xhdpi",720,1280],["drawable-port-xxhdpi",960,1600],["drawable-port-xxxhdpi",1280,1920]]) {
+  renderSplash(w, h, `android/app/src/main/res/${dir}/splash.png`);
+}
+````
