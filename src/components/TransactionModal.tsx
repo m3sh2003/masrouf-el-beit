@@ -346,6 +346,34 @@ export function TransactionModal({
             </p>
           )}
 
+          {/* Quick Egyptian Banknote Amount Chips */}
+          {!isEditing && (
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-[11px] font-bold text-slate-400">مبالغ سريعة:</span>
+              {(isExpense ? [20, 50, 100, 200, 500] : [500, 1000, 2000, 5000]).map(
+                (preset) => (
+                  <button
+                    key={preset}
+                    type="button"
+                    onClick={() => {
+                      setAmountText(String(preset));
+                      if (errorMsg) setErrorMsg(null);
+                    }}
+                    className={`tabular-nums-clean rounded-xl px-2.5 py-1 text-xs font-extrabold transition-colors active:scale-95 ${
+                      amountText === String(preset)
+                        ? isExpense
+                          ? 'bg-teal-600 text-white'
+                          : 'bg-emerald-600 text-white'
+                        : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                    }`}
+                  >
+                    {preset}
+                  </button>
+                ),
+              )}
+            </div>
+          )}
+
           {/* Expense Category Grid OR Income Payment Method Chips */}
           {isExpense ? (
             <div>

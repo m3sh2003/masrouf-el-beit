@@ -49,6 +49,7 @@ import {
   getCurrentMonthKey,
   getDaysForAverage,
   shiftMonthKey,
+  toLocalDateKey,
   type CategorySummaryRow,
 } from './utils/format';
 
@@ -259,6 +260,8 @@ export default function App() {
   const summary = useMemo(() => {
     let monthIncome = 0;
     let totalSpent = 0;
+    let todaySpent = 0;
+    const todayKey = toLocalDateKey(new Date().toISOString());
     const categoryTotals = new Map<string, { total: number; count: number }>();
 
     for (const tx of monthTransactions) {
@@ -266,6 +269,9 @@ export default function App() {
         monthIncome += tx.amount;
       } else {
         totalSpent += tx.amount;
+        if (toLocalDateKey(tx.timestamp) === todayKey) {
+          todaySpent += tx.amount;
+        }
         const catId = tx.categoryId || 'misc';
         const prev = categoryTotals.get(catId);
         if (prev) {
@@ -300,6 +306,7 @@ export default function App() {
       monthIncome,
       carriedOver,
       totalSpent,
+      todaySpent,
       remaining,
       dailyAverage,
       breakdown,
@@ -465,6 +472,8 @@ export default function App() {
           carriedOver={summary.carriedOver}
           carryOverEnabled={carryOverEnabled}
           totalSpent={summary.totalSpent}
+          todaySpent={summary.todaySpent}
+          isCurrentMonth={monthKey === currentRealMonth}
           remaining={summary.remaining}
           dailyAverage={summary.dailyAverage}
           privacyMode={privacyMode}

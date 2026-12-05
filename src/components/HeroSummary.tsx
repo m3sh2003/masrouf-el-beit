@@ -6,6 +6,8 @@ interface HeroSummaryProps {
   carriedOver: number;
   carryOverEnabled: boolean;
   totalSpent: number;
+  todaySpent: number;
+  isCurrentMonth: boolean;
   remaining: number;
   dailyAverage: number;
   privacyMode: boolean;
@@ -17,6 +19,8 @@ export function HeroSummary({
   carriedOver,
   carryOverEnabled,
   totalSpent,
+  todaySpent,
+  isCurrentMonth,
   remaining,
   dailyAverage,
   privacyMode,
@@ -184,11 +188,18 @@ export function HeroSummary({
             <p className="tabular-nums-clean mt-1.5 text-lg font-extrabold text-rose-900">
               {mask(totalSpent)}
             </p>
-            <div className="mt-1 flex items-center gap-1 text-[11px] font-medium text-rose-700/90">
-              <TrendingDown className="h-3 w-3 shrink-0" />
-              <span className="truncate">
-                متوسط اليوم: <strong className="tabular-nums-clean">{mask(dailyAverage)}</strong>
-              </span>
+            <div className="mt-1 flex flex-col gap-0.5 text-[11px] font-medium text-rose-700/90">
+              {isCurrentMonth && (
+                <span className="truncate">
+                  النهارده: <strong className="tabular-nums-clean">{mask(todaySpent)}</strong>
+                </span>
+              )}
+              <div className="flex items-center gap-1">
+                <TrendingDown className="h-3 w-3 shrink-0" />
+                <span className="truncate">
+                  متوسط اليوم: <strong className="tabular-nums-clean">{mask(dailyAverage)}</strong>
+                </span>
+              </div>
             </div>
           </div>
         </div>
