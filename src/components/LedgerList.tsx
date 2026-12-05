@@ -20,6 +20,7 @@ interface LedgerListProps {
   categoriesMap: Map<string, ExpenseCategory>;
   selectedCategoryId: string | null;
   privacyMode: boolean;
+  currencySymbol: string;
   onClearCategoryFilter: () => void;
   onEditTransaction: (tx: Transaction) => void;
 }
@@ -29,6 +30,7 @@ export function LedgerList({
   categoriesMap,
   selectedCategoryId,
   privacyMode,
+  currencySymbol,
   onClearCategoryFilter,
   onEditTransaction,
 }: LedgerListProps) {
@@ -206,12 +208,12 @@ export function LedgerList({
                 <div className="flex items-center gap-2 text-[11px] font-bold">
                   {group.dayIncome > 0 && (
                     <span className="tabular-nums-clean text-emerald-700">
-                      {privacyMode ? '+ ••••' : `+ ${formatEGP(group.dayIncome)}`}
+                      {privacyMode ? '+ ••••' : `+ ${formatEGP(group.dayIncome, currencySymbol)}`}
                     </span>
                   )}
                   {group.daySpent > 0 && (
                     <span className="tabular-nums-clean text-rose-600">
-                      {privacyMode ? '- ••••' : `- ${formatEGP(group.daySpent)}`}
+                      {privacyMode ? '- ••••' : `- ${formatEGP(group.daySpent, currencySymbol)}`}
                     </span>
                   )}
                 </div>
@@ -295,8 +297,8 @@ export function LedgerList({
                           }`}
                         >
                           {privacyMode
-                            ? '•••• ج.م'
-                            : `${isIncome ? '+' : '-'} ${formatEGP(tx.amount)}`}
+                            ? `•••• ${currencySymbol}`
+                            : `${isIncome ? '+' : '-'} ${formatEGP(tx.amount, currencySymbol)}`}
                         </span>
                       </div>
                     </button>

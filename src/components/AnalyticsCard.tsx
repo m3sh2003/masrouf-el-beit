@@ -7,6 +7,7 @@ interface AnalyticsCardProps {
   totalSpent: number;
   selectedCategoryId: string | null;
   privacyMode: boolean;
+  currencySymbol: string;
   onSelectCategory: (categoryId: string | null) => void;
 }
 
@@ -15,6 +16,7 @@ export function AnalyticsCard({
   totalSpent,
   selectedCategoryId,
   privacyMode,
+  currencySymbol,
   onSelectCategory,
 }: AnalyticsCardProps) {
   if (totalSpent <= 0 || breakdown.length === 0) {
@@ -136,7 +138,7 @@ export function AnalyticsCard({
           <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-5 text-center">
             <span className="text-[11px] font-semibold text-slate-500">إجمالي المصروف</span>
             <span className="tabular-nums-clean mt-0.5 text-base font-extrabold text-slate-900">
-              {privacyMode ? '•••• ج.م' : formatEGP(totalSpent)}
+              {privacyMode ? `•••• ${currencySymbol}` : formatEGP(totalSpent, currencySymbol)}
             </span>
           </div>
         </div>
@@ -183,7 +185,7 @@ export function AnalyticsCard({
 
                 <div className="shrink-0 text-left">
                   <p className="tabular-nums-clean text-sm font-extrabold text-slate-900">
-                    {privacyMode ? '•••• ج.م' : formatEGP(row.total)}
+                    {privacyMode ? `•••• ${currencySymbol}` : formatEGP(row.total, currencySymbol)}
                   </p>
                   <p
                     className="tabular-nums-clean text-xs font-bold"

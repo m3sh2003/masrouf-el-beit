@@ -22,6 +22,7 @@ interface RecurringBillsCardProps {
   monthTransactions: Transaction[];
   categories: ExpenseCategory[];
   privacyMode: boolean;
+  currencySymbol: string;
   onPayBill: (bill: RecurringBill) => void;
   onToast: (msg: string) => void;
 }
@@ -31,6 +32,7 @@ export function RecurringBillsCard({
   monthTransactions,
   categories,
   privacyMode,
+  currencySymbol,
   onPayBill,
   onToast,
 }: RecurringBillsCardProps) {
@@ -152,11 +154,11 @@ export function RecurringBillsCard({
                   </p>
                   {isPaid ? (
                     <p className="tabular-nums-clean text-[11px] font-semibold text-emerald-700">
-                      مدفوع: {privacyMode ? '•••• ج.م' : formatEGP(paidAmount)}
+                      مدفوع: {privacyMode ? `•••• ${currencySymbol}` : formatEGP(paidAmount, currencySymbol)}
                     </p>
                   ) : bill.defaultAmount ? (
                     <p className="tabular-nums-clean text-[11px] text-slate-400">
-                      المعتاد: {privacyMode ? '•••• ج.م' : formatEGP(bill.defaultAmount)}
+                      المعتاد: {privacyMode ? `•••• ${currencySymbol}` : formatEGP(bill.defaultAmount, currencySymbol)}
                     </p>
                   ) : null}
                 </div>

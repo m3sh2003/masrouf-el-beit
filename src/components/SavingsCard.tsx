@@ -9,6 +9,7 @@ interface SavingsCardProps {
   monthWithdrawn: number;
   savingsGoal: SavingsGoal | null;
   privacyMode: boolean;
+  currencySymbol: string;
   onAddToSavings: () => void;
   onWithdrawFromSavings: () => void;
   onToast: (msg: string) => void;
@@ -20,6 +21,7 @@ export function SavingsCard({
   monthWithdrawn,
   savingsGoal,
   privacyMode,
+  currencySymbol,
   onAddToSavings,
   onWithdrawFromSavings,
   onToast,
@@ -30,7 +32,8 @@ export function SavingsCard({
     savingsGoal?.targetAmount ? String(savingsGoal.targetAmount) : '',
   );
 
-  const mask = (amt: number) => (privacyMode ? '•••• ج.م' : formatEGP(amt));
+  const mask = (amt: number) =>
+    privacyMode ? `•••• ${currencySymbol}` : formatEGP(amt, currencySymbol);
 
   const openGoalEditor = () => {
     setGoalTitle(savingsGoal?.title ?? '');

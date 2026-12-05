@@ -50,3 +50,16 @@ cd android && ./gradlew assembleDebug
 
 ستجدي ملف الـ APK الناتج في:
 `android/app/build/outputs/apk/debug/app-debug.apk`
+
+### تجهيز ملف `.aab` الموقّع لمتجر Google Play
+1. أنشئ مفتاح التوقيع (`release-keystore.jks`) لمرة واحدة:
+   ```bash
+   keytool -genkey -v -keystore release-keystore.jks -keyalg RSA -keysize 2048 -validity 10000 -alias masrouf
+   ```
+2. أضف هذه القيم في **GitHub Repo → Settings → Secrets and variables → Actions**:
+   - `ANDROID_KEYSTORE_BASE64` (ناتج `base64 -w 0 release-keystore.jks`)
+   - `ANDROID_KEYSTORE_PASSWORD`
+   - `ANDROID_KEY_ALIAS` (`masrouf`)
+   - `ANDROID_KEY_PASSWORD`
+3. بعد ذلك سيخرج ملف `masrouf-el-beit.aab` موقّعاً تلقائياً مع كل إصدار، ورابط سياسة الخصوصية جاهز على:
+   `https://m3sh2003.github.io/masrouf-el-beit/privacy.html`

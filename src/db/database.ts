@@ -28,6 +28,7 @@ export const SETTINGS_KEYS = {
   BACKUP_DISMISSED_MONTH: 'backupDismissedMonth',
   RECURRING_BILLS: 'recurringBills',
   DAILY_REMINDER_ENABLED: 'dailyReminderEnabled',
+  CURRENCY: 'currency',
 } as const;
 
 export interface SavingsGoal {

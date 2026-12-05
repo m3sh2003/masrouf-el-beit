@@ -7,6 +7,7 @@ import {
   SAVINGS_WITHDRAW_METHOD,
   type ExpenseCategory,
 } from '../constants/categories';
+import type { CurrencyOption } from '../constants/currencies';
 import {
   addTransaction,
   deleteTransaction,
@@ -38,6 +39,7 @@ interface TransactionModalProps {
   initialAmount?: number | null;
   quickNotes?: QuickNoteSuggestion[];
   availableSavings: number;
+  currency: CurrencyOption;
   onClose: () => void;
   onSuccess: (message: string) => void;
 }
@@ -77,6 +79,7 @@ export function TransactionModal({
   initialAmount,
   quickNotes = [],
   availableSavings,
+  currency,
   onClose,
   onSuccess,
 }: TransactionModalProps) {
@@ -173,8 +176,8 @@ export function TransactionModal({
     if (isSavingsWithdraw && parsedAmount > maxWithdrawableSavings) {
       setErrorMsg(
         maxWithdrawableSavings <= 0
-          ? 'رصيد التحويش الحالي 0 ج.م — أضيفي مبلغاً للتحويش أولاً'
-          : `الحد الأقصى المتاح للسحب من التحويش هو ${formatEGP(maxWithdrawableSavings)}`,
+          ? `رصيد التحويش الحالي 0 ${currency.symbol} — أضيفي مبلغاً للتحويش أولاً`
+          : `الحد الأقصى المتاح للسحب من التحويش هو ${formatEGP(maxWithdrawableSavings, currency.symbol)}`,
       );
       amountInputRef.current?.focus();
       return;
@@ -321,7 +324,9 @@ export function TransactionModal({
               htmlFor="tx-amount"
               className="block text-xs font-bold text-slate-500"
             >
-              {isExpense ? 'المبلغ المدفوع (ج.م)' : 'المبلغ المستلم (ج.م)'}
+              {isExpense
+                ? `المبلغ المدفوع (${currency.symbol})`
+                : `المبلغ المستلم (${currency.symbol})`}
             </label>
             <div className="mt-1 flex items-center gap-2">
               <input
@@ -335,7 +340,7 @@ export function TransactionModal({
                 className="tabular-nums-clean w-full bg-transparent text-3xl font-extrabold text-slate-900 placeholder:text-slate-300 focus:outline-none"
               />
               <span className="shrink-0 rounded-xl bg-white px-3 py-1.5 text-sm font-extrabold text-slate-600 shadow-xs ring-1 ring-slate-200/70">
-                ج.م
+                {currency.symbol}
               </span>
             </div>
           </div>
@@ -350,7 +355,7 @@ export function TransactionModal({
           {!isEditing && (
             <div className="flex flex-wrap items-center gap-1.5">
               <span className="text-[11px] font-bold text-slate-400">مبالغ سريعة:</span>
-              {(isExpense ? [20, 50, 100, 200, 500] : [500, 1000, 2000, 5000]).map(
+              {(isExpense ? currency.expensePresets : currency.incomePresets).map(
                 (preset) => (
                   <button
                     key={preset}
@@ -464,7 +469,7 @@ export function TransactionModal({
                 <div className="mt-2 flex items-center justify-between rounded-xl bg-blue-50 px-3 py-2 text-xs font-bold text-blue-800 ring-1 ring-blue-200">
                   <span>رصيد التحويش المتاح للسحب:</span>
                   <span className="tabular-nums-clean font-extrabold">
-                    {formatEGP(maxWithdrawableSavings)}
+                    {formatEGP(maxWithdrawableSavings, currency.symbol)}
                   </span>
                 </div>
               )}

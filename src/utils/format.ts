@@ -33,8 +33,8 @@ export function formatNumber(value: number): string {
   }).format(rounded);
 }
 
-export function formatEGP(amount: number): string {
-  return `${formatNumber(amount)} ج.م`;
+export function formatEGP(amount: number, currencySymbol = 'ج.م'): string {
+  return `${formatNumber(amount)} ${currencySymbol}`;
 }
 
 export function getCurrentMonthKey(date = new Date()): string {
@@ -149,6 +149,7 @@ export function generateWhatsAppSummary(params: {
   totalSpent: number;
   remaining: number;
   savingsBalance?: number;
+  currencySymbol?: string;
   categoriesBreakdown: CategorySummaryRow[];
 }): string {
   const {
@@ -159,27 +160,29 @@ export function generateWhatsAppSummary(params: {
     totalSpent,
     remaining,
     savingsBalance,
+    currencySymbol = 'ج.م',
     categoriesBreakdown,
   } = params;
 
+  const fmt = (val: number) => formatEGP(val, currencySymbol);
   const monthTitle = formatMonthArabic(monthKey);
   const lines: string[] = [
     `📊 *ملخص مصروف البيت — ${monthTitle}*`,
     `━━━━━━━━━━━━━━━━━━`,
-    `💵 *إجمالي المستلم:* ${formatEGP(monthIncome)}`,
+    `💵 *إجمالي المستلم:* ${fmt(monthIncome)}`,
   ];
 
   if (carryOverEnabled && carriedOver !== 0) {
-    lines.push(`🔄 *مرحل من الشهر السابق:* ${formatEGP(carriedOver)}`);
+    lines.push(`🔄 *مرحل من الشهر السابق:* ${fmt(carriedOver)}`);
   }
 
-  lines.push(`🛒 *إجمالي المصروفات:* ${formatEGP(totalSpent)}`);
+  lines.push(`🛒 *إجمالي المصروفات:* ${fmt(totalSpent)}`);
   lines.push(
-    `${remaining >= 0 ? '✅' : '⚠️'} *المتبقي حالياً:* ${formatEGP(remaining)}`,
+    `${remaining >= 0 ? '✅' : '⚠️'} *المتبقي حالياً:* ${fmt(remaining)}`,
   );
 
   if (savingsBalance !== undefined && savingsBalance > 0) {
-    lines.push(`🐷 *رصيد التحويش المتراكم:* ${formatEGP(savingsBalance)}`);
+    lines.push(`🐷 *رصيد التحويش المتراكم:* ${fmt(savingsBalance)}`);
   }
 
   if (categoriesBreakdown.length > 0) {
@@ -187,7 +190,7 @@ export function generateWhatsAppSummary(params: {
     lines.push(`📂 *تفاصيل المصاريف حسب البند:*`);
     for (const row of categoriesBreakdown) {
       const pct = row.percentage.toFixed(1);
-      lines.push(`• ${row.category.name}: ${formatEGP(row.total)} (${pct}%)`);
+      lines.push(`• ${row.category.name}: ${fmt(row.total)} (${pct}%)`);
     }
   } else {
     lines.push('');

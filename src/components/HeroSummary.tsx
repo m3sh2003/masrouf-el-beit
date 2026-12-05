@@ -11,6 +11,7 @@ interface HeroSummaryProps {
   remaining: number;
   dailyAverage: number;
   privacyMode: boolean;
+  currencySymbol: string;
   onTogglePrivacy: () => void;
 }
 
@@ -24,9 +25,11 @@ export function HeroSummary({
   remaining,
   dailyAverage,
   privacyMode,
+  currencySymbol,
   onTogglePrivacy,
 }: HeroSummaryProps) {
-  const mask = (amount: number) => (privacyMode ? '•••• ج.م' : formatEGP(amount));
+  const mask = (amount: number) =>
+    privacyMode ? `•••• ${currencySymbol}` : formatEGP(amount, currencySymbol);
   const totalAvailable = monthIncome + (carryOverEnabled ? carriedOver : 0);
   const rawPercent =
     totalAvailable > 0
@@ -122,10 +125,10 @@ export function HeroSummary({
             className={`tabular-nums-clean text-4xl font-extrabold tracking-tight sm:text-[2.6rem] ${statusStyles.balanceText}`}
           >
             {privacyMode
-              ? '•••• ج.م'
+              ? `•••• ${currencySymbol}`
               : remaining < 0
-                ? `- ${formatEGP(Math.abs(remaining))}`
-                : formatEGP(remaining)}
+                ? `- ${formatEGP(Math.abs(remaining), currencySymbol)}`
+                : formatEGP(remaining, currencySymbol)}
           </p>
         </div>
 
@@ -166,8 +169,8 @@ export function HeroSummary({
                   {privacyMode
                     ? '••••'
                     : carriedOver > 0
-                      ? `+${formatEGP(carriedOver)}`
-                      : formatEGP(carriedOver)}
+                      ? `+${formatEGP(carriedOver, currencySymbol)}`
+                      : formatEGP(carriedOver, currencySymbol)}
                 </span>
               </div>
             ) : (

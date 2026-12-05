@@ -40,6 +40,7 @@ export function ExportShareModal({
       totalSpent: data.totalSpent,
       remaining: data.remaining,
       savingsBalance: data.savingsBalance,
+      currencySymbol: data.currencySymbol,
       categoriesBreakdown: data.breakdown,
     });
 

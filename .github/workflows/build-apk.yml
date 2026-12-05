@@ -1,4 +1,4 @@
-name: Build Android APK
+name: Build Android APK & Google Play AAB
 
 on:
   push:
@@ -39,15 +39,32 @@ jobs:
           npm run build
           npx cap sync android
 
-      - name: Build Debug APK
+      - name: Prepare optional release keystore
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > /tmp/release-keystore.jks
+            echo "ANDROID_KEYSTORE_PATH=/tmp/release-keystore.jks" >> "$GITHUB_ENV"
+            echo "RELEASE_SIGNED=true" >> "$GITHUB_ENV"
+          else
+            echo "RELEASE_SIGNED=false" >> "$GITHUB_ENV"
+          fi
+
+      - name: Build Debug APK & Release AAB
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
+          ./gradlew assembleDebug bundleRelease --no-daemon
 
-      - name: Prepare APK file
+      - name: Prepare APK and AAB files
         run: |
           cp android/app/build/outputs/apk/debug/app-debug.apk masrouf-el-beit.apk
+          cp android/app/build/outputs/bundle/release/app-release.aab masrouf-el-beit.aab
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
@@ -55,13 +72,22 @@ jobs:
           name: masrouf-el-beit-apk
           path: masrouf-el-beit.apk
 
-      - name: Publish GitHub Release with direct APK download
+      - name: Upload AAB Artifact (Google Play)
+        uses: actions/upload-artifact@v4
+        with:
+          name: masrouf-el-beit-aab
+          path: masrouf-el-beit.aab
+
+      - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.0.${{ github.run_number }}
           name: مصروف البيت v1.0.${{ github.run_number }}
           body: |
-            تطبيق **مصروف البيت** للأندرويد (APK).
-            قومي بتحميل ملف `masrouf-el-beit.apk` وتثبيته مباشرة على الموبايل — يعمل بدون إنترنت 100%.
-          files: masrouf-el-beit.apk
+            تطبيق **مصروف البيت** للأندرويد.
+            - للتثبيت المباشر على الموبايل: نزّل ملف `masrouf-el-beit.apk`.
+            - للرفع على متجر Google Play: ملف `masrouf-el-beit.aab` (حالة التوقيع التلقائي: `${{ env.RELEASE_SIGNED }}`).
+          files: |
+            masrouf-el-beit.apk
+            masrouf-el-beit.aab
           make_latest: true

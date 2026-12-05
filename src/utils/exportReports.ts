@@ -20,6 +20,7 @@ export interface MonthlyExportData {
   totalSpent: number;
   remaining: number;
   savingsBalance: number;
+  currencySymbol: string;
   breakdown: CategorySummaryRow[];
   transactions: Transaction[];
   categoriesMap: Map<string, ExpenseCategory>;
@@ -33,10 +34,11 @@ export async function exportMonthToXlsx(
   wb.Workbook = { Views: [{ RTL: true }] };
 
   // Sheet 1: Monthly Summary + Category Breakdown
+  const sym = data.currencySymbol || 'ج.م';
   const summaryRows: (string | number)[][] = [
     ['تقرير مصروف البيت', monthTitle],
     [],
-    ['البند', 'القيمة (ج.م)'],
+    ['البند', `القيمة (${sym})`],
     ['إجمالي المصروف المستلم', Math.round(data.monthIncome * 100) / 100],
   ];
 
@@ -52,7 +54,7 @@ export async function exportMonthToXlsx(
     ['المتبقي حالياً', Math.round(data.remaining * 100) / 100],
     ['رصيد التحويش المتراكم', Math.round(data.savingsBalance * 100) / 100],
     [],
-    ['تفاصيل المصاريف حسب البند', 'المبلغ (ج.م)', 'النسبة (%)', 'عدد العمليات'],
+    ['تفاصيل المصاريف حسب البند', `المبلغ (${sym})`, 'النسبة (%)', 'عدد العمليات'],
   );
 
   for (const row of data.breakdown) {
@@ -75,7 +77,7 @@ export async function exportMonthToXlsx(
   );
 
   const ledgerRows: (string | number)[][] = [
-    ['التاريخ', 'الوقت', 'النوع', 'البند / طريقة الاستلام', 'المبلغ (ج.م)', 'ملاحظة'],
+    ['التاريخ', 'الوقت', 'النوع', 'البند / طريقة الاستلام', `المبلغ (${sym})`, 'ملاحظة'],
   ];
 
   for (const tx of sortedTxs) {
@@ -334,19 +336,20 @@ export async function exportMonthToPdf(
   let y = 210;
 
   // --- Summary Cards (3 columns) ---
+  const sym = data.currencySymbol || 'ج.م';
   const cardGap = 20;
   const cardW = (CONTENT_W - cardGap * 2) / 3;
   const cards = [
     {
       label: 'المتبقي حالياً',
-      value: formatEGP(data.remaining),
+      value: formatEGP(data.remaining, sym),
       bg: data.remaining >= 0 ? '#F0FDFA' : '#FFF1F2',
       border: data.remaining >= 0 ? '#99F6E4' : '#FECDD3',
       color: data.remaining >= 0 ? '#0F766E' : '#BE123C',
     },
     {
       label: 'إجمالي اللي اتصرف',
-      value: formatEGP(data.totalSpent),
+      value: formatEGP(data.totalSpent, sym),
       bg: '#FFF1F2',
       border: '#FECDD3',
       color: '#BE123C',
@@ -356,7 +359,7 @@ export async function exportMonthToPdf(
         data.carryOverEnabled && data.carriedOver !== 0
           ? `المستلم (+ مرحل ${formatNumber(data.carriedOver)})`
           : 'إجمالي المستلم',
-      value: formatEGP(data.monthIncome),
+      value: formatEGP(data.monthIncome, sym),
       bg: '#ECFDF5',
       border: '#A7F3D0',
       color: '#047857',
@@ -399,7 +402,7 @@ export async function exportMonthToPdf(
 
     ctx.textAlign = 'left';
     ctx.font = `800 24px ${FONT}`;
-    ctx.fillText(formatEGP(data.savingsBalance), MARGIN + 24, y + 36);
+    ctx.fillText(formatEGP(data.savingsBalance, sym), MARGIN + 24, y + 36);
     y += 76;
   } else {
     y += 18;
@@ -466,7 +469,7 @@ export async function exportMonthToPdf(
       ctx.textAlign = 'left';
       ctx.fillStyle = '#0F172A';
       ctx.font = `800 21px ${FONT}`;
-      ctx.fillText(formatEGP(row.total), MARGIN + 24, y + 32);
+      ctx.fillText(formatEGP(row.total, sym), MARGIN + 24, y + 32);
 
       ctx.strokeStyle = '#F1F5F9';
       ctx.lineWidth = 1.5;
@@ -551,7 +554,7 @@ export async function exportMonthToPdf(
       ctx.fillStyle = isIncome ? '#059669' : '#E11D48';
       ctx.font = `800 20px ${FONT}`;
       ctx.fillText(
-        `${isIncome ? '+' : '-'} ${formatEGP(tx.amount)}`,
+        `${isIncome ? '+' : '-'} ${formatEGP(tx.amount, sym)}`,
         MARGIN + 20,
         y + 32,
       );

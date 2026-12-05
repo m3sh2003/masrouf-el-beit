@@ -31,6 +31,10 @@ import {
   type ExpenseCategory,
 } from './constants/categories';
 import {
+  DEFAULT_CURRENCY_CODE,
+  getCurrencyByCode,
+} from './constants/currencies';
+import {
   db,
   DEFAULT_RECURRING_BILLS,
   exportBackupJson,
@@ -126,6 +130,13 @@ export default function App() {
   const privacyMode = Boolean(settingsMap.get(SETTINGS_KEYS.PRIVACY_MODE));
   const dailyReminderEnabled = Boolean(
     settingsMap.get(SETTINGS_KEYS.DAILY_REMINDER_ENABLED),
+  );
+  const currencyCode =
+    (settingsMap.get(SETTINGS_KEYS.CURRENCY) as string | undefined) ??
+    DEFAULT_CURRENCY_CODE;
+  const activeCurrency = useMemo(
+    () => getCurrencyByCode(currencyCode),
+    [currencyCode],
   );
   const savingsGoal =
     (settingsMap.get(SETTINGS_KEYS.SAVINGS_GOAL) as SavingsGoal | null | undefined) ??
@@ -477,6 +488,7 @@ export default function App() {
           remaining={summary.remaining}
           dailyAverage={summary.dailyAverage}
           privacyMode={privacyMode}
+          currencySymbol={activeCurrency.symbol}
           onTogglePrivacy={() =>
             void setSetting(SETTINGS_KEYS.PRIVACY_MODE, !privacyMode)
           }
@@ -523,6 +535,7 @@ export default function App() {
           monthWithdrawn={savingsStats.monthWithdrawn}
           savingsGoal={savingsGoal}
           privacyMode={privacyMode}
+          currencySymbol={activeCurrency.symbol}
           onAddToSavings={() =>
             openNewModal('expense', { categoryId: SAVINGS_CATEGORY_ID })
           }
@@ -538,6 +551,7 @@ export default function App() {
           monthTransactions={monthTransactions}
           categories={categories}
           privacyMode={privacyMode}
+          currencySymbol={activeCurrency.symbol}
           onPayBill={(bill) =>
             openNewModal('expense', {
               categoryId: bill.categoryId,
@@ -588,6 +602,7 @@ export default function App() {
           totalSpent={summary.totalSpent}
           selectedCategoryId={selectedCategoryId}
           privacyMode={privacyMode}
+          currencySymbol={activeCurrency.symbol}
           onSelectCategory={setSelectedCategoryId}
         />
 
@@ -597,6 +612,7 @@ export default function App() {
           categoriesMap={categoriesMap}
           selectedCategoryId={selectedCategoryId}
           privacyMode={privacyMode}
+          currencySymbol={activeCurrency.symbol}
           onClearCategoryFilter={() => setSelectedCategoryId(null)}
           onEditTransaction={openEditModal}
         />
@@ -634,6 +650,7 @@ export default function App() {
             : recentMeta.incomeNotes
         }
         availableSavings={savingsStats.balance}
+        currency={activeCurrency}
         onClose={() => {
           setTxModalOpen(false);
           setEditingTx(null);
@@ -656,6 +673,7 @@ export default function App() {
           totalSpent: summary.totalSpent,
           remaining: summary.remaining,
           savingsBalance: savingsStats.balance,
+          currencySymbol: activeCurrency.symbol,
           breakdown: summary.breakdown,
           transactions: monthTransactions,
           categoriesMap,
@@ -670,6 +688,7 @@ export default function App() {
         monthKey={monthKey}
         carryOverEnabled={carryOverEnabled}
         dailyReminderEnabled={dailyReminderEnabled}
+        currencyCode={currencyCode}
         categories={categories}
         isAppInstalled={isInstalled}
         canPromptInstall={canPromptNatively}
