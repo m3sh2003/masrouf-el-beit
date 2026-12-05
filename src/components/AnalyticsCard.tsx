@@ -203,6 +203,7 @@ export function AnalyticsCard({
                       {hasCap && (
                         <span className="mr-1.5 font-semibold text-slate-500">
                           • السقف: {mask(budgetCap)}
+                          {!privacyMode && ` • ${Math.round(capRatio)}%`}
                         </span>
                       )}
                     </p>

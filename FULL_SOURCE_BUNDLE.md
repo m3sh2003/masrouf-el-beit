@@ -729,6 +729,7 @@ updates:
 ````tsx
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import { Capacitor } from '@capacitor/core';
 import '@fontsource/cairo/400.css';
 import '@fontsource/cairo/500.css';
 import '@fontsource/cairo/600.css';
@@ -739,18 +740,32 @@ import './hooks/usePwaInstall';
 import App from './App.tsx';
 import './index.css';
 
-// Reload safely only when an existing SW controller is replaced by a newer deployment
-if ('serviceWorker' in navigator) {
-  const hadController = Boolean(navigator.serviceWorker.controller);
-  let refreshing = false;
-  navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (!hadController || refreshing) return;
-    refreshing = true;
-    window.location.reload();
-  });
+if (Capacitor.isNativePlatform()) {
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker
+      .getRegistrations()
+      .then((registrations) => {
+        for (const registration of registrations) {
+          registration.unregister().catch(() => {});
+        }
+      })
+      .catch(() => {});
+  }
+} else {
+  // Reload safely only when an existing SW controller is replaced by a newer deployment
+  if ('serviceWorker' in navigator) {
+    const hadController = Boolean(navigator.serviceWorker.controller);
+    let refreshing = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (!hadController || refreshing) return;
+      refreshing = true;
+      window.location.reload();
+    });
+  }
+
+  registerSW({ immediate: true });
 }
 
-registerSW({ immediate: true });
 navigator.storage?.persist?.().catch(() => {});
 
 createRoot(document.getElementById('root')!).render(
@@ -2288,17 +2303,22 @@ function dataUrlToBlob(dataUrl: string, mimeType: string): Blob | null {
   }
 }
 
-export async function exportBackupJson(): Promise<string> {
+export async function exportBackupJson(
+  options: { includeReceipts?: boolean } = {},
+): Promise<string> {
+  const includeReceipts = options.includeReceipts !== false;
   const [transactions, settings, receipts] = await Promise.all([
     db.transactions.toArray(),
     db.settings.toArray(),
-    db.receipts.toArray(),
+    includeReceipts ? db.receipts.toArray() : Promise.resolve<ReceiptRecord[]>([]),
   ]);
 
   const txIdToIndex = new Map<number, number>();
-  transactions.forEach((tx, idx) => {
-    if (tx.id !== undefined) txIdToIndex.set(tx.id, idx);
-  });
+  if (receipts.length > 0) {
+    transactions.forEach((tx, idx) => {
+      if (tx.id !== undefined) txIdToIndex.set(tx.id, idx);
+    });
+  }
 
   const serializedReceipts: BackupReceiptItem[] = [];
   for (const r of receipts) {
@@ -2623,6 +2643,10 @@ describe('Dexie backup export & strict import validation', () => {
     await setSetting(SETTINGS_KEYS.CARRY_OVER_ENABLED, true);
     await setSetting(SETTINGS_KEYS.CATEGORY_BUDGETS, { veg_fruit: 1500 });
     await setSetting(SETTINGS_KEYS.EXCHANGE_RATES, { 'SAR->EGP': 13.5 });
+
+    const exportedLight = await exportBackupJson({ includeReceipts: false });
+    const parsedLight = JSON.parse(exportedLight) as { receipts?: unknown[] };
+    expect(parsedLight.receipts).toBeUndefined();
 
     const exported = await exportBackupJson();
 
@@ -3463,6 +3487,7 @@ import {
   MISC_CATEGORY,
   SAVINGS_WITHDRAW_METHOD,
 } from '../constants/categories';
+import { getCurrencyByCode } from '../constants/currencies';
 import type { MonthlyExportData } from './exportTypes';
 import {
   formatDateHeaderArabic,
@@ -3887,7 +3912,14 @@ export async function exportMonthToPdf(
         : (data.categoriesMap.get(tx.categoryId || MISC_CATEGORY.id)?.name ??
           MISC_CATEGORY.name);
       const dateTime = `${toLocalDateKey(tx.timestamp)} • ${formatTimeArabic(tx.timestamp)}`;
-      const noteText = truncateNote(tx.note, 32);
+      const fxTag =
+        tx.foreignAmount && tx.foreignCurrency
+          ? `[${formatNumber(tx.foreignAmount)} ${getCurrencyByCode(tx.foreignCurrency).symbol} × ${tx.exchangeRate}]`
+          : '';
+      const noteText = truncateNote(
+        [tx.note || '', fxTag].filter(Boolean).join(' '),
+        38,
+      );
 
       ctx.textAlign = 'right';
       ctx.fillStyle = '#0F172A';
@@ -5448,6 +5480,7 @@ export function AnalyticsCard({
                       {hasCap && (
                         <span className="mr-1.5 font-semibold text-slate-500">
                           • السقف: {mask(budgetCap)}
+                          {!privacyMode && ` • ${Math.round(capRatio)}%`}
                         </span>
                       )}
                     </p>
@@ -6660,7 +6693,9 @@ export function TransactionModal({
                   key={preset}
                   type="button"
                   onClick={() => {
-                    setAmountText(String(preset));
+                    setAmountText((prev) =>
+                      prev.endsWith('+') ? `${prev}${preset}` : String(preset),
+                    );
                     if (confirmDiscard) setConfirmDiscard(false);
                     if (errorMsg) setErrorMsg(null);
                   }}
@@ -7447,6 +7482,7 @@ export function SettingsModal({
   const [confirmResetMonth, setConfirmResetMonth] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [isBusy, setIsBusy] = useState(false);
+  const [includeReceiptsInBackup, setIncludeReceiptsInBackup] = useState(true);
 
   useModalBehavior(isOpen, onClose);
 
@@ -7490,7 +7526,9 @@ export function SettingsModal({
     setIsBusy(true);
     setErrorMsg(null);
     try {
-      const jsonStr = await exportBackupJson();
+      const jsonStr = await exportBackupJson({
+        includeReceipts: includeReceiptsInBackup,
+      });
       const fileName = `masrouf-el-beit-backup-${new Date().toISOString().slice(0, 10)}.json`;
       const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8' });
       const res = await shareOrDownloadFile(
@@ -7500,10 +7538,18 @@ export function SettingsModal({
       );
       if (res === 'shared') {
         await markBackupCompleted();
-        onToast('تمت مشاركة النسخة الاحتياطية ✓');
+        onToast(
+          includeReceiptsInBackup
+            ? 'تمت مشاركة النسخة الاحتياطية ✓'
+            : 'تمت مشاركة النسخة الخفيفة (بدون صور) ✓',
+        );
       } else if (res === 'downloaded') {
         await markBackupCompleted();
-        onToast('تم تنزيل ملف النسخة الاحتياطية ✓');
+        onToast(
+          includeReceiptsInBackup
+            ? 'تم تنزيل ملف النسخة الاحتياطية ✓'
+            : 'تم تنزيل النسخة الخفيفة (بدون صور) ✓',
+        );
       }
     } catch {
       setErrorMsg('تعذر تصدير النسخة الاحتياطية');
@@ -8049,6 +8095,16 @@ export function SettingsModal({
               احفظي نسخة من بياناتك على الموبايل أو استعيدي نسخة سابقة
             </p>
 
+            <label className="mt-2.5 flex cursor-pointer items-center gap-2 rounded-xl bg-white px-3 py-2 text-xs font-bold text-slate-700 ring-1 ring-slate-200/80">
+              <input
+                type="checkbox"
+                checked={includeReceiptsInBackup}
+                onChange={(e) => setIncludeReceiptsInBackup(e.target.checked)}
+                className="h-4 w-4 rounded accent-teal-700"
+              />
+              <span>تضمين صور الفواتير في النسخة (قد يكبر حجم الملف)</span>
+            </label>
+
             <div className="mt-3 grid grid-cols-2 gap-2.5">
               <button
                 type="button"
@@ -8419,37 +8475,62 @@ package com.masroufelbeit.app;
 
 import android.content.Intent;
 import android.os.Bundle;
+import android.webkit.WebView;
 import com.getcapacitor.BridgeActivity;
+import com.getcapacitor.WebViewListener;
 
 public class MainActivity extends BridgeActivity {
+    private String pendingQuickAction;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        dispatchQuickAction(getIntent());
+        captureQuickAction(getIntent());
+
+        if (getBridge() != null) {
+            getBridge().addWebViewListener(new WebViewListener() {
+                @Override
+                public void onPageLoaded(WebView webView) {
+                    super.onPageLoaded(webView);
+                    String url = webView != null ? webView.getUrl() : null;
+                    if (url != null && !url.equals("about:blank")) {
+                        flushPendingQuickAction(webView);
+                    }
+                }
+            });
+        }
     }
 
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
-        dispatchQuickAction(intent);
+        captureQuickAction(intent);
+        if (getBridge() != null && getBridge().getWebView() != null) {
+            final WebView webView = getBridge().getWebView();
+            webView.post(() -> flushPendingQuickAction(webView));
+        }
     }
 
-    private void dispatchQuickAction(Intent intent) {
+    private void captureQuickAction(Intent intent) {
         if (intent == null || intent.getAction() == null) return;
         String action = intent.getAction();
-        String quickType = null;
         if ("com.masroufelbeit.app.QUICK_EXPENSE".equals(action)) {
-            quickType = "expense";
+            pendingQuickAction = "expense";
         } else if ("com.masroufelbeit.app.QUICK_INCOME".equals(action)) {
-            quickType = "income";
+            pendingQuickAction = "income";
         }
-        if (quickType == null || getBridge() == null || getBridge().getWebView() == null) {
+    }
+
+    private void flushPendingQuickAction(WebView webView) {
+        if (pendingQuickAction == null || webView == null) {
             return;
         }
+        final String quickType = pendingQuickAction;
+        pendingQuickAction = null;
         final String js = "window.__MASROUF_QUICK_ACTION__='" + quickType + "';"
                 + "window.dispatchEvent(new CustomEvent('masroufQuickAction',{detail:'" + quickType + "'}));";
-        getBridge().getWebView().post(() -> getBridge().getWebView().evaluateJavascript(js, null));
+        webView.evaluateJavascript(js, null);
     }
 }
 ````

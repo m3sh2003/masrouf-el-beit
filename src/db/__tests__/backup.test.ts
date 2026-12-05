@@ -44,6 +44,10 @@ describe('Dexie backup export & strict import validation', () => {
     await setSetting(SETTINGS_KEYS.CATEGORY_BUDGETS, { veg_fruit: 1500 });
     await setSetting(SETTINGS_KEYS.EXCHANGE_RATES, { 'SAR->EGP': 13.5 });
 
+    const exportedLight = await exportBackupJson({ includeReceipts: false });
+    const parsedLight = JSON.parse(exportedLight) as { receipts?: unknown[] };
+    expect(parsedLight.receipts).toBeUndefined();
+
     const exported = await exportBackupJson();
 
     await db.transactions.clear();

@@ -808,7 +808,9 @@ export function TransactionModal({
                   key={preset}
                   type="button"
                   onClick={() => {
-                    setAmountText(String(preset));
+                    setAmountText((prev) =>
+                      prev.endsWith('+') ? `${prev}${preset}` : String(preset),
+                    );
                     if (confirmDiscard) setConfirmDiscard(false);
                     if (errorMsg) setErrorMsg(null);
                   }}

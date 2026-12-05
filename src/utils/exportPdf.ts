@@ -2,6 +2,7 @@ import {
   MISC_CATEGORY,
   SAVINGS_WITHDRAW_METHOD,
 } from '../constants/categories';
+import { getCurrencyByCode } from '../constants/currencies';
 import type { MonthlyExportData } from './exportTypes';
 import {
   formatDateHeaderArabic,
@@ -426,7 +427,14 @@ export async function exportMonthToPdf(
         : (data.categoriesMap.get(tx.categoryId || MISC_CATEGORY.id)?.name ??
           MISC_CATEGORY.name);
       const dateTime = `${toLocalDateKey(tx.timestamp)} • ${formatTimeArabic(tx.timestamp)}`;
-      const noteText = truncateNote(tx.note, 32);
+      const fxTag =
+        tx.foreignAmount && tx.foreignCurrency
+          ? `[${formatNumber(tx.foreignAmount)} ${getCurrencyByCode(tx.foreignCurrency).symbol} × ${tx.exchangeRate}]`
+          : '';
+      const noteText = truncateNote(
+        [tx.note || '', fxTag].filter(Boolean).join(' '),
+        38,
+      );
 
       ctx.textAlign = 'right';
       ctx.fillStyle = '#0F172A';

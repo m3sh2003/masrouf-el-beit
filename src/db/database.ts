@@ -309,17 +309,22 @@ function dataUrlToBlob(dataUrl: string, mimeType: string): Blob | null {
   }
 }
 
-export async function exportBackupJson(): Promise<string> {
+export async function exportBackupJson(
+  options: { includeReceipts?: boolean } = {},
+): Promise<string> {
+  const includeReceipts = options.includeReceipts !== false;
   const [transactions, settings, receipts] = await Promise.all([
     db.transactions.toArray(),
     db.settings.toArray(),
-    db.receipts.toArray(),
+    includeReceipts ? db.receipts.toArray() : Promise.resolve<ReceiptRecord[]>([]),
   ]);
 
   const txIdToIndex = new Map<number, number>();
-  transactions.forEach((tx, idx) => {
-    if (tx.id !== undefined) txIdToIndex.set(tx.id, idx);
-  });
+  if (receipts.length > 0) {
+    transactions.forEach((tx, idx) => {
+      if (tx.id !== undefined) txIdToIndex.set(tx.id, idx);
+    });
+  }
 
   const serializedReceipts: BackupReceiptItem[] = [];
   for (const r of receipts) {

@@ -97,6 +97,7 @@ export function SettingsModal({
   const [confirmResetMonth, setConfirmResetMonth] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [isBusy, setIsBusy] = useState(false);
+  const [includeReceiptsInBackup, setIncludeReceiptsInBackup] = useState(true);
 
   useModalBehavior(isOpen, onClose);
 
@@ -140,7 +141,9 @@ export function SettingsModal({
     setIsBusy(true);
     setErrorMsg(null);
     try {
-      const jsonStr = await exportBackupJson();
+      const jsonStr = await exportBackupJson({
+        includeReceipts: includeReceiptsInBackup,
+      });
       const fileName = `masrouf-el-beit-backup-${new Date().toISOString().slice(0, 10)}.json`;
       const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8' });
       const res = await shareOrDownloadFile(
@@ -150,10 +153,18 @@ export function SettingsModal({
       );
       if (res === 'shared') {
         await markBackupCompleted();
-        onToast('تمت مشاركة النسخة الاحتياطية ✓');
+        onToast(
+          includeReceiptsInBackup
+            ? 'تمت مشاركة النسخة الاحتياطية ✓'
+            : 'تمت مشاركة النسخة الخفيفة (بدون صور) ✓',
+        );
       } else if (res === 'downloaded') {
         await markBackupCompleted();
-        onToast('تم تنزيل ملف النسخة الاحتياطية ✓');
+        onToast(
+          includeReceiptsInBackup
+            ? 'تم تنزيل ملف النسخة الاحتياطية ✓'
+            : 'تم تنزيل النسخة الخفيفة (بدون صور) ✓',
+        );
       }
     } catch {
       setErrorMsg('تعذر تصدير النسخة الاحتياطية');
@@ -698,6 +709,16 @@ export function SettingsModal({
             <p className="mt-0.5 text-xs text-slate-500">
               احفظي نسخة من بياناتك على الموبايل أو استعيدي نسخة سابقة
             </p>
+
+            <label className="mt-2.5 flex cursor-pointer items-center gap-2 rounded-xl bg-white px-3 py-2 text-xs font-bold text-slate-700 ring-1 ring-slate-200/80">
+              <input
+                type="checkbox"
+                checked={includeReceiptsInBackup}
+                onChange={(e) => setIncludeReceiptsInBackup(e.target.checked)}
+                className="h-4 w-4 rounded accent-teal-700"
+              />
+              <span>تضمين صور الفواتير في النسخة (قد يكبر حجم الملف)</span>
+            </label>
 
             <div className="mt-3 grid grid-cols-2 gap-2.5">
               <button
