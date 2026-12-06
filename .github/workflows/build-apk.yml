@@ -93,7 +93,7 @@ jobs:
 
       - name: Publish GitHub Release (Signed APK + AAB)
         if: env.RELEASE_SIGNED == 'true'
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ github.ref_type == 'tag' && github.ref_name || format('v1.4.1-{0}', github.run_number) }}
           name: مصروف البيت v1.4.1
@@ -108,7 +108,7 @@ jobs:
 
       - name: Publish GitHub Release (Debug APK Preview — Unsigned Play AAB omitted)
         if: env.RELEASE_SIGNED != 'true'
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ github.ref_type == 'tag' && github.ref_name || format('v1.4.1-{0}', github.run_number) }}
           name: مصروف البيت v1.4.1 (APK)
