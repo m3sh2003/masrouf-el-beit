@@ -92,7 +92,7 @@ jobs:
           path: ${{ env.AAB_FILENAME }}
 
       - name: Publish GitHub Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: v1.4.${{ github.run_number }}
           name: مصروف البيت v1.4.${{ github.run_number }}
