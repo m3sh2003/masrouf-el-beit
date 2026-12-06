@@ -2,9 +2,12 @@ import { Capacitor } from '@capacitor/core';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import {
+  CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  Circle,
   Download,
+  Mic,
   Plus,
   Settings,
   Share2,
@@ -17,13 +20,19 @@ import { ExportShareModal } from './components/ExportShareModal';
 import { HeroSummary } from './components/HeroSummary';
 import { InstallGuideModal } from './components/InstallGuideModal';
 import { LedgerList } from './components/LedgerList';
+import { QuickVoiceModal } from './components/QuickVoiceModal';
 import { RecurringBillsCard } from './components/RecurringBillsCard';
 import { SavingsCard } from './components/SavingsCard';
 import { SettingsModal } from './components/SettingsModal';
+import { SmartInsightsStrip } from './components/SmartInsightsStrip';
 import {
   TransactionModal,
   type QuickNoteSuggestion,
 } from './components/TransactionModal';
+import {
+  APP_COPYRIGHT,
+  APP_VERSION,
+} from './constants/appInfo';
 import {
   DEFAULT_CATEGORIES,
   SAVINGS_CATEGORY,
@@ -48,6 +57,7 @@ import {
   type SavingsGoal,
   type Transaction,
   type TransactionType,
+  type UserClassificationRule,
 } from './db/database';
 import { usePwaInstall } from './hooks/usePwaInstall';
 import { syncDailyReminderNotification } from './utils/notifications';
@@ -58,10 +68,24 @@ import {
   shiftMonthKey,
 } from './utils/format';
 import {
+  computeEndOfMonthForecast,
   computeMonthSummary,
   computePrevMonthSpentForPeriod,
+  computeSafeToSpend,
   computeSavingsStats,
+  estimateRemainingBills,
 } from './utils/summary';
+import { buildExpenseClassifier } from './utils/classifier';
+import {
+  computeBillDuePredictions,
+  computeGoalEta,
+  computeHistoricalVariableDailyRate,
+  computeMonthCloseChecklist,
+  computePredictedShoppingList,
+  computeSixMonthTrend,
+  computeSmartInsights,
+  type InsightAction,
+} from './utils/insights';
 
 const STARTER_EXPENSE_NOTES: QuickNoteSuggestion[] = [
   { note: 'عيش', categoryId: 'bakery' },
@@ -97,6 +121,7 @@ export default function App() {
   const [exportModalOpen, setExportModalOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [installGuideOpen, setInstallGuideOpen] = useState(false);
+  const [voiceModalOpen, setVoiceModalOpen] = useState(false);
   const [showFloatingAdd, setShowFloatingAdd] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [undoDeletedData, setUndoDeletedData] = useState<{
@@ -156,6 +181,7 @@ export default function App() {
       setSettingsOpen(false);
       setExportModalOpen(false);
       setInstallGuideOpen(false);
+      setVoiceModalOpen(false);
       setTxModalOpen(true);
     },
     [],
@@ -183,6 +209,9 @@ export default function App() {
   }, [openNewModal]);
 
   // Live database queries
+  const allTransactions =
+    useLiveQuery(() => db.transactions.toArray(), []) ?? [];
+
   const monthTransactions =
     useLiveQuery(
       () => db.transactions.where('monthKey').equals(monthKey).toArray(),
@@ -219,14 +248,18 @@ export default function App() {
   const dailyReminderEnabled = Boolean(
     settingsMap.get(SETTINGS_KEYS.DAILY_REMINDER_ENABLED),
   );
+  const reminderHour =
+    typeof settingsMap.get(SETTINGS_KEYS.REMINDER_HOUR) === 'number'
+      ? (settingsMap.get(SETTINGS_KEYS.REMINDER_HOUR) as number)
+      : 21;
 
   useEffect(() => {
     if (rawSettingsQuery === undefined || reminderSyncedRef.current) return;
     reminderSyncedRef.current = true;
     if (Capacitor.isNativePlatform() && dailyReminderEnabled) {
-      void syncDailyReminderNotification(true);
+      void syncDailyReminderNotification(true, reminderHour);
     }
-  }, [rawSettingsQuery, dailyReminderEnabled]);
+  }, [rawSettingsQuery, dailyReminderEnabled, reminderHour]);
 
   const currencyCode =
     (settingsMap.get(SETTINGS_KEYS.CURRENCY) as string | undefined) ??
@@ -243,6 +276,14 @@ export default function App() {
     (settingsMap.get(SETTINGS_KEYS.EXCHANGE_RATES) as
       | Record<string, number>
       | undefined) ?? {};
+  const exchangeRateUpdatedAt =
+    (settingsMap.get(SETTINGS_KEYS.EXCHANGE_RATE_UPDATED_AT) as
+      | Record<string, string>
+      | undefined) ?? {};
+  const classificationRules: UserClassificationRule[] = useMemo(() => {
+    const raw = settingsMap.get(SETTINGS_KEYS.CLASSIFICATION_RULES);
+    return Array.isArray(raw) ? (raw as UserClassificationRule[]) : [];
+  }, [settingsMap]);
   const savingsGoal =
     (settingsMap.get(SETTINGS_KEYS.SAVINGS_GOAL) as SavingsGoal | null | undefined) ??
     null;
@@ -365,6 +406,211 @@ export default function App() {
       }),
     [monthKey, monthTransactions, carryOverEnabled, priorBalance, categoriesMap],
   );
+
+  const isCurrentMonth = monthKey === currentRealMonth;
+
+  const classifier = useMemo(
+    () => buildExpenseClassifier(allTransactions, categories, classificationRules),
+    [allTransactions, categories, classificationRules],
+  );
+
+  const allExpenseTransactions = useMemo(
+    () => allTransactions.filter((tx) => tx.type === 'expense'),
+    [allTransactions],
+  );
+
+  const remainingBillsEstimate = useMemo(
+    () =>
+      estimateRemainingBills({
+        bills: recurringBills,
+        monthTransactions,
+        historicalTransactions: allTransactions,
+      }),
+    [recurringBills, monthTransactions, allTransactions],
+  );
+
+  const safeToSpend = useMemo(() => {
+    if (!isCurrentMonth) return null;
+    return computeSafeToSpend({
+      monthKey,
+      remaining: summary.remaining,
+      unpaidBillsCount: remainingBillsEstimate.unpaidCount,
+      estimatedRemainingBills: remainingBillsEstimate.estimatedTotal,
+    });
+  }, [isCurrentMonth, monthKey, summary.remaining, remainingBillsEstimate]);
+
+  const eomForecast = useMemo(() => {
+    if (!isCurrentMonth) return null;
+    const histVarRate = computeHistoricalVariableDailyRate(
+      allTransactions,
+      recurringBills,
+      monthKey,
+    );
+    return computeEndOfMonthForecast({
+      monthKey,
+      monthTransactions,
+      bills: recurringBills,
+      remaining: summary.remaining,
+      estimatedRemainingBills: remainingBillsEstimate.estimatedTotal,
+      historicalVariableDailyRate: histVarRate,
+    });
+  }, [
+    isCurrentMonth,
+    allTransactions,
+    recurringBills,
+    monthKey,
+    monthTransactions,
+    summary.remaining,
+    remainingBillsEstimate.estimatedTotal,
+  ]);
+
+  const sixMonthTrend = useMemo(
+    () => computeSixMonthTrend(allTransactions, monthKey),
+    [allTransactions, monthKey],
+  );
+
+  const duePredictions = useMemo(() => {
+    if (!isCurrentMonth) return undefined;
+    return computeBillDuePredictions({
+      bills: recurringBills,
+      monthTransactions,
+      historicalTransactions: allTransactions,
+      currentMonthKey: monthKey,
+      todayDayOfMonth: new Date().getDate(),
+    });
+  }, [isCurrentMonth, recurringBills, monthTransactions, allTransactions, monthKey]);
+
+  const smartInsights = useMemo(
+    () =>
+      computeSmartInsights({
+        currentMonthKey: monthKey,
+        monthTransactions,
+        allTransactions,
+        categoriesMap,
+        bills: recurringBills,
+        categoryBudgets,
+        carryOverEnabled,
+        monthIncome: summary.monthIncome,
+        monthSavingsWithdrawn: summary.monthSavingsWithdrawn,
+        exchangeRates,
+        exchangeRateUpdatedAt,
+        currencySymbol: activeCurrency.symbol,
+        privacyMode,
+      }),
+    [
+      monthKey,
+      monthTransactions,
+      allTransactions,
+      categoriesMap,
+      recurringBills,
+      categoryBudgets,
+      carryOverEnabled,
+      summary.monthIncome,
+      summary.monthSavingsWithdrawn,
+      exchangeRates,
+      exchangeRateUpdatedAt,
+      activeCurrency.symbol,
+      privacyMode,
+    ],
+  );
+
+  const goalEta = useMemo(
+    () =>
+      computeGoalEta({
+        savingsGoal,
+        savingsBalance: savingsStats.balance,
+        allTransactions,
+        currentMonthKey: monthKey,
+      }),
+    [savingsGoal, savingsStats.balance, allTransactions, monthKey],
+  );
+
+  const predictedShopping = useMemo(
+    () =>
+      computePredictedShoppingList({
+        allTransactions,
+        categories,
+        bills: recurringBills,
+      }),
+    [allTransactions, categories, recurringBills],
+  );
+
+  const handleInsightAction = useCallback(
+    (action: InsightAction) => {
+      if (action.type === 'pay_bill') {
+        const bill = recurringBills.find((b) => b.id === action.targetId);
+        if (bill) {
+          openNewModal('expense', {
+            categoryId: bill.categoryId,
+            note: bill.name,
+            amount: bill.defaultAmount,
+            recurringBillId: bill.id,
+          });
+        }
+      } else if (action.type === 'filter_category') {
+        setSelectedCategoryId(action.targetId);
+      } else if (action.type === 'add_income') {
+        openNewModal('income');
+      } else if (action.type === 'add_recurring_bill' && action.payload) {
+        const nextBill: RecurringBill = {
+          id: `bill_${Date.now()}`,
+          name: action.payload.name,
+          categoryId: action.payload.categoryId,
+          defaultAmount: action.payload.defaultAmount,
+        };
+        void setSetting(SETTINGS_KEYS.RECURRING_BILLS, [
+          ...recurringBills,
+          nextBill,
+        ]).then(() => {
+          showToast(`تمت إضافة «${nextBill.name}» إلى الالتزامات الشهرية ✓`);
+        });
+      }
+    },
+    [recurringBills, openNewModal, showToast],
+  );
+
+  const monthCloseChecklist = useMemo(
+    () =>
+      computeMonthCloseChecklist({
+        currentMonthKey: monthKey,
+        bills: recurringBills,
+        monthTransactions,
+        monthSavingsAdded: savingsStats.monthAdded,
+        lastBackupAt,
+      }),
+    [monthKey, recurringBills, monthTransactions, savingsStats.monthAdded, lastBackupAt],
+  );
+
+  const contextualExpenseNotes = useMemo(() => {
+    const base = [...recentMeta.expenseNotes];
+    const now = new Date();
+    const hour = now.getHours();
+    const dayOfWeek = now.getDay();
+    const dayOfMonth = now.getDate();
+
+    const candidates: QuickNoteSuggestion[] = [];
+    if (hour >= 5 && hour < 12) {
+      candidates.push({ note: 'عيش', categoryId: 'bakery' });
+      candidates.push({ note: 'لبن وزبادي', categoryId: 'groceries' });
+    }
+    if (dayOfWeek === 4 || dayOfWeek === 5) {
+      candidates.push({ note: 'خضار من السوق', categoryId: 'veg_fruit' });
+    }
+    if (dayOfMonth <= 5 && recurringBills.length > 0) {
+      candidates.push({
+        note: recurringBills[0].name,
+        categoryId: recurringBills[0].categoryId,
+      });
+    }
+
+    for (const c of candidates) {
+      if (base.length >= 6) break;
+      if (!base.some((b) => b.note === c.note)) {
+        base.push(c);
+      }
+    }
+    return base;
+  }, [recentMeta.expenseNotes, recurringBills]);
 
   const shouldShowBackupReminder = useMemo(() => {
     if (recentMeta.totalCount < 3) return false;
@@ -511,9 +757,11 @@ export default function App() {
           prevMonthSpent={prevMonthSpent}
           monthSavingsAdded={summary.monthSavingsAdded}
           monthSavingsWithdrawn={summary.monthSavingsWithdrawn}
-          isCurrentMonth={monthKey === currentRealMonth}
+          isCurrentMonth={isCurrentMonth}
           remaining={summary.remaining}
           dailyAverage={summary.dailyAverage}
+          safeToSpend={safeToSpend}
+          forecast={eomForecast}
           privacyMode={privacyMode}
           currencySymbol={activeCurrency.symbol}
           onTogglePrivacy={() =>
@@ -522,36 +770,61 @@ export default function App() {
         />
 
         {/* Primary Action Buttons */}
-        <section aria-label="إجراءات سريعة" className="no-print grid grid-cols-2 gap-3">
-          <button
-            type="button"
-            onClick={() => openNewModal('expense')}
-            className="flex items-center justify-center gap-2 rounded-2xl bg-[#0F766E] px-4 py-4 text-white shadow-md shadow-teal-900/15 transition-transform hover:bg-teal-800 active:scale-[0.97]"
-          >
-            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-white/20">
-              <Plus className="h-5 w-5" />
-            </span>
-            <span className="text-sm font-extrabold sm:text-base">
-              تسجيل مصروف
-            </span>
-          </button>
+        <section aria-label="إجراءات سريعة" className="no-print space-y-2.5">
+          <div className="grid grid-cols-2 gap-3">
+            <button
+              type="button"
+              onClick={() => openNewModal('expense')}
+              className="flex items-center justify-center gap-2 rounded-2xl bg-[#0F766E] px-4 py-4 text-white shadow-md shadow-teal-900/15 transition-transform hover:bg-teal-800 active:scale-[0.97]"
+            >
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-white/20">
+                <Plus className="h-5 w-5" />
+              </span>
+              <span className="text-sm font-extrabold sm:text-base">
+                تسجيل مصروف
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => openNewModal('income')}
+              className="flex items-center justify-center gap-2 rounded-2xl bg-[#059669] px-4 py-4 text-white shadow-md shadow-emerald-900/15 transition-transform hover:bg-emerald-700 active:scale-[0.97]"
+            >
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-white/20">
+                <Plus className="h-5 w-5" />
+              </span>
+              <div className="text-right leading-tight">
+                <span className="block text-sm font-extrabold sm:text-base">
+                  استلام مصروف
+                </span>
+                <span className="block text-[10px] font-semibold text-emerald-100">
+                  إضافة رصيد
+                </span>
+              </div>
+            </button>
+          </div>
 
           <button
             type="button"
-            onClick={() => openNewModal('income')}
-            className="flex items-center justify-center gap-2 rounded-2xl bg-[#059669] px-4 py-4 text-white shadow-md shadow-emerald-900/15 transition-transform hover:bg-emerald-700 active:scale-[0.97]"
+            onClick={() => setVoiceModalOpen(true)}
+            className="flex w-full items-center justify-between gap-2 rounded-2xl border border-teal-200/90 bg-white px-3.5 py-2.5 text-right shadow-xs transition-colors hover:bg-teal-50/50 active:scale-[0.99]"
           >
-            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-white/20">
-              <Plus className="h-5 w-5" />
+            <span className="flex items-center gap-2.5">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-teal-50 text-teal-700">
+                <Mic className="h-4 w-4" />
+              </span>
+              <span>
+                <span className="block text-xs font-extrabold text-slate-800">
+                  إدخال سريع بالصوت أو جملة واحدة
+                </span>
+                <span className="block text-[10px] font-medium text-slate-500">
+                  مثال: «جبت فرخة بـ 220 وطماطم وخيار بـ 55»
+                </span>
+              </span>
             </span>
-            <div className="text-right leading-tight">
-              <span className="block text-sm font-extrabold sm:text-base">
-                استلام مصروف
-              </span>
-              <span className="block text-[10px] font-semibold text-emerald-100">
-                إضافة رصيد
-              </span>
-            </div>
+            <span className="shrink-0 rounded-xl bg-teal-50 px-2.5 py-1 text-[11px] font-extrabold text-teal-800">
+              جرّبي الآن
+            </span>
           </button>
         </section>
 
@@ -561,6 +834,7 @@ export default function App() {
           monthAdded={savingsStats.monthAdded}
           monthWithdrawn={savingsStats.monthWithdrawn}
           savingsGoal={savingsGoal}
+          goalEta={goalEta}
           privacyMode={privacyMode}
           currencySymbol={activeCurrency.symbol}
           onAddToSavings={() =>
@@ -577,6 +851,7 @@ export default function App() {
           bills={recurringBills}
           monthTransactions={monthTransactions}
           categories={categories}
+          duePredictions={duePredictions}
           privacyMode={privacyMode}
           currencySymbol={activeCurrency.symbol}
           onPayBill={(bill) =>
@@ -589,6 +864,88 @@ export default function App() {
           }
           onToast={showToast}
         />
+
+        {/* Deterministic Smart Insights Strip */}
+        <SmartInsightsStrip
+          insights={smartInsights}
+          onAction={handleInsightAction}
+        />
+
+        {/* End-of-Month Closing Checklist (last 4 days of current month) */}
+        {isCurrentMonth &&
+          monthCloseChecklist.shouldShow &&
+          !(
+            monthCloseChecklist.allBillsPaid &&
+            monthCloseChecklist.hasSavingsThisMonth &&
+            monthCloseChecklist.hasBackupThisMonth
+          ) && (
+            <section
+              aria-label="قائمة إغلاق الشهر"
+              className="no-print rounded-2xl border border-teal-200/80 bg-white p-3.5 shadow-xs"
+            >
+              <p className="text-xs font-extrabold text-teal-900">
+                قائمة إغلاق {formatMonthArabic(monthKey)}
+              </p>
+              <div className="mt-2 space-y-1.5 text-xs">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="flex items-center gap-1.5 font-semibold text-slate-700">
+                    {monthCloseChecklist.allBillsPaid ? (
+                      <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                    ) : (
+                      <Circle className="h-4 w-4 text-amber-500" />
+                    )}
+                    <span>
+                      {monthCloseChecklist.allBillsPaid
+                        ? 'كل الالتزامات الشهرية مدفوعة'
+                        : `متبقي ${monthCloseChecklist.unpaidBillsCount} التزام شهري`}
+                    </span>
+                  </span>
+                </div>
+
+                <div className="flex items-center justify-between gap-2">
+                  <span className="flex items-center gap-1.5 font-semibold text-slate-700">
+                    {monthCloseChecklist.hasSavingsThisMonth ? (
+                      <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                    ) : (
+                      <Circle className="h-4 w-4 text-slate-400" />
+                    )}
+                    <span>حجز مبلغ في صندوق التحويش</span>
+                  </span>
+                  {!monthCloseChecklist.hasSavingsThisMonth && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        openNewModal('expense', { categoryId: SAVINGS_CATEGORY_ID })
+                      }
+                      className="rounded-lg bg-blue-50 px-2 py-1 text-[10px] font-extrabold text-blue-700"
+                    >
+                      حجز الآن
+                    </button>
+                  )}
+                </div>
+
+                <div className="flex items-center justify-between gap-2">
+                  <span className="flex items-center gap-1.5 font-semibold text-slate-700">
+                    {monthCloseChecklist.hasBackupThisMonth ? (
+                      <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                    ) : (
+                      <Circle className="h-4 w-4 text-amber-500" />
+                    )}
+                    <span>حفظ نسخة احتياطية للشهر</span>
+                  </span>
+                  {!monthCloseChecklist.hasBackupThisMonth && (
+                    <button
+                      type="button"
+                      onClick={handleQuickBackupNow}
+                      className="rounded-lg bg-teal-50 px-2 py-1 text-[10px] font-extrabold text-teal-800"
+                    >
+                      نسخ الآن
+                    </button>
+                  )}
+                </div>
+              </div>
+            </section>
+          )}
 
         {/* Gentle Monthly Backup Reminder */}
         {shouldShowBackupReminder && (
@@ -632,13 +989,18 @@ export default function App() {
           privacyMode={privacyMode}
           currencySymbol={activeCurrency.symbol}
           categoryBudgets={categoryBudgets}
+          sixMonthTrend={sixMonthTrend}
           onSelectCategory={setSelectedCategoryId}
         />
 
         {/* Chronological Transaction Ledger */}
         <LedgerList
           transactions={monthTransactions}
+          allTransactions={allTransactions}
+          categories={categories}
           categoriesMap={categoriesMap}
+          classifier={classifier}
+          currentMonthKey={monthKey}
           selectedCategoryId={selectedCategoryId}
           privacyMode={privacyMode}
           currencySymbol={activeCurrency.symbol}
@@ -646,11 +1008,25 @@ export default function App() {
           onClearCategoryFilter={() => setSelectedCategoryId(null)}
           onEditTransaction={openEditModal}
         />
+
+        {/* App Version & Copyright Footer */}
+        <footer className="no-print pt-2 pb-4 text-center">
+          <p className="text-xs font-extrabold text-slate-600">
+            مصروف البيت • الإصدار{' '}
+            <span dir="ltr" className="tabular-nums-clean text-teal-800">
+              v{APP_VERSION}
+            </span>
+          </p>
+          <p dir="ltr" className="mt-0.5 text-[11px] font-semibold text-slate-400">
+            {APP_COPYRIGHT}
+          </p>
+        </footer>
       </main>
 
       {/* Subtle Floating '+' Button when scrolled */}
       {showFloatingAdd &&
         !txModalOpen &&
+        !voiceModalOpen &&
         !settingsOpen &&
         !exportModalOpen &&
         !installGuideOpen && (
@@ -663,6 +1039,18 @@ export default function App() {
             <Plus className="h-7 w-7" />
           </button>
         )}
+
+      {/* Quick Voice & Egyptian Smart Parser Modal */}
+      <QuickVoiceModal
+        isOpen={voiceModalOpen}
+        categories={categories}
+        recurringBills={recurringBills}
+        classifier={classifier}
+        predictedShopping={predictedShopping}
+        currencySymbol={activeCurrency.symbol}
+        onClose={() => setVoiceModalOpen(false)}
+        onSuccess={showToast}
+      />
 
       {/* Add / Edit Transaction Bottom Sheet */}
       <TransactionModal
@@ -677,9 +1065,13 @@ export default function App() {
         initialRecurringBillId={txInitialRecurringBillId}
         quickNotes={
           (editingTx?.type ?? txModalMode) === 'expense'
-            ? recentMeta.expenseNotes
+            ? contextualExpenseNotes
             : recentMeta.incomeNotes
         }
+        classifier={classifier}
+        allExpenseTransactions={allExpenseTransactions}
+        exchangeRateUpdatedAt={exchangeRateUpdatedAt}
+        classificationRules={classificationRules}
         availableSavings={savingsStats.balance}
         currency={activeCurrency}
         exchangeRates={exchangeRates}
@@ -719,6 +1111,7 @@ export default function App() {
           transactions: monthTransactions,
           categoriesMap,
         }}
+        allTransactions={allTransactions}
         onClose={() => setExportModalOpen(false)}
         onToast={showToast}
       />
@@ -729,10 +1122,13 @@ export default function App() {
         monthKey={monthKey}
         carryOverEnabled={carryOverEnabled}
         dailyReminderEnabled={dailyReminderEnabled}
+        reminderHour={reminderHour}
         currencyCode={currencyCode}
         currencySymbol={activeCurrency.symbol}
         categories={categories}
         categoryBudgets={categoryBudgets}
+        classificationRules={classificationRules}
+        allTransactions={allTransactions}
         isAppInstalled={isInstalled}
         canPromptInstall={canPromptNatively}
         onInstallApp={handleInstallApp}

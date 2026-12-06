@@ -26,12 +26,18 @@ import {
   toLocalDateKey,
 } from '../utils/format';
 import { resolveExpenseCategoryId } from '../utils/summary';
+import type { ExpenseClassifier } from '../utils/classifier';
+import { evaluateNaturalLanguageQuery } from '../utils/naturalSearch';
 
 export type LedgerFilterTab = 'all' | 'expense' | 'income';
 
 interface LedgerListProps {
   transactions: Transaction[];
+  allTransactions?: Transaction[];
+  categories?: ExpenseCategory[];
   categoriesMap: Map<string, ExpenseCategory>;
+  classifier?: ExpenseClassifier;
+  currentMonthKey?: string;
   selectedCategoryId: string | null;
   privacyMode: boolean;
   currencySymbol: string;
@@ -42,7 +48,11 @@ interface LedgerListProps {
 
 export function LedgerList({
   transactions,
+  allTransactions = transactions,
+  categories = [],
   categoriesMap,
+  classifier,
+  currentMonthKey,
   selectedCategoryId,
   privacyMode,
   currencySymbol,
@@ -52,6 +62,26 @@ export function LedgerList({
 }: LedgerListProps) {
   const [filterTab, setFilterTab] = useState<LedgerFilterTab>('all');
   const [searchQuery, setSearchQuery] = useState('');
+
+  const naturalAnswer = useMemo(
+    () =>
+      evaluateNaturalLanguageQuery({
+        rawQuery: searchQuery,
+        allTransactions,
+        categories,
+        categoriesMap,
+        classifier,
+        currentMonthKey,
+      }),
+    [
+      searchQuery,
+      allTransactions,
+      categories,
+      categoriesMap,
+      classifier,
+      currentMonthKey,
+    ],
+  );
 
   const filteredTransactions = useMemo(() => {
     const q = normalizeArabicText(searchQuery);
@@ -126,6 +156,9 @@ export function LedgerList({
     ? categoriesMap.get(selectedCategoryId)
     : undefined;
 
+  const mask = (amt: number) =>
+    privacyMode ? `•••• ${currencySymbol}` : formatEGP(amt, currencySymbol);
+
   return (
     <section
       aria-label="سجل المصاريف والمبالغ المستلمة"
@@ -196,7 +229,7 @@ export function LedgerList({
           type="text"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
-          placeholder="ابحثي بالملاحظة أو اسم البند..."
+          placeholder="ابحثي أو اسألي: صرفنا كام على الفراخ الشهر اللي فات؟"
           className="w-full rounded-2xl border border-slate-200 bg-slate-50/70 py-2.5 pr-10 pl-9 text-sm font-medium text-slate-800 placeholder:text-slate-400 focus:border-teal-600 focus:bg-white focus:outline-none"
         />
         {searchQuery && (
@@ -210,6 +243,29 @@ export function LedgerList({
           </button>
         )}
       </div>
+
+      {/* Natural-Language Query Answer Card */}
+      {naturalAnswer && (
+        <div className="mt-2.5 rounded-2xl border border-teal-200 bg-teal-50/80 p-3 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="font-extrabold text-teal-950">
+              {naturalAnswer.topicLabel} — {naturalAnswer.periodLabel}
+            </span>
+            <span className="tabular-nums-clean text-sm font-extrabold text-teal-800">
+              {mask(naturalAnswer.totalSpent)}
+            </span>
+          </div>
+          <p className="mt-1 text-[11px] font-medium text-teal-800/90">
+            عدد العمليات: {naturalAnswer.count}
+            {naturalAnswer.previousTotal !== null &&
+              naturalAnswer.previousTotal > 0 && (
+                <span className="mr-2">
+                  • مقارنة بالفترة السابقة: {mask(naturalAnswer.previousTotal)}
+                </span>
+              )}
+          </p>
+        </div>
+      )}
 
       {/* Grouped Entries */}
       {groupedByDate.length === 0 ? (

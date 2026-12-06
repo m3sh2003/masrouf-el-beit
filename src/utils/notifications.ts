@@ -9,10 +9,13 @@ export function isNativeCapacitorApp(): boolean {
 
 export async function syncDailyReminderNotification(
   enabled: boolean,
+  hour = 21,
 ): Promise<{ status: 'scheduled' | 'cancelled' | 'web-only' | 'denied' }> {
   if (!Capacitor.isNativePlatform()) {
     return { status: 'web-only' };
   }
+
+  const safeHour = Number.isInteger(hour) && hour >= 0 && hour <= 23 ? hour : 21;
 
   try {
     if (!enabled) {
@@ -44,7 +47,7 @@ export async function syncDailyReminderNotification(
           body: 'هل سجّلتي مصاريف النهارده؟ دقيقتين وتطمني على الميزانية 💚',
           schedule: {
             on: {
-              hour: 21,
+              hour: safeHour,
               minute: 0,
             },
             repeats: true,

@@ -43,6 +43,10 @@ describe('Dexie backup export & strict import validation', () => {
     await setSetting(SETTINGS_KEYS.CARRY_OVER_ENABLED, true);
     await setSetting(SETTINGS_KEYS.CATEGORY_BUDGETS, { veg_fruit: 1500 });
     await setSetting(SETTINGS_KEYS.EXCHANGE_RATES, { 'SAR->EGP': 13.5 });
+    await setSetting(SETTINGS_KEYS.REMINDER_HOUR, 20);
+    await setSetting(SETTINGS_KEYS.CLASSIFICATION_RULES, [
+      { id: 'rule_1', keyword: 'كارفور', categoryId: 'groceries' },
+    ]);
 
     const exportedLight = await exportBackupJson({ includeReceipts: false });
     const parsedLight = JSON.parse(exportedLight) as { receipts?: unknown[] };
@@ -72,6 +76,12 @@ describe('Dexie backup export & strict import validation', () => {
 
     const budgets = await db.settings.get(SETTINGS_KEYS.CATEGORY_BUDGETS);
     expect(budgets?.value).toEqual({ veg_fruit: 1500 });
+    const reminderHour = await db.settings.get(SETTINGS_KEYS.REMINDER_HOUR);
+    expect(reminderHour?.value).toBe(20);
+    const rules = await db.settings.get(SETTINGS_KEYS.CLASSIFICATION_RULES);
+    expect(rules?.value).toEqual([
+      { id: 'rule_1', keyword: 'كارفور', categoryId: 'groceries' },
+    ]);
 
     await deleteTransaction(restoredExpense!.id!);
     expect(await getReceipt(restoredExpense!.id!)).toBeUndefined();

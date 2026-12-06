@@ -41,9 +41,18 @@ export const SETTINGS_KEYS = {
   BACKUP_DISMISSED_MONTH: 'backupDismissedMonth',
   RECURRING_BILLS: 'recurringBills',
   DAILY_REMINDER_ENABLED: 'dailyReminderEnabled',
+  REMINDER_HOUR: 'reminderHour',
   CURRENCY: 'currency',
   EXCHANGE_RATES: 'exchangeRates',
+  EXCHANGE_RATE_UPDATED_AT: 'exchangeRateUpdatedAt',
+  CLASSIFICATION_RULES: 'classificationRules',
 } as const;
+
+export interface UserClassificationRule {
+  id: string;
+  keyword: string;
+  categoryId: string;
+}
 
 export interface SavingsGoal {
   title: string;
@@ -384,6 +393,49 @@ function sanitizeSetting(entry: Partial<AppSetting>): AppSetting | null {
     case SETTINGS_KEYS.EXCHANGE_RATES: {
       const clean = sanitizeNumberRecord(value);
       return clean ? { key, value: clean } : null;
+    }
+
+    case SETTINGS_KEYS.REMINDER_HOUR: {
+      const h = Number(value);
+      return Number.isInteger(h) && h >= 0 && h <= 23
+        ? { key, value: h }
+        : null;
+    }
+
+    case SETTINGS_KEYS.EXCHANGE_RATE_UPDATED_AT: {
+      if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+      const out: Record<string, string> = {};
+      for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+        if (
+          typeof k === 'string' &&
+          k.trim() &&
+          typeof v === 'string' &&
+          !Number.isNaN(new Date(v).getTime())
+        ) {
+          out[k] = v;
+        }
+      }
+      return { key, value: out };
+    }
+
+    case SETTINGS_KEYS.CLASSIFICATION_RULES: {
+      if (!Array.isArray(value)) return null;
+      const valid = value
+        .filter(
+          (r): r is UserClassificationRule =>
+            Boolean(r) &&
+            typeof r === 'object' &&
+            typeof (r as UserClassificationRule).id === 'string' &&
+            typeof (r as UserClassificationRule).keyword === 'string' &&
+            typeof (r as UserClassificationRule).categoryId === 'string',
+        )
+        .map((r) => ({
+          id: r.id,
+          keyword: r.keyword.trim(),
+          categoryId: r.categoryId,
+        }))
+        .filter((r) => r.keyword.length > 0);
+      return { key, value: valid };
     }
 
     case SETTINGS_KEYS.LAST_BACKUP_AT:

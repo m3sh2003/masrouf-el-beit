@@ -13,12 +13,14 @@ import {
 } from 'lucide-react';
 import { SETTINGS_KEYS, setSetting, type SavingsGoal } from '../db/database';
 import { formatEGP, normalizeNumericInput } from '../utils/format';
+import type { GoalEtaResult } from '../utils/insights';
 
 interface SavingsCardProps {
   savingsBalance: number;
   monthAdded: number;
   monthWithdrawn: number;
   savingsGoal: SavingsGoal | null;
+  goalEta?: GoalEtaResult | null;
   privacyMode: boolean;
   currencySymbol: string;
   onAddToSavings: () => void;
@@ -31,6 +33,7 @@ export function SavingsCard({
   monthAdded,
   monthWithdrawn,
   savingsGoal,
+  goalEta,
   privacyMode,
   currencySymbol,
   onAddToSavings,
@@ -206,6 +209,33 @@ export function SavingsCard({
                     : `المتبقي: ${mask(remainingForGoal)}`}
                 </span>
               </div>
+
+              {goalEta && remainingForGoal > 0 && (
+                <p className="mt-1.5 border-t border-blue-200/70 pt-1.5 text-[11px] font-medium text-blue-900">
+                  {goalEta.weeksToGoal !== null ? (
+                    <>
+                      بمعدل تحويشك الحالي ({mask(goalEta.avgMonthlySavings)}/شهر) هتحققي الهدف في{' '}
+                      <strong className="tabular-nums-clean font-extrabold">
+                        ~{goalEta.weeksToGoal} أسبوع
+                      </strong>
+                      {goalEta.boostedWeeksSaved && goalEta.boostedWeeksSaved >= 1
+                        ? ` — ولو زوّدتي ${mask(goalEta.boostedWeeklyExtra)} أسبوعياً هتوصلي بدري ${goalEta.boostedWeeksSaved} أسبوع`
+                        : ''}
+                    </>
+                  ) : (
+                    <>
+                      لو حوّشتي{' '}
+                      <strong className="tabular-nums-clean font-extrabold">
+                        {mask(goalEta.boostedWeeklyExtra)}
+                      </strong>{' '}
+                      أسبوعياً هتحققي الهدف في{' '}
+                      <strong className="tabular-nums-clean font-extrabold">
+                        ~{Math.max(1, Math.ceil(remainingForGoal / goalEta.boostedWeeklyExtra))} أسبوع
+                      </strong>
+                    </>
+                  )}
+                </p>
+              )}
             </div>
           )}
 

@@ -1,5 +1,18 @@
-import { ArrowDownLeft, ArrowUpRight, Eye, EyeOff, RefreshCw, TrendingDown } from 'lucide-react';
+import {
+  ArrowDownLeft,
+  ArrowUpRight,
+  CalendarClock,
+  Compass,
+  Eye,
+  EyeOff,
+  RefreshCw,
+  TrendingDown,
+} from 'lucide-react';
 import { formatEGP } from '../utils/format';
+import type {
+  EndOfMonthForecastResult,
+  SafeToSpendResult,
+} from '../utils/summary';
 
 interface HeroSummaryProps {
   monthIncome: number;
@@ -13,6 +26,8 @@ interface HeroSummaryProps {
   isCurrentMonth: boolean;
   remaining: number;
   dailyAverage: number;
+  safeToSpend?: SafeToSpendResult | null;
+  forecast?: EndOfMonthForecastResult | null;
   privacyMode: boolean;
   currencySymbol: string;
   onTogglePrivacy: () => void;
@@ -30,6 +45,8 @@ export function HeroSummary({
   isCurrentMonth,
   remaining,
   dailyAverage,
+  safeToSpend,
+  forecast,
   privacyMode,
   currencySymbol,
   onTogglePrivacy,
@@ -249,6 +266,77 @@ export function HeroSummary({
             </div>
           </div>
         </div>
+
+        {/* Calm Daily Safe-to-Spend & End-of-Month Forecast Strip */}
+        {isCurrentMonth && !isEmpty && (safeToSpend || forecast) && (
+          <div className="mt-3 rounded-2xl border border-slate-200/80 bg-slate-50/80 px-3.5 py-2.5 text-xs">
+            {safeToSpend && (
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 font-bold text-slate-700">
+                  <Compass className="h-3.5 w-3.5 text-teal-700" />
+                  <span>المسموح النهارده:</span>
+                </span>
+                {safeToSpend.status === 'ok' ? (
+                  <span className="tabular-nums-clean font-extrabold text-teal-800">
+                    {mask(Math.floor(safeToSpend.safeDailyAmount))}/يوم
+                    <span className="mr-1 font-medium text-slate-500">
+                      ({safeToSpend.remainingDaysInMonth} يوم
+                      {safeToSpend.unpaidBillsCount > 0 &&
+                      safeToSpend.estimatedRemainingBills > 0
+                        ? ` بعد خصم ${mask(safeToSpend.estimatedRemainingBills)} التزامات`
+                        : ''}
+                      )
+                    </span>
+                  </span>
+                ) : safeToSpend.status === 'bills_shortfall' ? (
+                  <span className="font-bold text-amber-800">
+                    المتبقي أقل من الالتزامات المنتظرة ({mask(safeToSpend.estimatedRemainingBills)})
+                  </span>
+                ) : (
+                  <span className="font-bold text-rose-700">
+                    الميزانية الحالية مستنفدة
+                  </span>
+                )}
+              </div>
+            )}
+
+            {forecast && forecast.status !== 'early' && (
+              <div className="mt-1.5 flex items-start gap-1.5 border-t border-slate-200/60 pt-1.5 text-[11px] font-medium text-slate-600">
+                <CalendarClock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400" />
+                {forecast.status === 'surplus' ? (
+                  <span>
+                    بالمعدل الحالي (مع فصل الفواتير الثابتة) هيتبقى معاكي آخر الشهر حوالي{' '}
+                    <strong className="tabular-nums-clean font-extrabold text-emerald-700">
+                      {mask(forecast.projectedEndBalance)}
+                    </strong>
+                    {forecast.confidence === 'preliminary' && (
+                      <span className="mr-1 text-[10px] text-slate-400">
+                        (تقدير أولي)
+                      </span>
+                    )}
+                  </span>
+                ) : (
+                  <span className="text-rose-700">
+                    الميزانية قد تنتهي قبل آخر الشهر بـ{' '}
+                    <strong className="tabular-nums-clean font-extrabold">
+                      {Math.max(1, forecast.remainingDaysAfterToday - (forecast.daysUntilZero ?? 0))}
+                    </strong>{' '}
+                    أيام — يُنصح بتوفير{' '}
+                    <strong className="tabular-nums-clean font-extrabold">
+                      {mask(forecast.recommendedDailySaving ?? 0)}
+                    </strong>{' '}
+                    يومياً
+                    {forecast.confidence === 'preliminary' && (
+                      <span className="mr-1 text-[10px] text-rose-500">
+                        (تقدير أولي)
+                      </span>
+                    )}
+                  </span>
+                )}
+              </div>
+            )}
+          </div>
+        )}
       </div>
     </section>
   );

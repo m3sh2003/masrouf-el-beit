@@ -4,9 +4,10 @@ import {
   SAVINGS_WITHDRAW_METHOD,
   type ExpenseCategory,
 } from '../constants/categories';
-import type { Transaction } from '../db/database';
+import type { RecurringBill, Transaction } from '../db/database';
 import {
   getDaysForAverage,
+  normalizeArabicText,
   toLocalDateKey,
   type CategorySummaryRow,
 } from './format';
@@ -192,5 +193,268 @@ export function computeSavingsStats(
     balance: Math.round(balance * 100) / 100,
     monthAdded: Math.round(monthAdded * 100) / 100,
     monthWithdrawn: Math.round(monthWithdrawn * 100) / 100,
+  };
+}
+
+export function isTransactionMatchingBill(
+  tx: Transaction,
+  bill: RecurringBill,
+): boolean {
+  if (tx.type !== 'expense' || tx.categoryId === SAVINGS_CATEGORY_ID) {
+    return false;
+  }
+  if (tx.recurringBillId === bill.id) return true;
+  const billNameNorm = normalizeArabicText(bill.name);
+  if (!billNameNorm) return false;
+  return (
+    tx.categoryId === bill.categoryId &&
+    normalizeArabicText(tx.note).includes(billNameNorm)
+  );
+}
+
+export interface RemainingBillsEstimate {
+  unpaidBills: RecurringBill[];
+  unpaidCount: number;
+  estimatedTotal: number;
+  hasEstimatedFromHistory: boolean;
+}
+
+export function estimateRemainingBills(params: {
+  bills: RecurringBill[];
+  monthTransactions: Transaction[];
+  historicalTransactions?: Transaction[];
+}): RemainingBillsEstimate {
+  const { bills, monthTransactions, historicalTransactions = [] } = params;
+  const unpaidBills: RecurringBill[] = [];
+  let estimatedTotal = 0;
+  let hasEstimatedFromHistory = false;
+
+  for (const bill of bills) {
+    const paidThisMonth = monthTransactions.some((tx) =>
+      isTransactionMatchingBill(tx, bill),
+    );
+    if (paidThisMonth) continue;
+
+    unpaidBills.push(bill);
+    if (bill.defaultAmount && bill.defaultAmount > 0) {
+      estimatedTotal += bill.defaultAmount;
+      continue;
+    }
+
+    // Fallback: average of up to 3 most recent historical payments for this bill
+    const matches = historicalTransactions
+      .filter((tx) => isTransactionMatchingBill(tx, bill))
+      .sort((a, b) => b.timestamp.localeCompare(a.timestamp))
+      .slice(0, 3);
+
+    if (matches.length > 0) {
+      const avg =
+        matches.reduce((sum, tx) => sum + tx.amount, 0) / matches.length;
+      estimatedTotal += avg;
+      hasEstimatedFromHistory = true;
+    }
+  }
+
+  return {
+    unpaidBills,
+    unpaidCount: unpaidBills.length,
+    estimatedTotal: Math.round(estimatedTotal * 100) / 100,
+    hasEstimatedFromHistory,
+  };
+}
+
+export interface SafeToSpendResult {
+  status: 'ok' | 'bills_shortfall' | 'deficit';
+  safeDailyAmount: number;
+  remainingDaysInMonth: number;
+  unpaidBillsCount: number;
+  estimatedRemainingBills: number;
+  availableAfterBills: number;
+}
+
+export function computeSafeToSpend(params: {
+  monthKey: string;
+  remaining: number;
+  unpaidBillsCount: number;
+  estimatedRemainingBills: number;
+  now?: Date;
+}): SafeToSpendResult {
+  const {
+    monthKey,
+    remaining,
+    unpaidBillsCount,
+    estimatedRemainingBills,
+    now = new Date(),
+  } = params;
+
+  const [yearStr, monthStr] = monthKey.split('-');
+  const totalDaysInMonth = new Date(Number(yearStr), Number(monthStr), 0).getDate();
+  const currentDay = Math.min(totalDaysInMonth, Math.max(1, now.getDate()));
+  const remainingDaysInMonth = Math.max(1, totalDaysInMonth - currentDay + 1);
+  const availableAfterBills =
+    Math.round((remaining - estimatedRemainingBills) * 100) / 100;
+
+  if (remaining <= 0) {
+    return {
+      status: 'deficit',
+      safeDailyAmount: 0,
+      remainingDaysInMonth,
+      unpaidBillsCount,
+      estimatedRemainingBills,
+      availableAfterBills,
+    };
+  }
+
+  if (availableAfterBills <= 0) {
+    return {
+      status: 'bills_shortfall',
+      safeDailyAmount: 0,
+      remainingDaysInMonth,
+      unpaidBillsCount,
+      estimatedRemainingBills,
+      availableAfterBills,
+    };
+  }
+
+  return {
+    status: 'ok',
+    safeDailyAmount: Math.round((availableAfterBills / remainingDaysInMonth) * 100) / 100,
+    remainingDaysInMonth,
+    unpaidBillsCount,
+    estimatedRemainingBills,
+    availableAfterBills,
+  };
+}
+
+export interface EndOfMonthForecastResult {
+  status: 'surplus' | 'shortfall' | 'early';
+  confidence: 'preliminary' | 'medium' | 'high';
+  fixedSpent: number;
+  variableSpent: number;
+  variableDailyRate: number;
+  projectedEndBalance: number;
+  daysUntilZero: number | null;
+  recommendedDailySaving: number | null;
+  remainingDaysAfterToday: number;
+  elapsedDays: number;
+}
+
+export function computeEndOfMonthForecast(params: {
+  monthKey: string;
+  monthTransactions: Transaction[];
+  bills: RecurringBill[];
+  remaining: number;
+  estimatedRemainingBills: number;
+  historicalVariableDailyRate?: number;
+  now?: Date;
+}): EndOfMonthForecastResult {
+  const {
+    monthKey,
+    monthTransactions,
+    bills,
+    remaining,
+    estimatedRemainingBills,
+    historicalVariableDailyRate = 0,
+    now = new Date(),
+  } = params;
+
+  const [yearStr, monthStr] = monthKey.split('-');
+  const totalDaysInMonth = new Date(Number(yearStr), Number(monthStr), 0).getDate();
+  const elapsedDays = Math.min(totalDaysInMonth, Math.max(1, now.getDate()));
+  const remainingDaysAfterToday = Math.max(0, totalDaysInMonth - elapsedDays);
+
+  let fixedSpent = 0;
+  let variableSpent = 0;
+  let expenseCount = 0;
+
+  for (const tx of monthTransactions) {
+    if (tx.type !== 'expense' || tx.categoryId === SAVINGS_CATEGORY_ID) {
+      continue;
+    }
+    expenseCount += 1;
+    const isFixed =
+      Boolean(tx.recurringBillId) ||
+      bills.some((bill) => isTransactionMatchingBill(tx, bill));
+    if (isFixed) {
+      fixedSpent += tx.amount;
+    } else {
+      variableSpent += tx.amount;
+    }
+  }
+
+  fixedSpent = Math.round(fixedSpent * 100) / 100;
+  variableSpent = Math.round(variableSpent * 100) / 100;
+
+  const confidence: 'preliminary' | 'medium' | 'high' =
+    elapsedDays < 5 || expenseCount < 10
+      ? 'preliminary'
+      : historicalVariableDailyRate > 0
+        ? 'high'
+        : 'medium';
+
+  if (elapsedDays < 3 && variableSpent === 0 && historicalVariableDailyRate <= 0) {
+    return {
+      status: 'early',
+      confidence: 'preliminary',
+      fixedSpent,
+      variableSpent,
+      variableDailyRate: 0,
+      projectedEndBalance: Math.round((remaining - estimatedRemainingBills) * 100) / 100,
+      daysUntilZero: null,
+      recommendedDailySaving: null,
+      remainingDaysAfterToday,
+      elapsedDays,
+    };
+  }
+
+  // Blend early-month variable spending (days 1-3) with historical burn rate if available
+  const rawVariableDaily = variableSpent / elapsedDays;
+  const variableDailyRate =
+    elapsedDays <= 3 && historicalVariableDailyRate > 0
+      ? (variableSpent + historicalVariableDailyRate * (4 - elapsedDays)) / 4
+      : rawVariableDaily;
+
+  const projectedFutureVariable = variableDailyRate * remainingDaysAfterToday;
+  const projectedEndBalance =
+    Math.round((remaining - estimatedRemainingBills - projectedFutureVariable) * 100) /
+    100;
+
+  if (projectedEndBalance >= 0) {
+    return {
+      status: 'surplus',
+      confidence,
+      fixedSpent,
+      variableSpent,
+      variableDailyRate: Math.round(variableDailyRate * 100) / 100,
+      projectedEndBalance,
+      daysUntilZero: null,
+      recommendedDailySaving: null,
+      remainingDaysAfterToday,
+      elapsedDays,
+    };
+  }
+
+  const availableAfterBills = Math.max(0, remaining - estimatedRemainingBills);
+  const daysUntilZero =
+    variableDailyRate > 0
+      ? Math.max(0, Math.floor(availableAfterBills / variableDailyRate))
+      : 0;
+  const remainingDaysIncludingToday = remainingDaysAfterToday + 1;
+  const recommendedDailySaving = Math.max(
+    1,
+    Math.ceil(Math.abs(projectedEndBalance) / remainingDaysIncludingToday),
+  );
+
+  return {
+    status: 'shortfall',
+    confidence,
+    fixedSpent,
+    variableSpent,
+    variableDailyRate: Math.round(variableDailyRate * 100) / 100,
+    projectedEndBalance,
+    daysUntilZero,
+    recommendedDailySaving,
+    remainingDaysAfterToday,
+    elapsedDays,
   };
 }

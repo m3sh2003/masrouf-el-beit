@@ -9,16 +9,19 @@ import {
   Coins,
   Download,
   ExternalLink,
+  KeyRound,
   Pencil,
   Plus,
   RefreshCw,
   RotateCcw,
   Shield,
   Smartphone,
+  Sparkles,
   Trash2,
   Upload,
   X,
 } from 'lucide-react';
+import { APP_COPYRIGHT, APP_VERSION } from '../constants/appInfo';
 import { SUPPORTED_CURRENCIES } from '../constants/currencies';
 import {
   CATEGORY_COLOR_PRESETS,
@@ -37,7 +40,13 @@ import {
   saveCategories,
   SETTINGS_KEYS,
   setSetting,
+  type Transaction,
+  type UserClassificationRule,
 } from '../db/database';
+import {
+  computeAdaptiveReminderHour,
+  computeSuggestedCategoryBudgets,
+} from '../utils/insights';
 import {
   isNativeCapacitorApp,
   syncDailyReminderNotification,
@@ -49,16 +58,20 @@ import {
   formatMonthArabic,
   normalizeNumericInput,
 } from '../utils/format';
+import { getGeminiApiKey, setGeminiApiKey } from '../utils/geminiReceipt';
 
 interface SettingsModalProps {
   isOpen: boolean;
   monthKey: string;
   carryOverEnabled: boolean;
   dailyReminderEnabled: boolean;
+  reminderHour?: number;
   currencyCode: string;
   currencySymbol: string;
   categories: ExpenseCategory[];
   categoryBudgets: Record<string, number>;
+  classificationRules?: UserClassificationRule[];
+  allTransactions?: Transaction[];
   isAppInstalled: boolean;
   canPromptInstall: boolean;
   onInstallApp: () => void;
@@ -71,10 +84,13 @@ export function SettingsModal({
   monthKey,
   carryOverEnabled,
   dailyReminderEnabled,
+  reminderHour = 21,
   currencyCode,
   currencySymbol,
   categories,
   categoryBudgets,
+  classificationRules = [],
+  allTransactions = [],
   isAppInstalled,
   canPromptInstall,
   onInstallApp,
@@ -99,10 +115,24 @@ export function SettingsModal({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [isBusy, setIsBusy] = useState(false);
   const [includeReceiptsInBackup, setIncludeReceiptsInBackup] = useState(true);
+  const [showAiOcrSettings, setShowAiOcrSettings] = useState(false);
+  const [geminiKeyInput, setGeminiKeyInput] = useState(() => getGeminiApiKey());
+  const [showRulesEditor, setShowRulesEditor] = useState(false);
+  const [newRuleKeyword, setNewRuleKeyword] = useState('');
+  const [newRuleCategoryId, setNewRuleCategoryId] = useState(
+    categories.find((c) => c.id !== SAVINGS_CATEGORY_ID)?.id ?? 'groceries',
+  );
 
   useModalBehavior(isOpen, onClose);
 
   if (!isOpen) return null;
+
+  const adaptiveHour = computeAdaptiveReminderHour(allTransactions);
+  const formatHourArabic = (h: number) => {
+    const period = h >= 12 ? 'مساءً' : 'صباحاً';
+    const h12 = h % 12 === 0 ? 12 : h % 12;
+    return `${h12} ${period}`;
+  };
 
   const handleToggleCarryOver = async () => {
     await setSetting(SETTINGS_KEYS.CARRY_OVER_ENABLED, !carryOverEnabled);
@@ -121,7 +151,7 @@ export function SettingsModal({
 
   const handleToggleDailyReminder = async () => {
     const nextVal = !dailyReminderEnabled;
-    const res = await syncDailyReminderNotification(nextVal);
+    const res = await syncDailyReminderNotification(nextVal, reminderHour);
     if (res.status === 'denied') {
       onToast('يرجى السماح بالإشعارات من إعدادات الهاتف');
       return;
@@ -132,10 +162,37 @@ export function SettingsModal({
     } else {
       onToast(
         nextVal
-          ? 'تم تفعيل التذكير اليومي الساعة 9 مساءً ✓'
+          ? `تم تفعيل التذكير اليومي الساعة ${formatHourArabic(reminderHour)} ✓`
           : 'تم إيقاف التذكير اليومي',
       );
     }
+  };
+
+  const handleApplyAdaptiveReminder = async () => {
+    if (adaptiveHour === null) return;
+    await setSetting(SETTINGS_KEYS.REMINDER_HOUR, adaptiveHour);
+    if (dailyReminderEnabled) {
+      await syncDailyReminderNotification(true, adaptiveHour);
+    }
+    onToast(`تم ضبط التذكير على ${formatHourArabic(adaptiveHour)} ✓`);
+  };
+
+  const handleSuggestP75Budgets = async () => {
+    const suggested = computeSuggestedCategoryBudgets(
+      allTransactions,
+      categories,
+      monthKey,
+    );
+    const keys = Object.keys(suggested);
+    if (keys.length === 0) {
+      onToast('يُشترط وجود شهرين سابقين على الأقل لاقتراح سقوف دقيقة');
+      return;
+    }
+    await setSetting(SETTINGS_KEYS.CATEGORY_BUDGETS, {
+      ...suggested,
+      ...categoryBudgets,
+    });
+    onToast(`تم اقتراح سقوف لـ ${keys.length} بنود حسب تاريخك ✓`);
   };
 
   const handleExportJson = async () => {
@@ -478,39 +535,56 @@ export function SettingsModal({
             </button>
           </div>
 
-          {/* Daily 9 PM Reminder (Capacitor APK) */}
-          <div className="flex items-center justify-between gap-3 rounded-2xl bg-slate-50/90 p-3.5 ring-1 ring-slate-200/70">
-            <div className="flex items-start gap-2.5">
-              <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-700">
-                <Bell className="h-4 w-4" />
-              </span>
-              <div>
-                <p className="text-sm font-bold text-slate-900">
-                  تذكير يومي الساعة 9 مساءً
-                </p>
-                <p className="mt-0.5 text-xs text-slate-500">
-                  {isNativeCapacitorApp()
-                    ? 'إشعار يومي: هل سجّلتي مصاريف النهارده؟'
-                    : 'تذكير محلي يومي (يعمل تلقائياً عند التغليف كـ Android APK)'}
-                </p>
+          {/* Daily Adaptive Reminder (Capacitor APK) */}
+          <div className="rounded-2xl bg-slate-50/90 p-3.5 ring-1 ring-slate-200/70">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-start gap-2.5">
+                <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-700">
+                  <Bell className="h-4 w-4" />
+                </span>
+                <div>
+                  <p className="text-sm font-bold text-slate-900">
+                    تذكير يومي الساعة {formatHourArabic(reminderHour)}
+                  </p>
+                  <p className="mt-0.5 text-xs text-slate-500">
+                    {isNativeCapacitorApp()
+                      ? 'إشعار يومي: هل سجّلتي مصاريف النهارده؟'
+                      : 'تذكير محلي يومي (يعمل تلقائياً عند التغليف كـ Android APK)'}
+                  </p>
+                </div>
               </div>
+
+              <button
+                type="button"
+                role="switch"
+                aria-checked={dailyReminderEnabled}
+                onClick={handleToggleDailyReminder}
+                className={`relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full transition-colors ${
+                  dailyReminderEnabled ? 'bg-teal-600' : 'bg-slate-300'
+                }`}
+              >
+                <span
+                  className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform ${
+                    dailyReminderEnabled ? '-translate-x-6' : '-translate-x-1'
+                  }`}
+                />
+              </button>
             </div>
 
-            <button
-              type="button"
-              role="switch"
-              aria-checked={dailyReminderEnabled}
-              onClick={handleToggleDailyReminder}
-              className={`relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full transition-colors ${
-                dailyReminderEnabled ? 'bg-teal-600' : 'bg-slate-300'
-              }`}
-            >
-              <span
-                className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform ${
-                  dailyReminderEnabled ? '-translate-x-6' : '-translate-x-1'
-                }`}
-              />
-            </button>
+            {adaptiveHour !== null && adaptiveHour !== reminderHour && (
+              <div className="mt-2.5 flex items-center justify-between gap-2 rounded-xl bg-amber-50/80 px-3 py-2 text-[11px] font-bold text-amber-900 ring-1 ring-amber-200/80">
+                <span>
+                  وقتك المعتاد للتسجيل: {formatHourArabic(adaptiveHour)}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => void handleApplyAdaptiveReminder()}
+                  className="shrink-0 rounded-lg bg-amber-600 px-2.5 py-1 text-[10px] font-extrabold text-white active:scale-95"
+                >
+                  تكييف التذكير
+                </button>
+              </div>
+            )}
           </div>
 
           {/* Categories Editor Collapsible */}
@@ -706,7 +780,7 @@ export function SettingsModal({
                   })}
                 </div>
 
-                <div className="flex items-center justify-between gap-2 pt-1">
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                   <button
                     type="button"
                     onClick={startAddCategory}
@@ -717,6 +791,14 @@ export function SettingsModal({
                   </button>
                   <button
                     type="button"
+                    onClick={() => void handleSuggestP75Budgets()}
+                    className="inline-flex items-center gap-1 rounded-xl bg-teal-50 px-3 py-2 text-xs font-extrabold text-teal-800 ring-1 ring-teal-200 hover:bg-teal-100 active:scale-95"
+                  >
+                    <Sparkles className="h-3.5 w-3.5" />
+                    <span>اقترحي سقوفاً (p75)</span>
+                  </button>
+                  <button
+                    type="button"
                     onClick={handleResetCategories}
                     className="inline-flex items-center gap-1 rounded-xl bg-white px-3 py-2 text-xs font-bold text-slate-600 ring-1 ring-slate-200 hover:bg-slate-100"
                   >
@@ -724,6 +806,117 @@ export function SettingsModal({
                     <span>استعادة الافتراضي</span>
                   </button>
                 </div>
+              </div>
+            )}
+          </div>
+
+          {/* Transparent User Classification Rules */}
+          <div className="rounded-2xl bg-slate-50/90 p-3.5 ring-1 ring-slate-200/70">
+            <button
+              type="button"
+              onClick={() => setShowRulesEditor((prev) => !prev)}
+              className="flex w-full items-center justify-between text-right"
+            >
+              <div>
+                <p className="text-sm font-bold text-slate-900">
+                  قواعد التصنيف السريعة ({classificationRules.length})
+                </p>
+                <p className="text-xs text-slate-500">
+                  مثال: أي ملاحظة فيها «كارفور» ← بقالة وسوبر ماركت
+                </p>
+              </div>
+              {showRulesEditor ? (
+                <ChevronUp className="h-5 w-5 text-slate-500" />
+              ) : (
+                <ChevronDown className="h-5 w-5 text-slate-500" />
+              )}
+            </button>
+
+            {showRulesEditor && (
+              <div className="mt-3 space-y-2.5 border-t border-slate-200/70 pt-3">
+                <div className="flex flex-col gap-2 rounded-2xl bg-white p-2.5 ring-1 ring-slate-200">
+                  <input
+                    type="text"
+                    value={newRuleKeyword}
+                    onChange={(e) => setNewRuleKeyword(e.target.value)}
+                    placeholder="كلمة في الملاحظة (مثال: كارفور)"
+                    className="w-full rounded-xl border border-slate-200 px-2.5 py-2 text-xs font-bold text-slate-800 focus:border-teal-600 focus:outline-none"
+                  />
+                  <div className="flex items-center gap-2">
+                    <select
+                      value={newRuleCategoryId}
+                      onChange={(e) => setNewRuleCategoryId(e.target.value)}
+                      className="flex-1 rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs font-bold text-slate-700 focus:border-teal-600 focus:outline-none"
+                    >
+                      {categories
+                        .filter((c) => c.id !== SAVINGS_CATEGORY_ID)
+                        .map((c) => (
+                          <option key={c.id} value={c.id}>
+                            {c.name}
+                          </option>
+                        ))}
+                    </select>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const kw = newRuleKeyword.trim();
+                        if (kw.length < 2) {
+                          onToast('اكتبي كلمة من حرفين على الأقل');
+                          return;
+                        }
+                        const rule: UserClassificationRule = {
+                          id: `rule_${Date.now()}`,
+                          keyword: kw,
+                          categoryId: newRuleCategoryId,
+                        };
+                        void setSetting(SETTINGS_KEYS.CLASSIFICATION_RULES, [
+                          ...classificationRules,
+                          rule,
+                        ]);
+                        setNewRuleKeyword('');
+                        onToast('تمت إضافة القاعدة ✓');
+                      }}
+                      className="shrink-0 rounded-xl bg-teal-700 px-3 py-2 text-xs font-extrabold text-white active:scale-95"
+                    >
+                      إضافة
+                    </button>
+                  </div>
+                </div>
+
+                {classificationRules.length > 0 && (
+                  <div className="max-h-40 space-y-1.5 overflow-y-auto">
+                    {classificationRules.map((rule) => {
+                      const catName =
+                        categories.find((c) => c.id === rule.categoryId)?.name ??
+                        rule.categoryId;
+                      return (
+                        <div
+                          key={rule.id}
+                          className="flex items-center justify-between gap-2 rounded-xl bg-white px-3 py-2 text-xs ring-1 ring-slate-200/70"
+                        >
+                          <span className="truncate font-bold text-slate-800">
+                            «{rule.keyword}» ←{' '}
+                            <span className="text-teal-700">{catName}</span>
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              void setSetting(
+                                SETTINGS_KEYS.CLASSIFICATION_RULES,
+                                classificationRules.filter((r) => r.id !== rule.id),
+                              );
+                              onToast('تم حذف القاعدة');
+                            }}
+                            aria-label="حذف القاعدة"
+                            className="rounded-lg p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
             )}
           </div>
@@ -853,6 +1046,87 @@ export function SettingsModal({
             )}
           </div>
 
+          {/* Optional BYOK Gemini Receipt OCR */}
+          <div className="rounded-2xl bg-slate-50/90 p-3.5 ring-1 ring-slate-200/70">
+            <button
+              type="button"
+              onClick={() => setShowAiOcrSettings((prev) => !prev)}
+              className="flex w-full items-center justify-between text-right"
+            >
+              <div className="flex items-center gap-2.5">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-700">
+                  <Sparkles className="h-4 w-4" />
+                </span>
+                <div>
+                  <p className="text-sm font-bold text-slate-900">
+                    قراءة الفواتير تلقائياً (اختياري)
+                  </p>
+                  <p className="text-xs text-slate-500">
+                    {geminiKeyInput.trim()
+                      ? 'مفتاح Gemini مضاف — يظهر زر القراءة على صور الفواتير'
+                      : 'مطفأة افتراضياً — يبقى التطبيق أوفلاين 100%'}
+                  </p>
+                </div>
+              </div>
+              {showAiOcrSettings ? (
+                <ChevronUp className="h-5 w-5 text-slate-500" />
+              ) : (
+                <ChevronDown className="h-5 w-5 text-slate-500" />
+              )}
+            </button>
+
+            {showAiOcrSettings && (
+              <div className="mt-3 space-y-2.5 border-t border-slate-200/70 pt-3">
+                <p className="text-[11px] leading-relaxed text-slate-600">
+                  يمكنك إضافة مفتاح مجاني من{' '}
+                  <strong className="text-slate-800">Google AI Studio</strong>{' '}
+                  لقراءة صور الفواتير الورقية بدقة. تُرسل الصورة لحظياً فقط عند الضغط على زر الاستخراج، ولا يُحفظ المفتاح في ملفات النسخ الاحتياطي.
+                </p>
+                <div className="flex items-center gap-2">
+                  <div className="flex flex-1 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-2">
+                    <KeyRound className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                    <input
+                      type="password"
+                      dir="ltr"
+                      value={geminiKeyInput}
+                      onChange={(e) => setGeminiKeyInput(e.target.value)}
+                      placeholder="AIza..."
+                      aria-label="مفتاح Gemini API"
+                      className="w-full bg-transparent text-xs font-semibold text-slate-800 placeholder:text-slate-400 focus:outline-none"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setGeminiApiKey(geminiKeyInput);
+                      onToast(
+                        geminiKeyInput.trim()
+                          ? 'تم حفظ مفتاح قراءة الفواتير محلياً ✓'
+                          : 'تم إزالة المفتاح — التطبيق أوفلاين بالكامل',
+                      );
+                    }}
+                    className="rounded-xl bg-teal-700 px-3 py-2 text-xs font-extrabold text-white active:scale-95"
+                  >
+                    حفظ
+                  </button>
+                </div>
+                {geminiKeyInput.trim() && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setGeminiKeyInput('');
+                      setGeminiApiKey('');
+                      onToast('تم مسح مفتاح Gemini API');
+                    }}
+                    className="text-[11px] font-bold text-rose-600 hover:underline"
+                  >
+                    مسح المفتاح وإيقاف الميزة
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+
           {/* Privacy Policy Link */}
           <a
             href="./privacy.html"
@@ -866,6 +1140,19 @@ export function SettingsModal({
             </span>
             <ExternalLink className="h-3.5 w-3.5 text-slate-400" />
           </a>
+
+          {/* App Version & Copyright */}
+          <div className="rounded-2xl border border-slate-200/70 bg-slate-50/70 px-3.5 py-3 text-center">
+            <p className="text-xs font-extrabold text-slate-700">
+              تطبيق مصروف البيت — الإصدار{' '}
+              <span dir="ltr" className="tabular-nums-clean text-teal-800">
+                v{APP_VERSION}
+              </span>
+            </p>
+            <p dir="ltr" className="mt-0.5 text-[11px] font-semibold text-slate-500">
+              {APP_COPYRIGHT}
+            </p>
+          </div>
         </div>
       </div>
     </div>

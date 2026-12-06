@@ -10,14 +10,25 @@ import {
   Share2,
   X,
 } from 'lucide-react';
+import {
+  MISC_CATEGORY,
+  SAVINGS_CATEGORY_ID,
+  SAVINGS_WITHDRAW_METHOD,
+} from '../constants/categories';
+import type { Transaction } from '../db/database';
 import { useModalBehavior } from '../hooks/useModalBehavior';
 import type { MonthlyExportData } from '../utils/exportTypes';
-import { formatMonthArabic, generateWhatsAppSummary } from '../utils/format';
+import {
+  formatMonthArabic,
+  generateWeeklyWhatsAppSummary,
+  generateWhatsAppSummary,
+} from '../utils/format';
 import { copyTextToClipboard, shareTextContent } from '../utils/shareFile';
 
 interface ExportShareModalProps {
   isOpen: boolean;
   data: MonthlyExportData;
+  allTransactions?: Transaction[];
   onClose: () => void;
   onToast: (message: string) => void;
 }
@@ -41,10 +52,12 @@ async function importWithChunkRecovery<T>(loader: () => Promise<T>): Promise<T> 
 export function ExportShareModal({
   isOpen,
   data,
+  allTransactions = data.transactions,
   onClose,
   onToast,
 }: ExportShareModalProps) {
   const [busyAction, setBusyAction] = useState<'pdf' | 'xlsx' | null>(null);
+  const [whatsAppPeriod, setWhatsAppPeriod] = useState<'monthly' | 'weekly'>('monthly');
 
   useModalBehavior(isOpen, onClose);
 
@@ -54,24 +67,37 @@ export function ExportShareModal({
   const isNative = Capacitor.isNativePlatform();
 
   const buildSummaryText = () =>
-    generateWhatsAppSummary({
-      monthKey: data.monthKey,
-      monthIncome: data.monthIncome,
-      carriedOver: data.carriedOver,
-      carryOverEnabled: data.carryOverEnabled,
-      totalSpent: data.totalSpent,
-      remaining: data.remaining,
-      monthSavingsAdded: data.monthSavingsAdded,
-      monthSavingsWithdrawn: data.monthSavingsWithdrawn,
-      savingsBalance: data.savingsBalance,
-      currencySymbol: data.currencySymbol,
-      categoriesBreakdown: data.breakdown,
-    });
+    whatsAppPeriod === 'weekly'
+      ? generateWeeklyWhatsAppSummary({
+          transactions: allTransactions,
+          categoriesMap: data.categoriesMap,
+          savingsCategoryId: SAVINGS_CATEGORY_ID,
+          savingsWithdrawMethod: SAVINGS_WITHDRAW_METHOD,
+          miscCategory: MISC_CATEGORY,
+          currencySymbol: data.currencySymbol,
+        })
+      : generateWhatsAppSummary({
+          monthKey: data.monthKey,
+          monthIncome: data.monthIncome,
+          carriedOver: data.carriedOver,
+          carryOverEnabled: data.carryOverEnabled,
+          totalSpent: data.totalSpent,
+          remaining: data.remaining,
+          monthSavingsAdded: data.monthSavingsAdded,
+          monthSavingsWithdrawn: data.monthSavingsWithdrawn,
+          savingsBalance: data.savingsBalance,
+          currencySymbol: data.currencySymbol,
+          categoriesBreakdown: data.breakdown,
+        });
 
   const handleCopyOnly = async () => {
     try {
       await copyTextToClipboard(buildSummaryText());
-      onToast('تم نسخ ملخص الشهر للواتساب ✓');
+      onToast(
+        whatsAppPeriod === 'weekly'
+          ? 'تم نسخ ملخص الأسبوع للواتساب ✓'
+          : 'تم نسخ ملخص الشهر للواتساب ✓',
+      );
       onClose();
     } catch {
       onToast('تعذر نسخ الملخص');
@@ -81,13 +107,19 @@ export function ExportShareModal({
   const handleWhatsAppShare = async () => {
     try {
       const result = await shareTextContent(
-        `ملخص مصروف البيت - ${monthTitle}`,
+        whatsAppPeriod === 'weekly'
+          ? 'ملخص الأسبوع - مصروف البيت'
+          : `ملخص مصروف البيت - ${monthTitle}`,
         buildSummaryText(),
       );
       if (result === 'shared') {
         onClose();
       } else if (result === 'copied') {
-        onToast('تم نسخ ملخص الشهر للواتساب ✓');
+        onToast(
+          whatsAppPeriod === 'weekly'
+            ? 'تم نسخ ملخص الأسبوع للواتساب ✓'
+            : 'تم نسخ ملخص الشهر للواتساب ✓',
+        );
         onClose();
       }
     } catch {
@@ -200,6 +232,31 @@ export function ExportShareModal({
                   رسالة منسقة بالإجمالي ونسب كل بند جاهزة للإرسال
                 </p>
               </div>
+            </div>
+
+            <div className="mt-2.5 grid grid-cols-2 gap-1 rounded-xl bg-white/80 p-1 ring-1 ring-emerald-200/70">
+              <button
+                type="button"
+                onClick={() => setWhatsAppPeriod('monthly')}
+                className={`rounded-lg py-1.5 text-[11px] font-extrabold transition-colors ${
+                  whatsAppPeriod === 'monthly'
+                    ? 'bg-emerald-600 text-white shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                ملخص الشهر
+              </button>
+              <button
+                type="button"
+                onClick={() => setWhatsAppPeriod('weekly')}
+                className={`rounded-lg py-1.5 text-[11px] font-extrabold transition-colors ${
+                  whatsAppPeriod === 'weekly'
+                    ? 'bg-emerald-600 text-white shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                ملخص آخر 7 أيام
+              </button>
             </div>
 
             <div className="mt-3 grid grid-cols-2 gap-2">

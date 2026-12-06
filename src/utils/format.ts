@@ -299,3 +299,80 @@ export function generateWhatsAppSummary(params: {
   lines.push(`_تم التحديث من تطبيق مصروف البيت_`);
   return lines.join('\n');
 }
+
+export function generateWeeklyWhatsAppSummary(params: {
+  transactions: Array<{
+    type: 'income' | 'expense';
+    amount: number;
+    categoryId?: string;
+    paymentMethod?: string;
+    timestamp: string;
+  }>;
+  categoriesMap: Map<string, ExpenseCategory>;
+  savingsCategoryId: string;
+  savingsWithdrawMethod: string;
+  miscCategory: ExpenseCategory;
+  currencySymbol?: string;
+  now?: Date;
+}): string {
+  const {
+    transactions,
+    categoriesMap,
+    savingsCategoryId,
+    savingsWithdrawMethod,
+    miscCategory,
+    currencySymbol = 'ج.م',
+    now = new Date(),
+  } = params;
+
+  const endMs = now.getTime();
+  const startMs = endMs - 7 * 24 * 60 * 60 * 1000;
+  let weeklyIncome = 0;
+  let weeklySpent = 0;
+  let weeklySaved = 0;
+  const catTotals = new Map<string, number>();
+
+  for (const tx of transactions) {
+    const ms = new Date(tx.timestamp).getTime();
+    if (Number.isNaN(ms) || ms < startMs || ms > endMs) continue;
+    if (tx.type === 'income') {
+      if (tx.paymentMethod !== savingsWithdrawMethod) weeklyIncome += tx.amount;
+    } else if (tx.categoryId === savingsCategoryId) {
+      weeklySaved += tx.amount;
+    } else {
+      weeklySpent += tx.amount;
+      const catId =
+        tx.categoryId && categoriesMap.has(tx.categoryId)
+          ? tx.categoryId
+          : miscCategory.id;
+      catTotals.set(catId, (catTotals.get(catId) ?? 0) + tx.amount);
+    }
+  }
+
+  const fmt = (val: number) => formatEGP(val, currencySymbol);
+  const lines: string[] = [
+    `📅 *ملخص الأسبوع (آخر 7 أيام) — مصروف البيت*`,
+    `━━━━━━━━━━━━━━━━━━`,
+    `🛒 *إجمالي مصروفات الأسبوع:* ${fmt(weeklySpent)}`,
+  ];
+  if (weeklyIncome > 0) lines.push(`💵 *المستلم خلال الأسبوع:* ${fmt(weeklyIncome)}`);
+  if (weeklySaved > 0) lines.push(`🐷 *محجوز للتحويش:* ${fmt(weeklySaved)}`);
+
+  const sortedCats = Array.from(catTotals.entries()).sort((a, b) => b[1] - a[1]);
+  if (sortedCats.length > 0) {
+    lines.push('');
+    lines.push(`📂 *أبرز بنود الصرف:*`);
+    for (const [catId, amt] of sortedCats.slice(0, 6)) {
+      const name = categoriesMap.get(catId)?.name ?? miscCategory.name;
+      const pct = weeklySpent > 0 ? ((amt / weeklySpent) * 100).toFixed(0) : '0';
+      lines.push(`• ${name}: ${fmt(amt)} (${pct}%)`);
+    }
+  } else {
+    lines.push('');
+    lines.push('لا توجد مصروفات مسجلة خلال آخر 7 أيام.');
+  }
+
+  lines.push('');
+  lines.push(`_تم التحديث من تطبيق مصروف البيت_`);
+  return lines.join('\n');
+}

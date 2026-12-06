@@ -7,6 +7,7 @@ import {
   Coins,
   PiggyBank,
   Plus,
+  Sparkles,
   Trash2,
   Wallet,
   X,
@@ -36,6 +37,7 @@ import {
   updateTransaction,
   type Transaction,
   type TransactionType,
+  type UserClassificationRule,
 } from '../db/database';
 import { useModalBehavior } from '../hooks/useModalBehavior';
 import {
@@ -49,6 +51,16 @@ import {
 } from '../utils/format';
 import { compressReceiptImage } from '../utils/imageCompress';
 import { computeSavingsBalanceAt } from '../utils/summary';
+import type { ExpenseClassifier } from '../utils/classifier';
+import {
+  extractReceiptWithGemini,
+  hasGeminiApiKey,
+} from '../utils/geminiReceipt';
+import {
+  checkAmountAnomaly,
+  checkDuplicateExpense,
+  checkFxRateDrift,
+} from '../utils/guards';
 
 export interface QuickNoteSuggestion {
   note: string;
@@ -67,6 +79,10 @@ interface TransactionModalProps {
   initialAmount?: number | null;
   initialRecurringBillId?: string | null;
   quickNotes?: QuickNoteSuggestion[];
+  classifier?: ExpenseClassifier;
+  allExpenseTransactions?: Transaction[];
+  exchangeRateUpdatedAt?: Record<string, string>;
+  classificationRules?: UserClassificationRule[];
   availableSavings: number;
   currency: CurrencyOption;
   exchangeRates: Record<string, number>;
@@ -86,6 +102,10 @@ export function TransactionModal({
   initialAmount,
   initialRecurringBillId,
   quickNotes = [],
+  classifier,
+  allExpenseTransactions = [],
+  exchangeRateUpdatedAt = {},
+  classificationRules = [],
   availableSavings,
   currency,
   exchangeRates,
@@ -115,11 +135,19 @@ export function TransactionModal({
   const [receiptRemoved, setReceiptRemoved] = useState(false);
   const [receiptLightboxOpen, setReceiptLightboxOpen] = useState(false);
   const [isCompressingReceipt, setIsCompressingReceipt] = useState(false);
+  const [isScanningReceipt, setIsScanningReceipt] = useState(false);
+  const [receiptScanMsg, setReceiptScanMsg] = useState<string | null>(null);
 
   const [dateTimeLocal, setDateTimeLocal] = useState('');
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const [manualCategorySelected, setManualCategorySelected] = useState(false);
+  const [autoSuggestedBadge, setAutoSuggestedBadge] = useState<string | null>(null);
+  const [guardWarning, setGuardWarning] = useState<{
+    message: string;
+    keepOpenForNext: boolean;
+  } | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
@@ -209,6 +237,11 @@ export function TransactionModal({
 
     setConfirmDelete(false);
     setConfirmDiscard(false);
+    setManualCategorySelected(Boolean(editingTransaction || initialCategoryId));
+    setAutoSuggestedBadge(null);
+    setGuardWarning(null);
+    setIsScanningReceipt(false);
+    setReceiptScanMsg(null);
     setErrorMsg(null);
     setIsSaving(false);
 
@@ -331,6 +364,7 @@ export function TransactionModal({
     const cleaned = normalizeNumericInput(e.target.value, isExpense);
     setAmountText(cleaned);
     if (confirmDiscard) setConfirmDiscard(false);
+    if (guardWarning) setGuardWarning(null);
     if (errorMsg) setErrorMsg(null);
   };
 
@@ -345,6 +379,7 @@ export function TransactionModal({
       const compressed = await compressReceiptImage(file);
       setReceiptBlob(compressed);
       setReceiptRemoved(false);
+      setReceiptScanMsg(null);
       setPreviewFromBlob(compressed);
     } catch (err) {
       setErrorMsg(
@@ -355,7 +390,39 @@ export function TransactionModal({
     }
   };
 
-  const saveEntry = async (keepOpenForNext: boolean) => {
+  const handleExtractReceiptWithGemini = async () => {
+    if (!receiptBlob || isScanningReceipt) return;
+    setIsScanningReceipt(true);
+    setErrorMsg(null);
+    setReceiptScanMsg(null);
+    try {
+      const result = await extractReceiptWithGemini({
+        blob: receiptBlob,
+        categories,
+        currencySymbol: currency.symbol,
+      });
+      if (result.amount !== null) {
+        setAmountText(String(result.amount));
+      }
+      if (result.note) {
+        setNote(result.note);
+      }
+      if (result.categoryId && isExpense) {
+        setCategoryId(result.categoryId);
+        setManualCategorySelected(true);
+        setAutoSuggestedBadge('مقروء من الفاتورة');
+      }
+      setReceiptScanMsg('تمت قراءة الفاتورة بنجاح — راجعي البيانات ثم احفظي ✓');
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error ? err.message : 'تعذر قراءة الفاتورة',
+      );
+    } finally {
+      setIsScanningReceipt(false);
+    }
+  };
+
+  const saveEntry = async (keepOpenForNext: boolean, bypassGuard = false) => {
     const rawAmount = evaluateAmountExpression(amountText);
     if (!Number.isFinite(rawAmount) || rawAmount <= 0) {
       setErrorMsg('اكتبي مبلغ صحيح أكبر من صفر');
@@ -390,11 +457,60 @@ export function TransactionModal({
       return;
     }
 
+    if (!bypassGuard && isForeignActive && fxMeta) {
+      const fxDrift = checkFxRateDrift({
+        foreignCurrency: fxMeta.foreignCurrency,
+        primaryCurrencyCode: currency.code,
+        exchangeRate: fxMeta.exchangeRate,
+        savedRates: exchangeRates,
+      });
+      if (fxDrift) {
+        setGuardWarning({
+          message: `سعر الصرف المدخل (${fxMeta.exchangeRate}) يختلف بنسبة ${fxDrift.diffPercent}% عن السعر المحفوظ سابقاً (${fxDrift.savedRate}) — هل السعر صحيح؟`,
+          keepOpenForNext,
+        });
+        return;
+      }
+    }
+
+    const isoTimestamp = fromLocalDateTimeInputValue(dateTimeLocal);
+
+    if (!bypassGuard && !isEditing && isExpense && allExpenseTransactions.length > 0) {
+      const catName =
+        categories.find((c) => c.id === categoryId)?.name ?? 'هذا البند';
+      const dup = checkDuplicateExpense({
+        amount: finalPrimaryAmount,
+        categoryId,
+        timestampIso: isoTimestamp,
+        recentTransactions: allExpenseTransactions,
+      });
+      if (dup) {
+        setGuardWarning({
+          message: `سجّلتي ${formatEGP(finalPrimaryAmount, currency.symbol)} (${catName}) من ${dup.minutesAgo === 1 ? 'دقيقة' : `${dup.minutesAgo} دقائق`} — هل دي عملية جديدة؟`,
+          keepOpenForNext,
+        });
+        return;
+      }
+
+      const anomaly = checkAmountAnomaly({
+        amount: finalPrimaryAmount,
+        categoryId,
+        historicalTransactions: allExpenseTransactions,
+      });
+      if (anomaly) {
+        setGuardWarning({
+          message: `المبلغ ده أكبر بـ ${anomaly.ratio} أضعاف المعتاد لبند «${catName}» (${formatEGP(anomaly.medianAmount, currency.symbol)}) — هل المبلغ صحيح بدون صفر زائد؟`,
+          keepOpenForNext,
+        });
+        return;
+      }
+    }
+
+    setGuardWarning(null);
     setIsSaving(true);
     setErrorMsg(null);
 
     try {
-      const isoTimestamp = fromLocalDateTimeInputValue(dateTimeLocal);
 
       if (isSavingsWithdraw) {
         const latestTxs = await db.transactions.toArray();
@@ -423,6 +539,10 @@ export function TransactionModal({
             [rateKey]: fxMeta.exchangeRate,
           });
         }
+        await setSetting(SETTINGS_KEYS.EXCHANGE_RATE_UPDATED_AT, {
+          ...exchangeRateUpdatedAt,
+          [rateKey]: new Date().toISOString(),
+        });
       }
 
       if (isEditing && editingTransaction?.id !== undefined) {
@@ -831,9 +951,45 @@ export function TransactionModal({
           {/* Expense Category Grid OR Income Payment Method Chips */}
           {isExpense ? (
             <div>
-              <label className="mb-2 block text-xs font-bold text-slate-600">
-                بند المصروف
-              </label>
+              <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                <label className="block text-xs font-bold text-slate-600">
+                  بند المصروف
+                </label>
+                <div className="flex items-center gap-1.5">
+                  {autoSuggestedBadge && (
+                    <span className="rounded-full bg-teal-50 px-2 py-0.5 text-[10px] font-extrabold text-teal-800 ring-1 ring-teal-200/80">
+                      ليه؟ {autoSuggestedBadge}
+                    </span>
+                  )}
+                  {!isEditing &&
+                    manualCategorySelected &&
+                    !isSavingsDeposit &&
+                    note.trim().length >= 2 &&
+                    !classificationRules.some(
+                      (r) => r.keyword.toLowerCase() === note.trim().toLowerCase(),
+                    ) && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const kw = note.trim();
+                          const nextRule: UserClassificationRule = {
+                            id: `rule_${Date.now()}`,
+                            keyword: kw,
+                            categoryId,
+                          };
+                          void setSetting(SETTINGS_KEYS.CLASSIFICATION_RULES, [
+                            ...classificationRules,
+                            nextRule,
+                          ]);
+                          setAutoSuggestedBadge(`تم تثبيت قاعدة «${kw}»`);
+                        }}
+                        className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-extrabold text-teal-800 hover:bg-teal-50 ring-1 ring-slate-200"
+                      >
+                        + ثبّتي كقاعدة
+                      </button>
+                    )}
+                </div>
+              </div>
               <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
                 {categories.map((cat) => {
                   const Icon = getCategoryIcon(cat.icon);
@@ -844,6 +1000,9 @@ export function TransactionModal({
                       type="button"
                       onClick={() => {
                         setCategoryId(cat.id);
+                        setManualCategorySelected(true);
+                        setAutoSuggestedBadge(null);
+                        if (guardWarning) setGuardWarning(null);
                         if (errorMsg) setErrorMsg(null);
                       }}
                       className={`relative flex flex-col items-center justify-center gap-1.5 rounded-2xl p-2.5 text-center transition-all active:scale-95 ${
@@ -938,8 +1097,24 @@ export function TransactionModal({
               type="text"
               value={note}
               onChange={(e) => {
-                setNote(e.target.value);
+                const nextNote = e.target.value;
+                setNote(nextNote);
                 if (confirmDiscard) setConfirmDiscard(false);
+                if (guardWarning) setGuardWarning(null);
+                if (
+                  !isEditing &&
+                  isExpense &&
+                  !manualCategorySelected &&
+                  classifier
+                ) {
+                  const pred = classifier.predict(nextNote);
+                  if (pred) {
+                    setCategoryId(pred.categoryId);
+                    setAutoSuggestedBadge(pred.reason);
+                  } else {
+                    setAutoSuggestedBadge(null);
+                  }
+                }
               }}
               placeholder={
                 isSavingsDeposit
@@ -964,6 +1139,8 @@ export function TransactionModal({
                         setNote(item.note);
                         if (isExpense && item.categoryId) {
                           setCategoryId(item.categoryId);
+                          setManualCategorySelected(true);
+                          setAutoSuggestedBadge(null);
                         } else if (!isExpense && item.paymentMethod) {
                           setPaymentMethod(item.paymentMethod);
                         }
@@ -992,47 +1169,72 @@ export function TransactionModal({
               className="hidden"
             />
             {receiptPreviewUrl ? (
-              <div className="flex items-center justify-between gap-3">
-                <button
-                  type="button"
-                  onClick={() => setReceiptLightboxOpen(true)}
-                  className="flex min-w-0 items-center gap-2.5 text-right"
-                >
-                  <img
-                    src={receiptPreviewUrl}
-                    alt="صورة الفاتورة"
-                    className="h-12 w-12 shrink-0 rounded-xl object-cover ring-1 ring-slate-300"
-                  />
-                  <div className="min-w-0">
-                    <p className="truncate text-xs font-extrabold text-teal-800">
-                      صورة الفاتورة مرفقة
-                    </p>
-                    <p className="text-[11px] font-medium text-slate-500">
-                      اضغطي لعرض الصورة كاملة
-                    </p>
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setReceiptLightboxOpen(true)}
+                    className="flex min-w-0 items-center gap-2.5 text-right"
+                  >
+                    <img
+                      src={receiptPreviewUrl}
+                      alt="صورة الفاتورة"
+                      className="h-12 w-12 shrink-0 rounded-xl object-cover ring-1 ring-slate-300"
+                    />
+                    <div className="min-w-0">
+                      <p className="truncate text-xs font-extrabold text-teal-800">
+                        صورة الفاتورة مرفقة
+                      </p>
+                      <p className="text-[11px] font-medium text-slate-500">
+                        اضغطي لعرض الصورة كاملة
+                      </p>
+                    </div>
+                  </button>
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => receiptInputRef.current?.click()}
+                      className="rounded-xl bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-700 ring-1 ring-slate-200"
+                    >
+                      تغيير
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setReceiptBlob(null);
+                        setReceiptRemoved(true);
+                        setReceiptScanMsg(null);
+                        setPreviewFromBlob(null);
+                      }}
+                      aria-label="حذف صورة الفاتورة"
+                      className="rounded-xl bg-rose-50 p-1.5 text-rose-600 ring-1 ring-rose-200"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
                   </div>
-                </button>
-                <div className="flex shrink-0 items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => receiptInputRef.current?.click()}
-                    className="rounded-xl bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-700 ring-1 ring-slate-200"
-                  >
-                    تغيير
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setReceiptBlob(null);
-                      setReceiptRemoved(true);
-                      setPreviewFromBlob(null);
-                    }}
-                    aria-label="حذف صورة الفاتورة"
-                    className="rounded-xl bg-rose-50 p-1.5 text-rose-600 ring-1 ring-rose-200"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
                 </div>
+
+                {isExpense && hasGeminiApiKey() && (
+                  <button
+                    type="button"
+                    disabled={isScanningReceipt}
+                    onClick={() => void handleExtractReceiptWithGemini()}
+                    className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-indigo-50 px-3 py-2 text-xs font-extrabold text-indigo-800 ring-1 ring-indigo-200 hover:bg-indigo-100 active:scale-[0.99] disabled:opacity-60"
+                  >
+                    <Sparkles className="h-3.5 w-3.5" />
+                    <span>
+                      {isScanningReceipt
+                        ? 'جارٍ قراءة الفاتورة...'
+                        : 'استخراج المبلغ والبند من الصورة'}
+                    </span>
+                  </button>
+                )}
+
+                {receiptScanMsg && (
+                  <p className="rounded-xl bg-emerald-50 px-2.5 py-1.5 text-[11px] font-bold text-emerald-800 ring-1 ring-emerald-200">
+                    {receiptScanMsg}
+                  </p>
+                )}
               </div>
             ) : (
               <button
@@ -1085,6 +1287,35 @@ export function TransactionModal({
               </div>
             )}
           </div>
+
+          {/* Duplicate / Typo Guard Confirmation Banner */}
+          {guardWarning && (
+            <div className="space-y-2.5 rounded-2xl border border-amber-300 bg-amber-50 p-3.5">
+              <p className="text-xs leading-relaxed font-extrabold text-amber-950">
+                {guardWarning.message}
+              </p>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={isSaving}
+                  onClick={() => void saveEntry(guardWarning.keepOpenForNext, true)}
+                  className="flex-1 rounded-xl bg-amber-600 py-2.5 text-xs font-extrabold text-white active:scale-95"
+                >
+                  نعم، حفظ العملية
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setGuardWarning(null);
+                    amountInputRef.current?.focus();
+                  }}
+                  className="rounded-xl bg-white px-4 py-2.5 text-xs font-bold text-slate-700 ring-1 ring-slate-200 active:scale-95"
+                >
+                  مراجعة
+                </button>
+              </div>
+            </div>
+          )}
 
           {/* Primary Save Button */}
           <button

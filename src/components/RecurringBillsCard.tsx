@@ -17,14 +17,16 @@ import {
 } from '../db/database';
 import {
   formatEGP,
-  normalizeArabicText,
   normalizeNumericInput,
 } from '../utils/format';
+import type { BillDuePrediction } from '../utils/insights';
+import { isTransactionMatchingBill } from '../utils/summary';
 
 interface RecurringBillsCardProps {
   bills: RecurringBill[];
   monthTransactions: Transaction[];
   categories: ExpenseCategory[];
+  duePredictions?: Map<string, BillDuePrediction>;
   privacyMode: boolean;
   currencySymbol: string;
   onPayBill: (bill: RecurringBill) => void;
@@ -35,6 +37,7 @@ export function RecurringBillsCard({
   bills,
   monthTransactions,
   categories,
+  duePredictions,
   privacyMode,
   currencySymbol,
   onPayBill,
@@ -50,22 +53,16 @@ export function RecurringBillsCard({
   const [confirmDeleteBillId, setConfirmDeleteBillId] = useState<string | null>(null);
 
   const billStatuses = bills.map((bill) => {
-    const billNameNorm = normalizeArabicText(bill.name);
-    const matched = monthTransactions.filter((tx) => {
-      if (tx.type !== 'expense') return false;
-      if (tx.recurringBillId === bill.id) return true;
-      if (!billNameNorm) return false;
-      return (
-        tx.categoryId === bill.categoryId &&
-        normalizeArabicText(tx.note).includes(billNameNorm)
-      );
-    });
+    const matched = monthTransactions.filter((tx) =>
+      isTransactionMatchingBill(tx, bill),
+    );
     const paidAmount = matched.reduce((acc, t) => acc + t.amount, 0);
     return {
       bill,
       isPaid: matched.length > 0,
       paymentCount: matched.length,
       paidAmount,
+      dueHint: matched.length === 0 ? duePredictions?.get(bill.id) : undefined,
     };
   });
 
@@ -145,13 +142,15 @@ export function RecurringBillsCard({
 
       {expanded && (
         <div className="mt-3.5 space-y-2 border-t border-slate-100 pt-3">
-          {billStatuses.map(({ bill, isPaid, paymentCount, paidAmount }) => (
+          {billStatuses.map(({ bill, isPaid, paymentCount, paidAmount, dueHint }) => (
             <div
               key={bill.id}
               className={`flex items-center justify-between gap-2 rounded-2xl px-3 py-2.5 ring-1 ${
                 isPaid
                   ? 'bg-emerald-50/50 ring-emerald-200/80'
-                  : 'bg-slate-50/70 ring-slate-200/70'
+                  : dueHint
+                    ? 'bg-amber-50/60 ring-amber-200/80'
+                    : 'bg-slate-50/70 ring-slate-200/70'
               }`}
             >
               <div className="flex min-w-0 items-center gap-2">
@@ -161,9 +160,16 @@ export function RecurringBillsCard({
                   <Circle className="h-4.5 w-4.5 shrink-0 text-slate-400" />
                 )}
                 <div className="min-w-0">
-                  <p className="truncate text-xs font-bold text-slate-800">
-                    {bill.name}
-                  </p>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <p className="truncate text-xs font-bold text-slate-800">
+                      {bill.name}
+                    </p>
+                    {dueHint && (
+                      <span className="rounded-md bg-amber-100 px-1.5 py-0.5 text-[10px] font-extrabold text-amber-800">
+                        ميعادها المعتاد
+                      </span>
+                    )}
+                  </div>
                   {isPaid ? (
                     <p className="tabular-nums-clean text-[11px] font-semibold text-emerald-700">
                       {paymentCount > 1
