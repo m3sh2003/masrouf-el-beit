@@ -35,7 +35,7 @@
     "typescript": "^5.7.3",
     "vite": "^6.2.0",
     "vite-plugin-pwa": "^0.21.1",
-    "vitest": "^3.0.0",
+    "vitest": "^5.1.2",
     "workbox-precaching": "^7.3.0"
   }
 }
