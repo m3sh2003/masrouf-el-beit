@@ -17,6 +17,7 @@ export interface NaturalQueryAnswer {
   periodLabel: string;
   totalSpent: number;
   count: number;
+  matchedTransactionIds: number[];
   previousTotal: number | null;
   filterMode: 'category' | 'keyword' | 'all';
 }
@@ -263,6 +264,9 @@ export function evaluateNaturalLanguageQuery(params: {
     periodLabel,
     totalSpent,
     count: periodRes.list.length,
+    matchedTransactionIds: periodRes.list
+      .map((t) => t.id)
+      .filter((id): id is number => id !== undefined),
     previousTotal,
     filterMode: periodRes.mode,
   };

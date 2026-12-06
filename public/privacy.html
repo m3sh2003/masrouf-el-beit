@@ -59,25 +59,33 @@
   </head>
   <body>
     <main class="card">
-      <span class="badge">تطبيق أوفلاين 100% — خصوصية كاملة</span>
+      <span class="badge">أوفلاين افتراضياً — ميزات سحابية اختيارية بمفتاحك الشخصي</span>
       <h1>سياسة الخصوصية — تطبيق مصروف البيت</h1>
       <p><strong>تاريخ التحديث:</strong> ديسمبر 2026</p>
 
-      <h2>1. جمع البيانات وتخزينها</h2>
+      <h2>1. جمع البيانات وتخزينها محلياً</h2>
       <p>
-        يعمل تطبيق <strong>مصروف البيت</strong> محلياً بالكامل على جهازك بدون إنشاء حسابات أو تسجيل دخول وبدون أي خادم خارجي.
-        جميع البيانات التي تدخلها (المبالغ المستلمة، المصروفات، الملاحظات، التحويش، والإعدادات) تُحفظ محلياً فقط داخل قاعدة بيانات جهازك (<code>IndexedDB</code>).
+        يعمل تطبيق <strong>مصروف البيت</strong> على مبدأ الأولوية المحلية (Local-First) بدون إنشاء حسابات أو تسجيل دخول وبدون أي خادم تابع للتطبيق.
+        جميع بياناتك المالية الأساسية (المبالغ المستلمة، المصروفات، الملاحظات، التحويش، الالتزامات، صور الفواتير، والإعدادات) تُحفظ محلياً فقط داخل قاعدة بيانات جهازك (<code>IndexedDB</code>).
       </p>
 
-      <h2>2. عدم مشاركة البيانات مع أي طرف ثالث</h2>
+      <h2>2. الميزات الاختيارية عبر الإنترنت (بإذنك ومفتاحك فقط)</h2>
       <p>
-        نحن لا نجمع ولا نرفع ولا نبيع ولا نشارك أي بيانات مالية أو شخصية مع أي جهة خارجية أو شركة إعلانات أو خدمات تحليل.
-        عند استخدامك لميزة التصدير أو المشاركة (ملخص واتساب، PDF، Excel، أو النسخة الاحتياطية JSON)، يتم إنشاء الملف محلياً على جهازك وتتم مشاركته فقط بناءً على اختيارك الصريح.
+        لا يرسل التطبيق أي بيانات مالية أو صور إلى أي جهة خارجية تلقائياً. قد يقتصر الاتصال بالإنترنت أو بخدمات خارجية على حالتين اختياريتين فقط:
       </p>
+      <ul>
+        <li>
+          <strong>قراءة الفواتير بالذكاء الاصطناعي (BYOK Gemini API):</strong> معطّلة افتراضياً؛ وإذا قمتِ بإضافة مفتاحك الشخصي من Google AI Studio وضغطتِ صراحةً على زر «قراءة الفاتورة»، تُرسل صورة تلك الفاتورة فقط إلى خوادم Google Gemini API لاستخراج المبلغ والبند وتخضع تلك المعالجة لسياسة Google. يُحفظ المفتاح محلياً في جهازك ولا يُدرج في النسخ الاحتياطية.
+        </li>
+        <li>
+          <strong>الإدخال الصوتي العربي:</strong> في تطبيق الأندرويد يُستخدم محرك التعرف الصوتي للنظام (Google Speech Services — وقد يعمل بدون نت عند تنزيل حزمة اللغة العربية)، بينما في المتصفح (PWA) قد يعتمد محرك المتصفح على خدمة صوتية متصلة بالإنترنت. يمكنك دائماً الكتابة يدوياً بدون استخدام الصوت.
+        </li>
+      </ul>
 
-      <h2>3. الأذونات (Permissions)</h2>
+      <h2>3. مشاركة الملفات والأذونات (Permissions)</h2>
       <p>
-        قد يطلب التطبيق في نسخة الأندرويد إذن <strong>الإشعارات (Notifications)</strong> فقط إذا قمت بتفعيل خيار التذكير اليومي من الإعدادات، وتعمل هذه الإشعارات محلياً على جهازك دون اتصال بالإنترنت.
+        يُنشئ التطبيق ملفات التصدير (ملخص واتساب، PDF، Excel، والنسخة الاحتياطية JSON) محلياً على جهازك وتتم مشاركتها فقط باختيارك الصريح.
+        في نسخة الأندرويد قد يطلب التطبيق إذن <strong>الإشعارات (Notifications)</strong> فقط عند تفعيل التذكير اليومي، وإذن <strong>الميكروفون (RECORD_AUDIO)</strong> فقط عند الضغط على زر الإدخال الصوتي.
       </p>
 
       <h2>4. حذف البيانات</h2>
@@ -91,21 +99,29 @@
         <h1>Privacy Policy — Masrouf El-Beit</h1>
         <p><strong>Last Updated:</strong> December 2026</p>
 
-        <h2>1. Data Collection &amp; Local Storage</h2>
+        <h2>1. Local-First Data Storage</h2>
         <p>
-          <strong>Masrouf El-Beit</strong> is an offline-first household expense tracker with no user accounts, no sign-in, and no backend server.
-          All entries you record (allowances, expenses, notes, savings, and settings) are stored strictly locally on your device inside <code>IndexedDB</code>.
+          <strong>Masrouf El-Beit</strong> is a local-first household expense tracker with no user accounts, no sign-in, and no developer-operated backend server.
+          Your core financial records (income, expenses, notes, savings, recurring bills, receipt photos, and preferences) are stored locally on your device inside <code>IndexedDB</code>.
         </p>
 
-        <h2>2. No Third-Party Data Sharing</h2>
+        <h2>2. Optional Third-Party / Online Features</h2>
         <p>
-          We do not collect, transmit, sell, or share any personal or financial data with third parties, analytics providers, or ad networks.
-          Exported reports (WhatsApp summary, PDF, Excel, or JSON backups) are generated locally on your device and shared only when you explicitly initiate sharing or downloading.
+          No analytics, ads, or automatic cloud uploads exist in the app. External network requests happen only when you explicitly invoke optional user-initiated features:
         </p>
+        <ul>
+          <li>
+            <strong>Optional Receipt Scanning (BYOK Gemini API):</strong> Disabled by default. Only if you add your own Google AI Studio API key and explicitly tap the receipt extraction button is that single receipt image sent to Google Gemini API using your key. Your API key is stored locally on-device and excluded from backups.
+          </li>
+          <li>
+            <strong>Voice Expense Entry:</strong> Uses Android&apos;s system speech recognizer (which supports offline Arabic language packs when downloaded) or the browser Web Speech API (which may process audio via your browser&apos;s speech service). Typing manually works completely offline.
+          </li>
+        </ul>
 
-        <h2>3. Permissions</h2>
+        <h2>3. Exports &amp; Permissions</h2>
         <p>
-          The Android app may request notification permission solely to deliver optional local daily reminder notifications if you enable them in Settings.
+          Reports (WhatsApp text, PDF, Excel, JSON backups) are generated locally on your device and shared only at your explicit action.
+          The Android app requests <strong>Notifications</strong> only when daily reminders are enabled, and <strong>Microphone (RECORD_AUDIO)</strong> only when you initiate voice entry.
         </p>
 
         <h2>4. Data Deletion</h2>

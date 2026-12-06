@@ -15,7 +15,13 @@ import {
   SAVINGS_WITHDRAW_METHOD,
   type ExpenseCategory,
 } from '../constants/categories';
-import { addTransaction, db, type RecurringBill } from '../db/database';
+import {
+  addTransaction,
+  db,
+  SETTINGS_KEYS,
+  setSetting,
+  type RecurringBill,
+} from '../db/database';
 import { useModalBehavior } from '../hooks/useModalBehavior';
 import type { ExpenseClassifier } from '../utils/classifier';
 import {
@@ -23,7 +29,11 @@ import {
   type ParsedExpenseItem,
 } from '../utils/egyptianParser';
 import type { PredictedShoppingItem } from '../utils/insights';
-import { formatEGP, normalizeNumericInput } from '../utils/format';
+import {
+  formatEGP,
+  parseNumericInput,
+  sanitizeLiveNumericInput,
+} from '../utils/format';
 import {
   getSpeechEnvironment,
   startArabicSpeechRecognition,
@@ -38,7 +48,10 @@ interface QuickVoiceModalProps {
   recurringBills?: RecurringBill[];
   classifier?: ExpenseClassifier;
   predictedShopping?: { items: PredictedShoppingItem[]; estimatedTotal: number };
+  currencyCode?: string;
   currencySymbol: string;
+  exchangeRates?: Record<string, number>;
+  exchangeRateUpdatedAt?: Record<string, string>;
   onClose: () => void;
   onSuccess: (msg: string) => void;
 }
@@ -49,14 +62,19 @@ export function QuickVoiceModal({
   recurringBills = [],
   classifier,
   predictedShopping,
+  currencyCode = 'EGP',
   currencySymbol,
+  exchangeRates = {},
+  exchangeRateUpdatedAt = {},
   onClose,
   onSuccess,
 }: QuickVoiceModalProps) {
   const [rawText, setRawText] = useState('');
   const [items, setItems] = useState<ParsedExpenseItem[]>([]);
+  const [amountDrafts, setAmountDrafts] = useState<Record<string, string>>({});
   const [isListening, setIsListening] = useState(false);
   const [speechError, setSpeechError] = useState<string | null>(null);
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [showOfflineHint, setShowOfflineHint] = useState<boolean>(() => {
     try {
       return localStorage.getItem(OFFLINE_HINT_DISMISSED_KEY) !== '1';
@@ -72,22 +90,34 @@ export function QuickVoiceModal({
     [categories],
   );
 
-  const handleClose = () => {
+  const forceClose = () => {
     if (isListening) {
       void stopArabicSpeechRecognition();
       setIsListening(false);
     }
+    setConfirmDiscard(false);
     onClose();
   };
 
-  useModalBehavior(isOpen, handleClose);
+  const handleAttemptClose = () => {
+    if (isSaving) return;
+    if ((rawText.trim().length > 0 || items.length > 0) && !confirmDiscard) {
+      setConfirmDiscard(true);
+      return;
+    }
+    forceClose();
+  };
+
+  useModalBehavior(isOpen, handleAttemptClose);
 
   useEffect(() => {
     if (!isOpen) return;
     setRawText('');
     setItems([]);
+    setAmountDrafts({});
     setIsListening(false);
     setSpeechError(null);
+    setConfirmDiscard(false);
     setIsSaving(false);
     const t = window.setTimeout(() => {
       textareaRef.current?.focus();
@@ -101,6 +131,7 @@ export function QuickVoiceModal({
   const handleTextUpdate = (nextText: string) => {
     setRawText(nextText);
     setSpeechError(null);
+    if (confirmDiscard) setConfirmDiscard(false);
     const parsed = parseEgyptianExpenseText({
       rawText: nextText,
       categories: selectableCategories,
@@ -108,6 +139,7 @@ export function QuickVoiceModal({
       recurringBills,
     });
     setItems(parsed);
+    setAmountDrafts({});
   };
 
   const dismissOfflineHint = () => {
@@ -180,7 +212,11 @@ export function QuickVoiceModal({
     setIsSaving(true);
     try {
       const defaultNowIso = new Date().toISOString();
-      await db.transaction('rw', db.transactions, async () => {
+      const nextRates = { ...exchangeRates };
+      const nextUpdatedAt = { ...exchangeRateUpdatedAt };
+      let fxChanged = false;
+
+      await db.transaction('rw', db.transactions, db.settings, async () => {
         for (const item of validItems) {
           await addTransaction({
             type: item.type,
@@ -198,6 +234,23 @@ export function QuickVoiceModal({
             note: item.note.trim() || (item.type === 'income' ? 'استلام رصيد' : 'مصروف'),
             timestamp: item.timestampIso ?? defaultNowIso,
           });
+
+          if (
+            item.foreignCurrency &&
+            item.foreignCurrency !== currencyCode &&
+            item.exchangeRate &&
+            item.exchangeRate > 0
+          ) {
+            const rk = `${item.foreignCurrency}->${currencyCode}`;
+            nextRates[rk] = item.exchangeRate;
+            nextUpdatedAt[rk] = defaultNowIso;
+            fxChanged = true;
+          }
+        }
+
+        if (fxChanged) {
+          await setSetting(SETTINGS_KEYS.EXCHANGE_RATES, nextRates);
+          await setSetting(SETTINGS_KEYS.EXCHANGE_RATE_UPDATED_AT, nextUpdatedAt);
         }
       });
       onSuccess(
@@ -205,7 +258,7 @@ export function QuickVoiceModal({
           ? 'تم تسجيل العملية بنجاح ✓'
           : `تم تسجيل ${validItems.length} عمليات دفعة واحدة ✓`,
       );
-      handleClose();
+      forceClose();
     } catch {
       setSpeechError('تعذر حفظ العمليات — حاولي مرة أخرى');
       setIsSaving(false);
@@ -222,13 +275,37 @@ export function QuickVoiceModal({
       role="dialog"
       aria-modal="true"
       aria-label="إدخال سريع بالصوت أو الكتابة"
-      onClick={handleClose}
+      onClick={handleAttemptClose}
     >
       <div
         className="animate-sheet-up safe-bottom max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-white p-5 shadow-2xl sm:rounded-3xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mx-auto mb-3 h-1.5 w-12 rounded-full bg-slate-200 sm:hidden" />
+
+        {confirmDiscard && (
+          <div className="mb-3 flex items-center justify-between gap-2 rounded-2xl border border-amber-300 bg-amber-50 p-3">
+            <span className="text-xs font-bold text-amber-900">
+              يوجد مصاريف لم تُحفظ — إغلاق بدون حفظ؟
+            </span>
+            <div className="flex shrink-0 items-center gap-1.5">
+              <button
+                type="button"
+                onClick={forceClose}
+                className="rounded-lg bg-rose-600 px-2.5 py-1 text-[11px] font-extrabold text-white"
+              >
+                إغلاق
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmDiscard(false)}
+                className="rounded-lg bg-white px-2.5 py-1 text-[11px] font-bold text-slate-700 ring-1 ring-slate-200"
+              >
+                رجوع
+              </button>
+            </div>
+          </div>
+        )}
 
         {/* Header */}
         <div className="flex items-center justify-between gap-2">
@@ -260,7 +337,7 @@ export function QuickVoiceModal({
             )}
             <button
               type="button"
-              onClick={handleClose}
+              onClick={handleAttemptClose}
               aria-label="إغلاق"
               className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-slate-500 hover:bg-slate-200 active:scale-95"
             >
@@ -407,10 +484,17 @@ export function QuickVoiceModal({
                         <input
                           type="text"
                           inputMode="decimal"
-                          value={item.amount > 0 ? String(item.amount) : ''}
+                          value={
+                            amountDrafts[item.id] ??
+                            (item.amount > 0 ? String(item.amount) : '')
+                          }
                           onChange={(e) => {
-                            const cleaned = normalizeNumericInput(e.target.value);
-                            const num = Number.parseFloat(cleaned);
+                            const cleaned = sanitizeLiveNumericInput(e.target.value);
+                            setAmountDrafts((prev) => ({
+                              ...prev,
+                              [item.id]: cleaned,
+                            }));
+                            const num = parseNumericInput(cleaned);
                             updateItem(item.id, {
                               amount: Number.isFinite(num) ? num : 0,
                             });

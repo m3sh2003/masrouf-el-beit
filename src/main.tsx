@@ -9,6 +9,7 @@ import '@fontsource/cairo/800.css';
 import { registerSW } from 'virtual:pwa-register';
 import './hooks/usePwaInstall';
 import App from './App.tsx';
+import { AppErrorBoundary } from './components/AppErrorBoundary.tsx';
 import './index.css';
 
 if (Capacitor.isNativePlatform()) {
@@ -41,6 +42,8 @@ navigator.storage?.persist?.().catch(() => {});
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    <AppErrorBoundary>
+      <App />
+    </AppErrorBoundary>
   </StrictMode>,
 );

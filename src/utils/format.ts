@@ -35,17 +35,26 @@ export function normalizeArabicText(raw: string): string {
     .toLowerCase();
 }
 
-function normalizeSingleNumericTerm(term: string): string {
+function normalizeSingleNumericTerm(term: string, preserveLiveComma = false): string {
   const cleaned = term.replace(/[^0-9.,]/g, '');
   if (!cleaned) return '';
 
-  // Distinguish pasted English thousands separators (e.g. 1,000 or 1,250,000.50) from decimal commas (e.g. 12,5)
+  // Distinguish English thousands separators (e.g. 1,000 or 1,250,000.50) from decimal commas (e.g. 12,5)
   if (/^[1-9]\d{0,2}(,\d{3})+(\.\d*)?$/.test(cleaned)) {
     const noCommas = cleaned.replace(/,/g, '');
     const dotParts = noCommas.split('.');
     return dotParts.length > 2
       ? `${dotParts[0]}.${dotParts.slice(1).join('')}`
       : noCommas;
+  }
+
+  // While user is actively typing "1,00" on the way to "1,000" or "12,5", keep trailing comma + up to 2 digits intact
+  if (preserveLiveComma && /^[^.]*,\d{0,2}$/.test(cleaned)) {
+    const firstComma = cleaned.indexOf(',');
+    return (
+      cleaned.slice(0, firstComma + 1) +
+      cleaned.slice(firstComma + 1).replace(/,/g, '')
+    );
   }
 
   const normalized = cleaned.includes('.')
@@ -58,7 +67,7 @@ function normalizeSingleNumericTerm(term: string): string {
     : normalized;
 }
 
-export function normalizeNumericInput(raw: string, allowPlus = false): string {
+function convertDigitsOnly(raw: string): string {
   const arabicDigits = '٠١٢٣٤٥٦٧٨٩';
   const persianDigits = '۰۱۲۳۴۵۶۷۸۹';
   let result = '';
@@ -79,9 +88,14 @@ export function normalizeNumericInput(raw: string, allowPlus = false): string {
     }
     result += ch;
   }
+  return result;
+}
+
+export function normalizeNumericInput(raw: string, allowPlus = false): string {
+  const result = convertDigitsOnly(raw);
 
   if (!allowPlus) {
-    return normalizeSingleNumericTerm(result);
+    return normalizeSingleNumericTerm(result, false);
   }
 
   // Collapse consecutive '+' and normalize each '+'-separated term independently
@@ -89,8 +103,33 @@ export function normalizeNumericInput(raw: string, allowPlus = false): string {
     .replace(/[^0-9.,+]/g, '')
     .replace(/\++/g, '+')
     .split('+')
-    .map((term) => normalizeSingleNumericTerm(term))
+    .map((term) => normalizeSingleNumericTerm(term, false))
     .join('+');
+}
+
+export function sanitizeLiveNumericInput(raw: string, allowPlus = false): string {
+  const result = convertDigitsOnly(raw);
+
+  if (!allowPlus) {
+    return normalizeSingleNumericTerm(result, true);
+  }
+
+  return result
+    .replace(/[^0-9.,+]/g, '')
+    .replace(/\++/g, '+')
+    .split('+')
+    .map((term, idx, arr) =>
+      normalizeSingleNumericTerm(term, idx === arr.length - 1),
+    )
+    .join('+');
+}
+
+export function parseNumericInput(raw: string): number {
+  const normalized = normalizeNumericInput(raw, false).trim();
+  if (!normalized || !/^\d+(\.\d+)?$/.test(normalized)) {
+    return Number.NaN;
+  }
+  return Number.parseFloat(normalized);
 }
 
 export function evaluateAmountExpression(raw: string): number {

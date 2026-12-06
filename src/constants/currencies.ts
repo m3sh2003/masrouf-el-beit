@@ -74,7 +74,20 @@ export const SUPPORTED_CURRENCIES: CurrencyOption[] = [
     expensePresets: [10, 20, 50, 100, 200],
     incomePresets: [500, 1000, 2000, 5000],
   },
+  {
+    code: 'EUR',
+    symbol: '€',
+    shortName: 'يورو',
+    label: 'اليورو (€)',
+    ratePlaceholder: 'مثال: 54',
+    expensePresets: [5, 10, 20, 50, 100],
+    incomePresets: [100, 250, 500, 1000],
+  },
 ];
+
+export function isSupportedCurrencyCode(code?: string | null): code is string {
+  return typeof code === 'string' && SUPPORTED_CURRENCIES.some((c) => c.code === code);
+}
 
 export function getCurrencyByCode(code?: string | null): CurrencyOption {
   return (

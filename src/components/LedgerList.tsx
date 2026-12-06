@@ -62,6 +62,7 @@ export function LedgerList({
 }: LedgerListProps) {
   const [filterTab, setFilterTab] = useState<LedgerFilterTab>('all');
   const [searchQuery, setSearchQuery] = useState('');
+  const [showAllPeriodMatches, setShowAllPeriodMatches] = useState(true);
 
   const naturalAnswer = useMemo(
     () =>
@@ -85,8 +86,13 @@ export function LedgerList({
 
   const filteredTransactions = useMemo(() => {
     const q = normalizeArabicText(searchQuery);
+    const sourceList =
+      naturalAnswer && showAllPeriodMatches ? allTransactions : transactions;
+    const matchedIdsSet = naturalAnswer
+      ? new Set(naturalAnswer.matchedTransactionIds)
+      : null;
 
-    return [...transactions]
+    return [...sourceList]
       .sort(
         (a, b) =>
           new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime(),
@@ -103,6 +109,11 @@ export function LedgerList({
         if (filterTab === 'expense' && tx.type !== 'expense') return false;
         if (filterTab === 'income' && tx.type !== 'income') return false;
 
+        if (matchedIdsSet) {
+          if (!showAllPeriodMatches) return true;
+          return tx.id !== undefined && matchedIdsSet.has(tx.id);
+        }
+
         if (q) {
           const catName =
             tx.type === 'expense'
@@ -117,7 +128,16 @@ export function LedgerList({
         }
         return true;
       });
-  }, [transactions, selectedCategoryId, filterTab, searchQuery, categoriesMap]);
+  }, [
+    transactions,
+    allTransactions,
+    selectedCategoryId,
+    filterTab,
+    searchQuery,
+    categoriesMap,
+    naturalAnswer,
+    showAllPeriodMatches,
+  ]);
 
   const groupedByDate = useMemo(() => {
     const groups = new Map<
@@ -255,15 +275,26 @@ export function LedgerList({
               {mask(naturalAnswer.totalSpent)}
             </span>
           </div>
-          <p className="mt-1 text-[11px] font-medium text-teal-800/90">
-            عدد العمليات: {naturalAnswer.count}
-            {naturalAnswer.previousTotal !== null &&
-              naturalAnswer.previousTotal > 0 && (
-                <span className="mr-2">
-                  • مقارنة بالفترة السابقة: {mask(naturalAnswer.previousTotal)}
-                </span>
-              )}
-          </p>
+          <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
+            <p className="text-[11px] font-medium text-teal-800/90">
+              عدد العمليات: {naturalAnswer.count}
+              {naturalAnswer.previousTotal !== null &&
+                naturalAnswer.previousTotal > 0 && (
+                  <span className="mr-2">
+                    • مقارنة بالفترة السابقة: {mask(naturalAnswer.previousTotal)}
+                  </span>
+                )}
+            </p>
+            <button
+              type="button"
+              onClick={() => setShowAllPeriodMatches((prev) => !prev)}
+              className="rounded-lg bg-white/90 px-2 py-1 text-[10px] font-extrabold text-teal-800 ring-1 ring-teal-200 hover:bg-white active:scale-95"
+            >
+              {showAllPeriodMatches
+                ? 'عرض سجل الشهر كاملاً'
+                : 'عرض العمليات المكوّنة للإجابة'}
+            </button>
+          </div>
         </div>
       )}
 
@@ -311,7 +342,9 @@ export function LedgerList({
                   const isSavingsWithdraw =
                     isIncome && tx.paymentMethod === SAVINGS_WITHDRAW_METHOD;
                   const cat = tx.categoryId
-                    ? categoriesMap.get(tx.categoryId)
+                    ? categoriesMap.get(
+                        resolveExpenseCategoryId(tx.categoryId, categoriesMap),
+                      )
                     : undefined;
                   const Icon = isSavingsWithdraw
                     ? PiggyBank

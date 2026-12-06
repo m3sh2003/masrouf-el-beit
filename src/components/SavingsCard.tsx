@@ -12,7 +12,11 @@ import {
   Trash2,
 } from 'lucide-react';
 import { SETTINGS_KEYS, setSetting, type SavingsGoal } from '../db/database';
-import { formatEGP, normalizeNumericInput } from '../utils/format';
+import {
+  formatEGP,
+  parseNumericInput,
+  sanitizeLiveNumericInput,
+} from '../utils/format';
 import type { GoalEtaResult } from '../utils/insights';
 
 interface SavingsCardProps {
@@ -60,7 +64,7 @@ export function SavingsCard({
 
   const handleSaveGoal = async (e: React.FormEvent) => {
     e.preventDefault();
-    const amount = Number.parseFloat(normalizeNumericInput(goalTarget));
+    const amount = parseNumericInput(goalTarget);
     if (!Number.isFinite(amount) || amount <= 0) {
       onToast('اكتبي مبلغ هدف صحيح أكبر من صفر');
       return;
@@ -271,7 +275,7 @@ export function SavingsCard({
                   inputMode="decimal"
                   value={goalTarget}
                   onChange={(e) =>
-                    setGoalTarget(normalizeNumericInput(e.target.value))
+                    setGoalTarget(sanitizeLiveNumericInput(e.target.value))
                   }
                   placeholder="المبلغ (مثال: 10000)"
                   className="tabular-nums-clean rounded-xl border border-blue-200 bg-white px-2.5 py-2 text-xs font-bold text-slate-800 focus:border-blue-600 focus:outline-none"

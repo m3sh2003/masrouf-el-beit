@@ -35,6 +35,7 @@ import {
   SETTINGS_KEYS,
   toMonthKeyFromIso,
   updateTransaction,
+  type RecurringBill,
   type Transaction,
   type TransactionType,
   type UserClassificationRule,
@@ -46,7 +47,8 @@ import {
   formatEGP,
   formatMonthArabic,
   fromLocalDateTimeInputValue,
-  normalizeNumericInput,
+  parseNumericInput,
+  sanitizeLiveNumericInput,
   toLocalDateTimeInputValue,
 } from '../utils/format';
 import { compressReceiptImage } from '../utils/imageCompress';
@@ -78,6 +80,7 @@ interface TransactionModalProps {
   initialNote?: string | null;
   initialAmount?: number | null;
   initialRecurringBillId?: string | null;
+  recurringBills?: RecurringBill[];
   quickNotes?: QuickNoteSuggestion[];
   classifier?: ExpenseClassifier;
   allExpenseTransactions?: Transaction[];
@@ -101,6 +104,7 @@ export function TransactionModal({
   initialNote,
   initialAmount,
   initialRecurringBillId,
+  recurringBills = [],
   quickNotes = [],
   classifier,
   allExpenseTransactions = [],
@@ -154,6 +158,7 @@ export function TransactionModal({
   const amountInputRef = useRef<HTMLInputElement>(null);
   const receiptInputRef = useRef<HTMLInputElement>(null);
   const initialReceiptBlobRef = useRef<Blob | null>(null);
+  const scanAbortRef = useRef<AbortController | null>(null);
 
   const setPreviewFromBlob = useCallback((blob: Blob | null) => {
     setReceiptPreviewUrl((prev) => {
@@ -164,6 +169,7 @@ export function TransactionModal({
 
   useEffect(() => {
     return () => {
+      scanAbortRef.current?.abort();
       setReceiptPreviewUrl((prev) => {
         if (prev) URL.revokeObjectURL(prev);
         return null;
@@ -303,21 +309,42 @@ export function TransactionModal({
         ? availableSavings + editingTransaction.amount
         : availableSavings;
 
+  const initialEditHasFx =
+    Boolean(editingTransaction?.foreignCurrency) &&
+    Boolean(editingTransaction?.foreignAmount) &&
+    Boolean(editingTransaction?.exchangeRate) &&
+    editingTransaction?.foreignCurrency !== currency.code;
+  const initialCategoryValue =
+    initialCategoryId || categories[0]?.id || '';
+  const initialPaymentValue = initialPaymentMethod || PAYMENT_METHODS[0];
+
   const isDirty = isEditing
     ? amountText.trim() !==
         String(
-          editingTransaction?.foreignCurrency &&
-            editingTransaction.foreignCurrency !== currency.code &&
-            editingTransaction.foreignAmount
-            ? editingTransaction.foreignAmount
+          initialEditHasFx
+            ? editingTransaction?.foreignAmount
             : (editingTransaction?.amount ?? ''),
         ) ||
       note.trim() !== (editingTransaction?.note ?? '').trim() ||
+      categoryId !== (editingTransaction?.categoryId ?? categories[0]?.id ?? '') ||
+      paymentMethod !== (editingTransaction?.paymentMethod ?? PAYMENT_METHODS[0]) ||
+      dateTimeLocal !==
+        toLocalDateTimeInputValue(editingTransaction?.timestamp ?? '') ||
+      fxCurrencyCode !==
+        (initialEditHasFx ? editingTransaction!.foreignCurrency! : currency.code) ||
+      fxRateText.trim() !==
+        (initialEditHasFx ? String(editingTransaction?.exchangeRate ?? '') : '') ||
+      activeRecurringBillId !== editingTransaction?.recurringBillId ||
       receiptRemoved ||
       (receiptBlob !== null && receiptBlob !== initialReceiptBlobRef.current)
     : amountText.trim() !==
         (initialAmount && initialAmount > 0 ? String(initialAmount) : '') ||
       note.trim() !== (initialNote ?? '').trim() ||
+      categoryId !== initialCategoryValue ||
+      paymentMethod !== initialPaymentValue ||
+      fxCurrencyCode !== currency.code ||
+      fxRateText.trim() !== '' ||
+      activeRecurringBillId !== (initialRecurringBillId || undefined) ||
       receiptBlob !== null;
 
   const handleAttemptClose = useCallback(() => {
@@ -330,6 +357,7 @@ export function TransactionModal({
       setConfirmDiscard(true);
       return;
     }
+    scanAbortRef.current?.abort();
     onClose();
   }, [receiptLightboxOpen, isSaving, isDirty, confirmDiscard, onClose]);
 
@@ -339,7 +367,7 @@ export function TransactionModal({
 
   const hasPlusExpr = amountText.includes('+');
   const evaluatedInputAmount = evaluateAmountExpression(amountText);
-  const parsedRate = Number.parseFloat(normalizeNumericInput(fxRateText));
+  const parsedRate = parseNumericInput(fxRateText);
   const convertedPrimaryAmount =
     isForeignActive &&
     Number.isFinite(evaluatedInputAmount) &&
@@ -361,7 +389,7 @@ export function TransactionModal({
   };
 
   const handleAmountChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const cleaned = normalizeNumericInput(e.target.value, isExpense);
+    const cleaned = sanitizeLiveNumericInput(e.target.value, isExpense);
     setAmountText(cleaned);
     if (confirmDiscard) setConfirmDiscard(false);
     if (guardWarning) setGuardWarning(null);
@@ -392,6 +420,9 @@ export function TransactionModal({
 
   const handleExtractReceiptWithGemini = async () => {
     if (!receiptBlob || isScanningReceipt) return;
+    scanAbortRef.current?.abort();
+    const controller = new AbortController();
+    scanAbortRef.current = controller;
     setIsScanningReceipt(true);
     setErrorMsg(null);
     setReceiptScanMsg(null);
@@ -400,6 +431,7 @@ export function TransactionModal({
         blob: receiptBlob,
         categories,
         currencySymbol: currency.symbol,
+        signal: controller.signal,
       });
       if (result.amount !== null) {
         setAmountText(String(result.amount));
@@ -475,14 +507,16 @@ export function TransactionModal({
 
     const isoTimestamp = fromLocalDateTimeInputValue(dateTimeLocal);
 
-    if (!bypassGuard && !isEditing && isExpense && allExpenseTransactions.length > 0) {
+    if (!bypassGuard && isExpense && allExpenseTransactions.length > 0) {
       const catName =
         categories.find((c) => c.id === categoryId)?.name ?? 'هذا البند';
       const dup = checkDuplicateExpense({
         amount: finalPrimaryAmount,
         categoryId,
+        note,
         timestampIso: isoTimestamp,
         recentTransactions: allExpenseTransactions,
+        excludeTxId: editingTransaction?.id,
       });
       if (dup) {
         setGuardWarning({
@@ -496,6 +530,7 @@ export function TransactionModal({
         amount: finalPrimaryAmount,
         categoryId,
         historicalTransactions: allExpenseTransactions,
+        excludeTxId: editingTransaction?.id,
       });
       if (anomaly) {
         setGuardWarning({
@@ -891,7 +926,7 @@ export function TransactionModal({
                         maxLength={12}
                         value={fxRateText}
                         onChange={(e) =>
-                          setFxRateText(normalizeNumericInput(e.target.value))
+                          setFxRateText(sanitizeLiveNumericInput(e.target.value))
                         }
                         placeholder={inputCurrency.ratePlaceholder}
                         className="tabular-nums-clean w-24 rounded-lg border border-amber-300 bg-white px-2 py-1 text-center text-xs font-extrabold text-slate-900 focus:border-amber-600 focus:outline-none"
@@ -1032,6 +1067,49 @@ export function TransactionModal({
                   );
                 })}
               </div>
+
+              {/* Optional Recurring Bill Link */}
+              {!isSavingsDeposit &&
+                recurringBills.filter(
+                  (b) => b.categoryId === categoryId || b.id === activeRecurringBillId,
+                ).length > 0 && (
+                  <div className="mt-2.5 flex items-center justify-between gap-2 rounded-2xl bg-amber-50/60 px-3 py-2 ring-1 ring-amber-200/70">
+                    <label
+                      htmlFor="tx-recurring-bill"
+                      className="shrink-0 text-[11px] font-bold text-amber-900"
+                    >
+                      ربط بالتزام شهري:
+                    </label>
+                    <select
+                      id="tx-recurring-bill"
+                      value={activeRecurringBillId ?? ''}
+                      onChange={(e) => {
+                        const nextBillId = e.target.value || undefined;
+                        setActiveRecurringBillId(nextBillId);
+                        if (nextBillId && !note.trim()) {
+                          const matchedBill = recurringBills.find(
+                            (b) => b.id === nextBillId,
+                          );
+                          if (matchedBill) setNote(matchedBill.name);
+                        }
+                      }}
+                      className="min-w-0 flex-1 rounded-xl border border-amber-200 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-800 focus:border-amber-600 focus:outline-none"
+                    >
+                      <option value="">بدون ربط (مصروف عادي)</option>
+                      {recurringBills
+                        .filter(
+                          (b) =>
+                            b.categoryId === categoryId ||
+                            b.id === activeRecurringBillId,
+                        )
+                        .map((b) => (
+                          <option key={b.id} value={b.id}>
+                            {b.name}
+                          </option>
+                        ))}
+                    </select>
+                  </div>
+                )}
             </div>
           ) : (
             <div>

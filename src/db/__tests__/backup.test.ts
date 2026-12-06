@@ -141,4 +141,47 @@ describe('Dexie backup export & strict import validation', () => {
     expect(privacy?.value).toBe(true);
     expect(currency).toBeUndefined();
   });
+
+  it('derives monthKey strictly from timestamp and strips invalid foreignCurrency or corrupt category palettes', async () => {
+    const tamperedBackup = JSON.stringify({
+      transactions: [
+        {
+          type: 'expense',
+          amount: 200,
+          categoryId: 'groceries',
+          foreignAmount: 10,
+          foreignCurrency: 'XYZ_FAKE',
+          exchangeRate: 50,
+          note: 'تجربة',
+          timestamp: '2026-11-15T12:00:00.000Z',
+          monthKey: '2026-19',
+        },
+      ],
+      settings: [
+        {
+          key: SETTINGS_KEYS.CATEGORIES,
+          value: [
+            {
+              id: 'groceries',
+              name: 'بقالة',
+              color: 'javascript:alert(1)',
+              icon: 'not_a_real_icon',
+            },
+          ],
+        },
+      ],
+    });
+
+    await importBackupJson(tamperedBackup);
+    const txs = await db.transactions.toArray();
+    expect(txs).toHaveLength(1);
+    expect(txs[0].monthKey).toBe('2026-11');
+    expect(txs[0].foreignCurrency).toBeUndefined();
+
+    const cats = await db.settings.get(SETTINGS_KEYS.CATEGORIES);
+    const val = cats?.value as Array<{ id: string; color: string; icon: string }>;
+    expect(val.some((c) => c.id === 'savings')).toBe(true);
+    const groc = val.find((c) => c.id === 'groceries');
+    expect(groc?.color.startsWith('#')).toBe(true);
+  });
 });

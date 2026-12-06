@@ -13,13 +13,30 @@ import {
 } from 'lucide-react';
 import type { InsightAction, SmartInsight } from '../utils/insights';
 
-const DISMISSED_INSIGHTS_KEY = 'masrouf_dismissed_insights_v1';
+const DISMISSED_INSIGHTS_KEY = 'masrouf_dismissed_insights_v2';
+const DISMISS_TTL_DAYS = 14;
+
+interface DismissedInsightRecord {
+  id: string;
+  expiresAt: number;
+}
 
 function loadDismissedIds(): string[] {
   try {
     const raw = localStorage.getItem(DISMISSED_INSIGHTS_KEY);
     const parsed = raw ? (JSON.parse(raw) as unknown) : [];
-    return Array.isArray(parsed) ? parsed.filter((x) => typeof x === 'string') : [];
+    if (!Array.isArray(parsed)) return [];
+    const now = Date.now();
+    return parsed
+      .filter(
+        (x): x is DismissedInsightRecord =>
+          Boolean(x) &&
+          typeof x === 'object' &&
+          typeof (x as DismissedInsightRecord).id === 'string' &&
+          typeof (x as DismissedInsightRecord).expiresAt === 'number' &&
+          (x as DismissedInsightRecord).expiresAt > now,
+      )
+      .map((x) => x.id);
   } catch {
     return [];
   }
@@ -36,20 +53,33 @@ export function SmartInsightsStrip({
 }: SmartInsightsStripProps) {
   const [activeIndex, setActiveIndex] = useState(0);
   const [showEvidence, setShowEvidence] = useState(false);
+  const [showAllExpanded, setShowAllExpanded] = useState(false);
   const [dismissedIds, setDismissedIds] = useState<string[]>(loadDismissedIds);
 
-  const visibleInsights = insights.filter((i) => !dismissedIds.includes(i.id));
+  const visibleInsights = insights
+    .filter((i) => !dismissedIds.includes(i.id))
+    .slice(0, showAllExpanded ? 10 : 3);
+  const totalNonDismissed = insights.filter((i) => !dismissedIds.includes(i.id)).length;
   if (visibleInsights.length === 0) return null;
 
   const safeIndex = activeIndex % visibleInsights.length;
   const item = visibleInsights[safeIndex];
 
   const handleDismiss = (id: string) => {
-    const next = [...dismissedIds, id].slice(-30);
-    setDismissedIds(next);
+    const nextIds = [...dismissedIds, id].slice(-30);
+    setDismissedIds(nextIds);
     setShowEvidence(false);
     try {
-      localStorage.setItem(DISMISSED_INSIGHTS_KEY, JSON.stringify(next));
+      const expiresAt = Date.now() + DISMISS_TTL_DAYS * 24 * 60 * 60 * 1000;
+      const existingRaw = localStorage.getItem(DISMISSED_INSIGHTS_KEY);
+      const existing = existingRaw ? (JSON.parse(existingRaw) as DismissedInsightRecord[]) : [];
+      const merged = [
+        ...(Array.isArray(existing)
+          ? existing.filter((x) => x && x.id !== id && x.expiresAt > Date.now())
+          : []),
+        { id, expiresAt },
+      ].slice(-30);
+      localStorage.setItem(DISMISSED_INSIGHTS_KEY, JSON.stringify(merged));
     } catch {
       // Ignore storage errors
     }
@@ -149,6 +179,15 @@ export function SmartInsightsStrip({
             <X className="h-3.5 w-3.5" />
           </button>
 
+          {totalNonDismissed > 3 && (
+            <button
+              type="button"
+              onClick={() => setShowAllExpanded((prev) => !prev)}
+              className="rounded-lg px-1.5 py-0.5 text-[10px] font-bold text-slate-500 hover:bg-white/70"
+            >
+              {showAllExpanded ? 'أهم ٣' : `عرض الكل (${totalNonDismissed})`}
+            </button>
+          )}
           {visibleInsights.length > 1 && (
             <div className="flex items-center gap-1">
               <button

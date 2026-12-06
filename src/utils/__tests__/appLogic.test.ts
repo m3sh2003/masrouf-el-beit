@@ -11,6 +11,8 @@ import {
   evaluateAmountExpression,
   normalizeArabicText,
   normalizeNumericInput,
+  parseNumericInput,
+  sanitizeLiveNumericInput,
 } from '../format';
 import {
   computeMonthSummary,
@@ -40,6 +42,31 @@ describe('normalizeNumericInput & evaluateAmountExpression', () => {
     expect(normalizeNumericInput('12,5')).toBe('12.5');
     expect(normalizeNumericInput('0,500')).toBe('0.500');
     expect(evaluateAmountExpression('1,000+2,500+35,5')).toBe(3535.5);
+  });
+
+  it('preserves commas properly during live typing of 1,000 and 12,5 decimals', () => {
+    const simulateTyping = (input: string, fn: (raw: string) => string): string => {
+      let current = '';
+      for (const ch of input) current = fn(current + ch);
+      return current;
+    };
+
+    const typedThousand = simulateTyping('1,000', (raw) =>
+      sanitizeLiveNumericInput(raw, true),
+    );
+    expect(evaluateAmountExpression(typedThousand)).toBe(1000);
+    expect(parseNumericInput(typedThousand)).toBe(1000);
+
+    const typedDecimal = simulateTyping('12,5', (raw) =>
+      sanitizeLiveNumericInput(raw, true),
+    );
+    expect(evaluateAmountExpression(typedDecimal)).toBe(12.5);
+    expect(parseNumericInput(typedDecimal)).toBe(12.5);
+
+    const typedMixedExpr = simulateTyping('1,000+25,5', (raw) =>
+      sanitizeLiveNumericInput(raw, true),
+    );
+    expect(evaluateAmountExpression(typedMixedExpr)).toBe(1025.5);
   });
 
   it('returns NaN for incomplete, zero, or invalid expressions', () => {

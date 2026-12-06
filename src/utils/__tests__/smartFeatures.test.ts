@@ -32,10 +32,12 @@ import {
 } from '../insights';
 import { evaluateNaturalLanguageQuery } from '../naturalSearch';
 import {
+  computeBillPaymentStatuses,
   computeEndOfMonthForecast,
   computeSafeToSpend,
   estimateRemainingBills,
 } from '../summary';
+import { getCurrencyByCode } from '../../constants/currencies';
 
 const SAMPLE_BILLS: RecurringBill[] = [
   { id: 'bill_internet', name: 'نت أرضي', categoryId: 'bills', defaultAmount: 300 },
@@ -679,5 +681,54 @@ describe('Natural Search, Custom Rules, p75 Budgets, Goal ETA & Checklist', () =
       amount: 50,
       categoryId: 'bakery',
     });
+  });
+
+  it('handles partial bill payments, strict recurringBillId matching, EUR currency, and natural query IDs', () => {
+    const bills: RecurringBill[] = [
+      { id: 'bill_rent', name: 'إيجار', categoryId: 'bills', defaultAmount: 1000 },
+      { id: 'bill_net', name: 'نت', categoryId: 'bills', defaultAmount: 300 },
+    ];
+    const txs: Transaction[] = [
+      {
+        id: 11,
+        type: 'expense',
+        amount: 600,
+        categoryId: 'bills',
+        recurringBillId: 'bill_rent',
+        note: 'دفعة من الإيجار والنت',
+        timestamp: '2026-12-03T10:00:00.000Z',
+        monthKey: '2026-12',
+      },
+    ];
+
+    // Strict recurringBillId: bill_rent has partial payment (600 paid, 400 remaining),
+    // and bill_net does NOT falsely match tx #11 even though the note mentions "نت"!
+    const statuses = computeBillPaymentStatuses({ bills, monthTransactions: txs });
+    expect(statuses[0].status).toBe('partial');
+    expect(statuses[0].remainingAmount).toBe(400);
+    expect(statuses[1].status).toBe('unpaid');
+    expect(statuses[1].remainingAmount).toBe(300);
+
+    const remainingEstimate = estimateRemainingBills({
+      bills,
+      monthTransactions: txs,
+    });
+    expect(remainingEstimate.unpaidCount).toBe(2);
+    expect(remainingEstimate.estimatedTotal).toBe(700);
+
+    // EUR currency supported in both parser and currencies lookup
+    const eurOpt = getCurrencyByCode('EUR');
+    expect(eurOpt.code).toBe('EUR');
+    expect(eurOpt.symbol).toBe('€');
+
+    // Natural search returns exact matchedTransactionIds
+    const ans = evaluateNaturalLanguageQuery({
+      rawQuery: 'صرفنا كام على الإيجار الشهر ده؟',
+      allTransactions: txs,
+      categories: DEFAULT_CATEGORIES,
+      categoriesMap: new Map(DEFAULT_CATEGORIES.map((c) => [c.id, c])),
+      currentMonthKey: '2026-12',
+    });
+    expect(ans?.matchedTransactionIds).toEqual([11]);
   });
 });

@@ -203,13 +203,99 @@ export function isTransactionMatchingBill(
   if (tx.type !== 'expense' || tx.categoryId === SAVINGS_CATEGORY_ID) {
     return false;
   }
-  if (tx.recurringBillId === bill.id) return true;
+  if (tx.recurringBillId) {
+    return tx.recurringBillId === bill.id;
+  }
   const billNameNorm = normalizeArabicText(bill.name);
   if (!billNameNorm) return false;
   return (
     tx.categoryId === bill.categoryId &&
     normalizeArabicText(tx.note).includes(billNameNorm)
   );
+}
+
+export type BillPaymentStatusState = 'unpaid' | 'partial' | 'paid' | 'overpaid';
+
+export interface BillPaymentStatus {
+  bill: RecurringBill;
+  status: BillPaymentStatusState;
+  paymentCount: number;
+  paidAmount: number;
+  expectedAmount: number;
+  remainingAmount: number;
+  isEstimatedFromHistory: boolean;
+}
+
+export function computeBillPaymentStatuses(params: {
+  bills: RecurringBill[];
+  monthTransactions: Transaction[];
+  historicalTransactions?: Transaction[];
+}): BillPaymentStatus[] {
+  const { bills, monthTransactions, historicalTransactions = [] } = params;
+
+  return bills.map((bill) => {
+    const matchedThisMonth = monthTransactions.filter((tx) =>
+      isTransactionMatchingBill(tx, bill),
+    );
+    const paidAmount =
+      Math.round(matchedThisMonth.reduce((sum, tx) => sum + tx.amount, 0) * 100) /
+      100;
+    const paymentCount = matchedThisMonth.length;
+
+    let expectedAmount = 0;
+    let isEstimatedFromHistory = false;
+
+    if (bill.defaultAmount && bill.defaultAmount > 0) {
+      expectedAmount = bill.defaultAmount;
+    } else {
+      const historyMatches = historicalTransactions
+        .filter((tx) => isTransactionMatchingBill(tx, bill))
+        .sort((a, b) => b.timestamp.localeCompare(a.timestamp))
+        .slice(0, 3);
+      if (historyMatches.length > 0) {
+        expectedAmount =
+          Math.round(
+            (historyMatches.reduce((sum, tx) => sum + tx.amount, 0) /
+              historyMatches.length) *
+              100,
+          ) / 100;
+        isEstimatedFromHistory = true;
+      }
+    }
+
+    let status: BillPaymentStatusState = 'unpaid';
+    let remainingAmount = 0;
+
+    if (paymentCount === 0) {
+      status = 'unpaid';
+      remainingAmount = expectedAmount;
+    } else if (expectedAmount > 0) {
+      if (paidAmount + 0.01 < expectedAmount) {
+        status = 'partial';
+        remainingAmount =
+          Math.round((expectedAmount - paidAmount) * 100) / 100;
+      } else if (paidAmount > expectedAmount + 0.01) {
+        status = 'overpaid';
+        remainingAmount = 0;
+      } else {
+        status = 'paid';
+        remainingAmount = 0;
+      }
+    } else {
+      status = 'paid';
+      remainingAmount = 0;
+    }
+
+    return {
+      bill,
+      status,
+      paymentCount,
+      paidAmount,
+      expectedAmount,
+      remainingAmount,
+      isEstimatedFromHistory,
+    };
+  });
 }
 
 export interface RemainingBillsEstimate {
@@ -224,34 +310,20 @@ export function estimateRemainingBills(params: {
   monthTransactions: Transaction[];
   historicalTransactions?: Transaction[];
 }): RemainingBillsEstimate {
-  const { bills, monthTransactions, historicalTransactions = [] } = params;
+  const statuses = computeBillPaymentStatuses(params);
   const unpaidBills: RecurringBill[] = [];
   let estimatedTotal = 0;
   let hasEstimatedFromHistory = false;
 
-  for (const bill of bills) {
-    const paidThisMonth = monthTransactions.some((tx) =>
-      isTransactionMatchingBill(tx, bill),
-    );
-    if (paidThisMonth) continue;
-
-    unpaidBills.push(bill);
-    if (bill.defaultAmount && bill.defaultAmount > 0) {
-      estimatedTotal += bill.defaultAmount;
-      continue;
-    }
-
-    // Fallback: average of up to 3 most recent historical payments for this bill
-    const matches = historicalTransactions
-      .filter((tx) => isTransactionMatchingBill(tx, bill))
-      .sort((a, b) => b.timestamp.localeCompare(a.timestamp))
-      .slice(0, 3);
-
-    if (matches.length > 0) {
-      const avg =
-        matches.reduce((sum, tx) => sum + tx.amount, 0) / matches.length;
-      estimatedTotal += avg;
-      hasEstimatedFromHistory = true;
+  for (const s of statuses) {
+    if (s.status === 'unpaid' || s.status === 'partial') {
+      unpaidBills.push(s.bill);
+      if (s.remainingAmount > 0) {
+        estimatedTotal += s.remainingAmount;
+        if (s.isEstimatedFromHistory) {
+          hasEstimatedFromHistory = true;
+        }
+      }
     }
   }
 
@@ -386,9 +458,9 @@ export function computeEndOfMonthForecast(params: {
   variableSpent = Math.round(variableSpent * 100) / 100;
 
   const confidence: 'preliminary' | 'medium' | 'high' =
-    elapsedDays < 5 || expenseCount < 10
+    elapsedDays < 5 || expenseCount < 8
       ? 'preliminary'
-      : historicalVariableDailyRate > 0
+      : elapsedDays >= 15 && historicalVariableDailyRate > 0
         ? 'high'
         : 'medium';
 
@@ -407,12 +479,22 @@ export function computeEndOfMonthForecast(params: {
     };
   }
 
-  // Blend early-month variable spending (days 1-3) with historical burn rate if available
+  // Staged historical blending across the month when prior comparable rate is available
   const rawVariableDaily = variableSpent / elapsedDays;
-  const variableDailyRate =
-    elapsedDays <= 3 && historicalVariableDailyRate > 0
-      ? (variableSpent + historicalVariableDailyRate * (4 - elapsedDays)) / 4
-      : rawVariableDaily;
+  let variableDailyRate = rawVariableDaily;
+  if (historicalVariableDailyRate > 0) {
+    const currentWeight =
+      elapsedDays <= 3
+        ? 0.25
+        : elapsedDays <= 7
+          ? 0.5
+          : elapsedDays <= 14
+            ? 0.7
+            : 0.85;
+    variableDailyRate =
+      rawVariableDaily * currentWeight +
+      historicalVariableDailyRate * (1 - currentWeight);
+  }
 
   const projectedFutureVariable = variableDailyRate * remainingDaysAfterToday;
   const projectedEndBalance =

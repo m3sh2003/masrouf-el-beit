@@ -225,17 +225,35 @@ export interface SmartInsight {
   action?: InsightAction;
 }
 
-function getHijriMonthDay(date: Date): { hMonth: number; hDay: number } | null {
+const HIJRI_FORMATTER = (() => {
   try {
-    const parts = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura', {
+    return new Intl.DateTimeFormat('en-u-ca-islamic-umalqura', {
       month: 'numeric',
       day: 'numeric',
-    }).formatToParts(date);
+    });
+  } catch {
+    return null;
+  }
+})();
+
+const HIJRI_DAY_CACHE = new Map<string, { hMonth: number; hDay: number } | null>();
+
+function getHijriMonthDay(date: Date): { hMonth: number; hDay: number } | null {
+  if (!HIJRI_FORMATTER || Number.isNaN(date.getTime())) return null;
+  const cacheKey = `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`;
+  const cached = HIJRI_DAY_CACHE.get(cacheKey);
+  if (cached !== undefined) return cached;
+
+  try {
+    const parts = HIJRI_FORMATTER.formatToParts(date);
     const hMonth = Number(parts.find((p) => p.type === 'month')?.value);
     const hDay = Number(parts.find((p) => p.type === 'day')?.value);
-    if (!Number.isFinite(hMonth) || !Number.isFinite(hDay)) return null;
-    return { hMonth, hDay };
+    const val =
+      Number.isFinite(hMonth) && Number.isFinite(hDay) ? { hMonth, hDay } : null;
+    if (HIJRI_DAY_CACHE.size < 400) HIJRI_DAY_CACHE.set(cacheKey, val);
+    return val;
   } catch {
+    HIJRI_DAY_CACHE.set(cacheKey, null);
     return null;
   }
 }
@@ -367,10 +385,12 @@ export function computeSuggestedCategoryBudgets(
     shiftMonthKey(currentMonthKey, -6),
   ]);
 
+  const activePriorMonths = new Set<string>();
   const catMonthTotals = new Map<string, Map<string, number>>();
   for (const tx of allTransactions) {
     if (!priorMonths.has(tx.monthKey)) continue;
     if (tx.type !== 'expense' || tx.categoryId === SAVINGS_CATEGORY_ID) continue;
+    activePriorMonths.add(tx.monthKey);
     const catId = tx.categoryId ?? MISC_CATEGORY.id;
     let mMap = catMonthTotals.get(catId);
     if (!mMap) {
@@ -380,12 +400,18 @@ export function computeSuggestedCategoryBudgets(
     mMap.set(tx.monthKey, (mMap.get(tx.monthKey) ?? 0) + tx.amount);
   }
 
+  if (activePriorMonths.size < 2) return {};
+  const activeMonthsList = Array.from(activePriorMonths);
+
   const suggested: Record<string, number> = {};
   for (const cat of categories) {
     if (cat.id === SAVINGS_CATEGORY_ID) continue;
     const mMap = catMonthTotals.get(cat.id);
-    if (!mMap || mMap.size < 2) continue;
-    const values = Array.from(mMap.values()).sort((a, b) => a - b);
+    if (!mMap || mMap.size === 0) continue;
+    // Include zero-spend active months so occasional one-off purchases don't inflate monthly budgets
+    const values = activeMonthsList
+      .map((mk) => mMap.get(mk) ?? 0)
+      .sort((a, b) => a - b);
     const p75Idx = Math.min(values.length - 1, Math.floor(values.length * 0.75));
     const raw = values[p75Idx];
     if (raw > 0) {
@@ -953,7 +979,7 @@ export function computeSmartInsights(params: {
     insights.push(hijriNotice);
   }
 
-  return insights.slice(0, 3);
+  return insights.slice(0, 10);
 }
 
 export interface PredictedShoppingItem {

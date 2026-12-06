@@ -33,10 +33,13 @@ import {
 } from '../constants/categories';
 import {
   exportBackupJson,
+  hasPreImportRecoverySnapshot,
   importBackupJson,
   markBackupCompleted,
+  MAX_BACKUP_FILE_BYTES,
   resetCategoriesToDefault,
   resetMonthTransactions,
+  restorePreImportSnapshot,
   saveCategories,
   SETTINGS_KEYS,
   setSetting,
@@ -56,9 +59,17 @@ import { shareOrDownloadFile } from '../utils/shareFile';
 import {
   formatEGP,
   formatMonthArabic,
-  normalizeNumericInput,
+  parseNumericInput,
+  sanitizeLiveNumericInput,
 } from '../utils/format';
-import { getGeminiApiKey, setGeminiApiKey } from '../utils/geminiReceipt';
+import {
+  GEMINI_MODEL_OPTIONS,
+  getGeminiApiKey,
+  getGeminiModel,
+  setGeminiApiKey,
+  setGeminiModel,
+  testGeminiApiKey,
+} from '../utils/geminiReceipt';
 
 interface SettingsModalProps {
   isOpen: boolean;
@@ -115,8 +126,17 @@ export function SettingsModal({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [isBusy, setIsBusy] = useState(false);
   const [includeReceiptsInBackup, setIncludeReceiptsInBackup] = useState(true);
+  const [hasRecoveryPoint, setHasRecoveryPoint] = useState(() =>
+    hasPreImportRecoverySnapshot(),
+  );
   const [showAiOcrSettings, setShowAiOcrSettings] = useState(false);
   const [geminiKeyInput, setGeminiKeyInput] = useState(() => getGeminiApiKey());
+  const [geminiModelInput, setGeminiModelInput] = useState(() => getGeminiModel());
+  const [isTestingGeminiKey, setIsTestingGeminiKey] = useState(false);
+  const [geminiTestMsg, setGeminiTestMsg] = useState<{
+    ok: boolean;
+    text: string;
+  } | null>(null);
   const [showRulesEditor, setShowRulesEditor] = useState(false);
   const [newRuleKeyword, setNewRuleKeyword] = useState('');
   const [newRuleCategoryId, setNewRuleCategoryId] = useState(
@@ -236,6 +256,11 @@ export function SettingsModal({
     e.target.value = '';
     if (!file) return;
 
+    if (file.size > MAX_BACKUP_FILE_BYTES) {
+      setErrorMsg('حجم الملف المختار يتجاوز الحد الأقصى المسموح (50 ميجابايت)');
+      return;
+    }
+
     try {
       const text = await file.text();
       setPendingImportText(text);
@@ -253,6 +278,7 @@ export function SettingsModal({
     try {
       const { transactionsCount, skippedCount } =
         await importBackupJson(pendingImportText);
+      setHasRecoveryPoint(hasPreImportRecoverySnapshot());
       setPendingImportText(null);
       setPendingImportFileName('');
       onToast(
@@ -264,6 +290,23 @@ export function SettingsModal({
     } catch (err) {
       setErrorMsg(
         err instanceof Error ? err.message : 'ملف النسخة الاحتياطية غير صالح',
+      );
+    } finally {
+      setIsBusy(false);
+    }
+  };
+
+  const handleRestoreRecoverySnapshot = async () => {
+    setIsBusy(true);
+    setErrorMsg(null);
+    try {
+      const { transactionsCount } = await restorePreImportSnapshot();
+      setHasRecoveryPoint(false);
+      onToast(`تم التراجع واستعادة ${transactionsCount} عملية من نقطة الأمان ✓`);
+      onClose();
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error ? err.message : 'تعذر الرجوع لنقطة الاستعادة',
       );
     } finally {
       setIsBusy(false);
@@ -320,7 +363,7 @@ export function SettingsModal({
     }
 
     const preset = CATEGORY_COLOR_PRESETS[catColorIdx] ?? CATEGORY_COLOR_PRESETS[0];
-    const parsedBudget = Number.parseFloat(normalizeNumericInput(catBudgetText));
+    const parsedBudget = parseNumericInput(catBudgetText);
     const nextBudgets = { ...categoryBudgets };
 
     if (isAddingCategory) {
@@ -522,6 +565,7 @@ export function SettingsModal({
               type="button"
               role="switch"
               aria-checked={carryOverEnabled}
+              aria-label="تفعيل أو إيقاف ترحيل الرصيد المتبقي من الشهر السابق"
               onClick={handleToggleCarryOver}
               className={`relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full transition-colors ${
                 carryOverEnabled ? 'bg-teal-600' : 'bg-slate-300'
@@ -558,6 +602,7 @@ export function SettingsModal({
                 type="button"
                 role="switch"
                 aria-checked={dailyReminderEnabled}
+                aria-label="تفعيل أو إيقاف التذكير اليومي"
                 onClick={handleToggleDailyReminder}
                 className={`relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full transition-colors ${
                   dailyReminderEnabled ? 'bg-teal-600' : 'bg-slate-300'
@@ -637,7 +682,7 @@ export function SettingsModal({
                         inputMode="decimal"
                         value={catBudgetText}
                         onChange={(e) =>
-                          setCatBudgetText(normalizeNumericInput(e.target.value))
+                          setCatBudgetText(sanitizeLiveNumericInput(e.target.value))
                         }
                         placeholder={`سقف الميزانية الشهري بالـ ${currencySymbol} (اختياري)`}
                         className="tabular-nums-clean w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 focus:border-teal-600 focus:outline-none"
@@ -969,18 +1014,29 @@ export function SettingsModal({
             />
 
             {pendingImportText && (
-              <div className="mt-3 rounded-xl border border-amber-300 bg-amber-50 p-3">
+              <div className="mt-3 space-y-2 rounded-xl border border-amber-300 bg-amber-50 p-3">
                 <p className="text-xs font-bold text-amber-900">
                   استبدال البيانات الحالية بالملف: {pendingImportFileName}؟
                 </p>
-                <div className="mt-2 flex items-center gap-2">
+                <p className="text-[11px] font-medium text-amber-800">
+                  سيتم حفظ نقطة أمان تلقائية لبياناتك الحالية قبل الاستبدال، ويمكنك أيضاً تنزيل نسخة احتياطية كاملة أولاً.
+                </p>
+                <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
                     disabled={isBusy}
                     onClick={handleConfirmImport}
-                    className="flex-1 rounded-lg bg-amber-600 py-2 text-xs font-extrabold text-white active:scale-95"
+                    className="flex-1 rounded-lg bg-amber-600 px-3 py-2 text-xs font-extrabold text-white active:scale-95"
                   >
                     نعم، استعادة الآن
+                  </button>
+                  <button
+                    type="button"
+                    disabled={isBusy}
+                    onClick={handleExportJson}
+                    className="rounded-lg bg-white px-2.5 py-2 text-[11px] font-extrabold text-teal-800 ring-1 ring-teal-200 hover:bg-teal-50"
+                  >
+                    احفظي الحالية أولاً
                   </button>
                   <button
                     type="button"
@@ -993,6 +1049,22 @@ export function SettingsModal({
                     إلغاء
                   </button>
                 </div>
+              </div>
+            )}
+
+            {hasRecoveryPoint && !pendingImportText && (
+              <div className="mt-2.5 flex items-center justify-between gap-2 rounded-xl bg-teal-50/90 px-3 py-2 text-[11px] ring-1 ring-teal-200">
+                <span className="font-bold text-teal-900">
+                  تتوفر نقطة أمان لما قبل آخر استعادة
+                </span>
+                <button
+                  type="button"
+                  disabled={isBusy}
+                  onClick={() => void handleRestoreRecoverySnapshot()}
+                  className="shrink-0 rounded-lg bg-white px-2.5 py-1 font-extrabold text-teal-800 ring-1 ring-teal-300 hover:bg-teal-100 active:scale-95"
+                >
+                  تراجع عن الاستعادة
+                </button>
               </div>
             )}
           </div>
@@ -1064,7 +1136,7 @@ export function SettingsModal({
                   <p className="text-xs text-slate-500">
                     {geminiKeyInput.trim()
                       ? 'مفتاح Gemini مضاف — يظهر زر القراءة على صور الفواتير'
-                      : 'مطفأة افتراضياً — يبقى التطبيق أوفلاين 100%'}
+                      : 'مطفأة افتراضياً — الإنترنت يُستخدم فقط للميزات الاختيارية عند طلبها'}
                   </p>
                 </div>
               </div>
@@ -1080,7 +1152,7 @@ export function SettingsModal({
                 <p className="text-[11px] leading-relaxed text-slate-600">
                   يمكنك إضافة مفتاح مجاني من{' '}
                   <strong className="text-slate-800">Google AI Studio</strong>{' '}
-                  لقراءة صور الفواتير الورقية بدقة. تُرسل الصورة لحظياً فقط عند الضغط على زر الاستخراج، ولا يُحفظ المفتاح في ملفات النسخ الاحتياطي.
+                  لقراءة صور الفواتير الورقية. تُرسل الصورة فقط عند الضغط على زر الاستخراج، ويُحفظ المفتاح محلياً ولا يدخل النسخ الاحتياطي.
                 </p>
                 <div className="flex items-center gap-2">
                   <div className="flex flex-1 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-2">
@@ -1089,7 +1161,10 @@ export function SettingsModal({
                       type="password"
                       dir="ltr"
                       value={geminiKeyInput}
-                      onChange={(e) => setGeminiKeyInput(e.target.value)}
+                      onChange={(e) => {
+                        setGeminiKeyInput(e.target.value);
+                        setGeminiTestMsg(null);
+                      }}
                       placeholder="AIza..."
                       aria-label="مفتاح Gemini API"
                       className="w-full bg-transparent text-xs font-semibold text-slate-800 placeholder:text-slate-400 focus:outline-none"
@@ -1097,12 +1172,30 @@ export function SettingsModal({
                   </div>
                   <button
                     type="button"
+                    disabled={isTestingGeminiKey || !geminiKeyInput.trim()}
+                    onClick={async () => {
+                      setIsTestingGeminiKey(true);
+                      setGeminiTestMsg(null);
+                      const res = await testGeminiApiKey(
+                        geminiKeyInput,
+                        geminiModelInput,
+                      );
+                      setGeminiTestMsg({ ok: res.ok, text: res.message });
+                      setIsTestingGeminiKey(false);
+                    }}
+                    className="rounded-xl bg-white px-2.5 py-2 text-xs font-extrabold text-slate-700 ring-1 ring-slate-200 hover:bg-slate-100 active:scale-95 disabled:opacity-50"
+                  >
+                    {isTestingGeminiKey ? 'فحص...' : 'اختبار'}
+                  </button>
+                  <button
+                    type="button"
                     onClick={() => {
                       setGeminiApiKey(geminiKeyInput);
+                      setGeminiModel(geminiModelInput);
                       onToast(
                         geminiKeyInput.trim()
-                          ? 'تم حفظ مفتاح قراءة الفواتير محلياً ✓'
-                          : 'تم إزالة المفتاح — التطبيق أوفلاين بالكامل',
+                          ? 'تم حفظ إعدادات قراءة الفواتير محلياً ✓'
+                          : 'تم إزالة المفتاح وإيقاف قراءة الفواتير',
                       );
                     }}
                     className="rounded-xl bg-teal-700 px-3 py-2 text-xs font-extrabold text-white active:scale-95"
@@ -1110,12 +1203,52 @@ export function SettingsModal({
                     حفظ
                   </button>
                 </div>
+
+                <div className="flex items-center justify-between gap-2">
+                  <label
+                    htmlFor="gemini-model-select"
+                    className="text-[11px] font-bold text-slate-600"
+                  >
+                    النموذج المستخدم:
+                  </label>
+                  <select
+                    id="gemini-model-select"
+                    dir="ltr"
+                    value={geminiModelInput}
+                    onChange={(e) => {
+                      setGeminiModelInput(e.target.value);
+                      setGeminiModel(e.target.value);
+                      setGeminiTestMsg(null);
+                    }}
+                    className="rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-800 focus:border-teal-600 focus:outline-none"
+                  >
+                    {GEMINI_MODEL_OPTIONS.map((opt) => (
+                      <option key={opt.id} value={opt.id}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {geminiTestMsg && (
+                  <p
+                    className={`rounded-xl px-2.5 py-1.5 text-[11px] font-bold ${
+                      geminiTestMsg.ok
+                        ? 'bg-emerald-50 text-emerald-800 ring-1 ring-emerald-200'
+                        : 'bg-rose-50 text-rose-700 ring-1 ring-rose-200'
+                    }`}
+                  >
+                    {geminiTestMsg.text}
+                  </p>
+                )}
+
                 {geminiKeyInput.trim() && (
                   <button
                     type="button"
                     onClick={() => {
                       setGeminiKeyInput('');
                       setGeminiApiKey('');
+                      setGeminiTestMsg(null);
                       onToast('تم مسح مفتاح Gemini API');
                     }}
                     className="text-[11px] font-bold text-rose-600 hover:underline"

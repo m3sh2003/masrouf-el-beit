@@ -12,6 +12,7 @@ export interface DuplicateExpenseWarning {
 export function checkDuplicateExpense(params: {
   amount: number;
   categoryId: string;
+  note?: string;
   timestampIso: string;
   recentTransactions: Transaction[];
   excludeTxId?: number;
@@ -20,6 +21,7 @@ export function checkDuplicateExpense(params: {
   const {
     amount,
     categoryId,
+    note,
     timestampIso,
     recentTransactions,
     excludeTxId,
@@ -29,6 +31,7 @@ export function checkDuplicateExpense(params: {
   const targetMs = new Date(timestampIso).getTime();
   if (Number.isNaN(targetMs)) return null;
   const maxDeltaMs = windowMinutes * 60 * 1000;
+  const normalizedTargetNote = note?.trim().toLowerCase() ?? '';
 
   let closest: { tx: Transaction; deltaMs: number } | null = null;
 
@@ -40,7 +43,22 @@ export function checkDuplicateExpense(params: {
     const txMs = new Date(tx.timestamp).getTime();
     if (Number.isNaN(txMs)) continue;
     const deltaMs = Math.abs(targetMs - txMs);
-    if (deltaMs <= maxDeltaMs && (!closest || deltaMs < closest.deltaMs)) {
+    if (deltaMs > maxDeltaMs) continue;
+
+    // If both transactions have explicit, clearly different notes outside a 2-minute double-tap window, skip false positive
+    const txNoteNorm = tx.note.trim().toLowerCase();
+    if (
+      normalizedTargetNote &&
+      txNoteNorm &&
+      normalizedTargetNote !== txNoteNorm &&
+      !normalizedTargetNote.includes(txNoteNorm) &&
+      !txNoteNorm.includes(normalizedTargetNote) &&
+      deltaMs > 2 * 60 * 1000
+    ) {
+      continue;
+    }
+
+    if (!closest || deltaMs < closest.deltaMs) {
       closest = { tx, deltaMs };
     }
   }
@@ -71,11 +89,12 @@ export function checkAmountAnomaly(params: {
     categoryId,
     historicalTransactions,
     excludeTxId,
-    multiplier = 5,
-    minSamples = 5,
+    multiplier = 3,
+    minSamples = 4,
   } = params;
 
   if (
+    amount < 100 ||
     categoryId === SAVINGS_CATEGORY_ID ||
     categoryId === MISC_CATEGORY.id
   ) {

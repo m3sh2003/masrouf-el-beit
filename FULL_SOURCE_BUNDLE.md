@@ -1,6 +1,6 @@
-# مصروف البيت (Masrouf El-Beit) v1.3.0 — Full Verbatim Source Code Bundle
+# مصروف البيت (Masrouf El-Beit) v1.4.1 — Full Verbatim Source Code Bundle
 
-> يحتوي هذا الملف على الكود المصدري الكامل والحرفي لجميع ملفات المشروع المحدّث لإصدار **v1.3.0** (49 ملفاً)، لتسليمه مباشرة إلى أي وكيل ذكاء اصطناعي لإعادة إنشاء التطبيق 1:1 بدون أخطاء. راجع [PROJECT_BLUEPRINT.md](PROJECT_BLUEPRINT.md) للتوثيق المعماري والمنطقي الكامل.
+> يحتوي هذا الملف على الكود المصدري الكامل والحرفي لـ **61 ملفاً** من ملفات المشروع المحدّثة لإصدار **v1.4.1** (+ سكربت توليد الأيقونات في النهاية)، لتسليمه مباشرة إلى أي وكيل ذكاء اصطناعي لإعادة إنشاء التطبيق 1:1 بدون أخطاء أو للمراجعة النهائية. راجع [PROJECT_BLUEPRINT.md](PROJECT_BLUEPRINT.md) للتوثيق المعماري والمنطقي الكامل.
 
 ## فهرس الملفات
 1. `package.json`
@@ -21,38 +21,50 @@
 16. `src/main.tsx`
 17. `src/sw.ts`
 18. `src/App.tsx`
-19. `src/constants/categories.ts`
-20. `src/constants/currencies.ts`
-21. `src/db/database.ts`
-22. `src/db/__tests__/backup.test.ts`
-23. `src/hooks/useModalBehavior.ts`
-24. `src/hooks/usePwaInstall.ts`
-25. `src/utils/format.ts`
-26. `src/utils/summary.ts`
-27. `src/utils/shareFile.ts`
-28. `src/utils/exportTypes.ts`
-29. `src/utils/exportPdf.ts`
-30. `src/utils/exportXlsx.ts`
-31. `src/utils/imageCompress.ts`
-32. `src/utils/notifications.ts`
-33. `src/utils/__tests__/appLogic.test.ts`
-34. `src/components/HeroSummary.tsx`
-35. `src/components/SavingsCard.tsx`
-36. `src/components/RecurringBillsCard.tsx`
-37. `src/components/AnalyticsCard.tsx`
-38. `src/components/LedgerList.tsx`
-39. `src/components/TransactionModal.tsx`
-40. `src/components/ExportShareModal.tsx`
-41. `src/components/SettingsModal.tsx`
-42. `src/components/InstallGuideModal.tsx`
-43. `android/app/build.gradle`
-44. `android/app/src/main/AndroidManifest.xml`
-45. `android/app/src/main/java/com/masroufelbeit/app/MainActivity.java`
-46. `android/app/src/main/res/values/ic_launcher_background.xml`
-47. `android/app/src/main/res/values/strings.xml`
-48. `android/app/src/main/res/xml/shortcuts.xml`
-49. `android/app/src/main/res/xml/data_extraction_rules.xml`
-50. `scripts/generate-icons` (سكربت توليد أيقونات PWA و Android mipmap/splash)
+19. `src/constants/appInfo.ts`
+20. `src/constants/categories.ts`
+21. `src/constants/currencies.ts`
+22. `src/db/database.ts`
+23. `src/db/__tests__/backup.test.ts`
+24. `src/hooks/useModalBehavior.ts`
+25. `src/hooks/usePwaInstall.ts`
+26. `src/utils/format.ts`
+27. `src/utils/summary.ts`
+28. `src/utils/insights.ts`
+29. `src/utils/classifier.ts`
+30. `src/utils/guards.ts`
+31. `src/utils/egyptianParser.ts`
+32. `src/utils/naturalSearch.ts`
+33. `src/utils/speech.ts`
+34. `src/utils/geminiReceipt.ts`
+35. `src/utils/shareFile.ts`
+36. `src/utils/exportTypes.ts`
+37. `src/utils/exportPdf.ts`
+38. `src/utils/exportXlsx.ts`
+39. `src/utils/imageCompress.ts`
+40. `src/utils/notifications.ts`
+41. `src/utils/__tests__/appLogic.test.ts`
+42. `src/utils/__tests__/smartFeatures.test.ts`
+43. `src/components/AppErrorBoundary.tsx`
+44. `src/components/HeroSummary.tsx`
+45. `src/components/SmartInsightsStrip.tsx`
+46. `src/components/SavingsCard.tsx`
+47. `src/components/RecurringBillsCard.tsx`
+48. `src/components/AnalyticsCard.tsx`
+49. `src/components/LedgerList.tsx`
+50. `src/components/TransactionModal.tsx`
+51. `src/components/QuickVoiceModal.tsx`
+52. `src/components/ExportShareModal.tsx`
+53. `src/components/SettingsModal.tsx`
+54. `src/components/InstallGuideModal.tsx`
+55. `android/app/build.gradle`
+56. `android/app/src/main/AndroidManifest.xml`
+57. `android/app/src/main/java/com/masroufelbeit/app/MainActivity.java`
+58. `android/app/src/main/res/values/ic_launcher_background.xml`
+59. `android/app/src/main/res/values/strings.xml`
+60. `android/app/src/main/res/xml/shortcuts.xml`
+61. `android/app/src/main/res/xml/data_extraction_rules.xml`
+62. `scripts/generate-icons` (سكربت توليد أيقونات PWA و Android mipmap/splash)
 
 ---
 ## `package.json`
@@ -61,7 +73,7 @@
 {
   "name": "masrouf-el-beit",
   "private": true,
-  "version": "1.3.0",
+  "version": "1.4.1",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -70,6 +82,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@capacitor-community/speech-recognition": "^7.0.1",
     "@capacitor/android": "^7.0.1",
     "@capacitor/core": "^7.0.1",
     "@capacitor/filesystem": "^7.0.0",
@@ -167,13 +180,21 @@
 ## `vite.config.ts`
 
 ````ts
+import { readFileSync } from 'node:fs';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
+const pkg = JSON.parse(
+  readFileSync(new URL('./package.json', import.meta.url), 'utf8'),
+) as { version: string };
+
 export default defineConfig({
   base: './',
+  define: {
+    __APP_VERSION__: JSON.stringify(pkg.version),
+  },
   plugins: [
     react(),
     tailwindcss(),
@@ -302,6 +323,8 @@ on:
   push:
     branches:
       - main
+    tags:
+      - 'v*'
   workflow_dispatch:
 
 permissions:
@@ -350,31 +373,28 @@ jobs:
             echo "RELEASE_SIGNED=false" >> "$GITHUB_ENV"
           fi
 
-      - name: Build Android APK & Release AAB
+      - name: Build Android APK (and Signed AAB when keystore is configured)
         env:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-          APP_VERSION_NAME: "1.3.${{ github.run_number }}"
+          APP_VERSION_NAME: "1.4.1"
         run: |
           cd android
           chmod +x gradlew
           if [ "$RELEASE_SIGNED" = "true" ]; then
             ./gradlew assembleRelease bundleRelease --no-daemon
           else
-            ./gradlew assembleDebug bundleRelease --no-daemon
+            ./gradlew assembleDebug --no-daemon
           fi
 
-      - name: Prepare APK and AAB files
+      - name: Prepare APK and optional Signed AAB files
         run: |
           if [ "$RELEASE_SIGNED" = "true" ]; then
             cp android/app/build/outputs/apk/release/app-release.apk masrouf-el-beit.apk
             cp android/app/build/outputs/bundle/release/app-release.aab masrouf-el-beit.aab
-            echo "AAB_FILENAME=masrouf-el-beit.aab" >> "$GITHUB_ENV"
           else
             cp android/app/build/outputs/apk/debug/app-debug.apk masrouf-el-beit.apk
-            cp android/app/build/outputs/bundle/release/app-release.aab masrouf-el-beit-unsigned.aab
-            echo "AAB_FILENAME=masrouf-el-beit-unsigned.aab" >> "$GITHUB_ENV"
           fi
 
       - name: Upload APK Artifact
@@ -383,24 +403,40 @@ jobs:
           name: masrouf-el-beit-apk
           path: masrouf-el-beit.apk
 
-      - name: Upload AAB Artifact (Google Play)
+      - name: Upload Signed AAB Artifact (Google Play)
+        if: env.RELEASE_SIGNED == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: masrouf-el-beit-aab
-          path: ${{ env.AAB_FILENAME }}
+          path: masrouf-el-beit.aab
 
-      - name: Publish GitHub Release
+      - name: Publish GitHub Release (Signed APK + AAB)
+        if: env.RELEASE_SIGNED == 'true'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.3.${{ github.run_number }}
-          name: مصروف البيت v1.3.${{ github.run_number }}
+          tag_name: ${{ github.ref_type == 'tag' && github.ref_name || format('v1.4.1-{0}', github.run_number) }}
+          name: مصروف البيت v1.4.1
           body: |
-            تطبيق **مصروف البيت** للأندرويد (v1.3.0).
+            تطبيق **مصروف البيت** للأندرويد (v1.4.1).
             - للتثبيت المباشر على الموبايل: نزّل ملف `masrouf-el-beit.apk`.
-            - للرفع على متجر Google Play: ملف `${{ env.AAB_FILENAME }}` (التوقيع التلقائي: `${{ env.RELEASE_SIGNED }}` — يجب أن يكون `true` لقبوله في Google Play).
+            - للرفع على متجر Google Play: ملف `masrouf-el-beit.aab` الموقّع رسمياً.
           files: |
             masrouf-el-beit.apk
-            ${{ env.AAB_FILENAME }}
+            masrouf-el-beit.aab
+          make_latest: true
+
+      - name: Publish GitHub Release (Debug APK Preview — Unsigned Play AAB omitted)
+        if: env.RELEASE_SIGNED != 'true'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_type == 'tag' && github.ref_name || format('v1.4.1-{0}', github.run_number) }}
+          name: مصروف البيت v1.4.1 (APK)
+          body: |
+            تطبيق **مصروف البيت** للأندرويد (v1.4.1).
+            - للتثبيت والاختبار على الموبايل: نزّل ملف `masrouf-el-beit.apk`.
+            - ملاحظة: لم يتم إنتاج ملف `.aab` لمتجر Google Play لعدم إضافة مفاتيح التوقيع (`ANDROID_KEYSTORE_*`) في إعدادات المستودع بعد.
+          files: |
+            masrouf-el-beit.apk
           make_latest: true
 ````
 
@@ -476,7 +512,7 @@ updates:
 
 ## `public/icon.svg`
 
-````svg
+````xml
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="512" y2="512" gradientUnits="userSpaceOnUse">
@@ -563,25 +599,33 @@ updates:
   </head>
   <body>
     <main class="card">
-      <span class="badge">تطبيق أوفلاين 100% — خصوصية كاملة</span>
+      <span class="badge">أوفلاين افتراضياً — ميزات سحابية اختيارية بمفتاحك الشخصي</span>
       <h1>سياسة الخصوصية — تطبيق مصروف البيت</h1>
       <p><strong>تاريخ التحديث:</strong> ديسمبر 2026</p>
 
-      <h2>1. جمع البيانات وتخزينها</h2>
+      <h2>1. جمع البيانات وتخزينها محلياً</h2>
       <p>
-        يعمل تطبيق <strong>مصروف البيت</strong> محلياً بالكامل على جهازك بدون إنشاء حسابات أو تسجيل دخول وبدون أي خادم خارجي.
-        جميع البيانات التي تدخلها (المبالغ المستلمة، المصروفات، الملاحظات، التحويش، والإعدادات) تُحفظ محلياً فقط داخل قاعدة بيانات جهازك (<code>IndexedDB</code>).
+        يعمل تطبيق <strong>مصروف البيت</strong> على مبدأ الأولوية المحلية (Local-First) بدون إنشاء حسابات أو تسجيل دخول وبدون أي خادم تابع للتطبيق.
+        جميع بياناتك المالية الأساسية (المبالغ المستلمة، المصروفات، الملاحظات، التحويش، الالتزامات، صور الفواتير، والإعدادات) تُحفظ محلياً فقط داخل قاعدة بيانات جهازك (<code>IndexedDB</code>).
       </p>
 
-      <h2>2. عدم مشاركة البيانات مع أي طرف ثالث</h2>
+      <h2>2. الميزات الاختيارية عبر الإنترنت (بإذنك ومفتاحك فقط)</h2>
       <p>
-        نحن لا نجمع ولا نرفع ولا نبيع ولا نشارك أي بيانات مالية أو شخصية مع أي جهة خارجية أو شركة إعلانات أو خدمات تحليل.
-        عند استخدامك لميزة التصدير أو المشاركة (ملخص واتساب، PDF، Excel، أو النسخة الاحتياطية JSON)، يتم إنشاء الملف محلياً على جهازك وتتم مشاركته فقط بناءً على اختيارك الصريح.
+        لا يرسل التطبيق أي بيانات مالية أو صور إلى أي جهة خارجية تلقائياً. قد يقتصر الاتصال بالإنترنت أو بخدمات خارجية على حالتين اختياريتين فقط:
       </p>
+      <ul>
+        <li>
+          <strong>قراءة الفواتير بالذكاء الاصطناعي (BYOK Gemini API):</strong> معطّلة افتراضياً؛ وإذا قمتِ بإضافة مفتاحك الشخصي من Google AI Studio وضغطتِ صراحةً على زر «قراءة الفاتورة»، تُرسل صورة تلك الفاتورة فقط إلى خوادم Google Gemini API لاستخراج المبلغ والبند وتخضع تلك المعالجة لسياسة Google. يُحفظ المفتاح محلياً في جهازك ولا يُدرج في النسخ الاحتياطية.
+        </li>
+        <li>
+          <strong>الإدخال الصوتي العربي:</strong> في تطبيق الأندرويد يُستخدم محرك التعرف الصوتي للنظام (Google Speech Services — وقد يعمل بدون نت عند تنزيل حزمة اللغة العربية)، بينما في المتصفح (PWA) قد يعتمد محرك المتصفح على خدمة صوتية متصلة بالإنترنت. يمكنك دائماً الكتابة يدوياً بدون استخدام الصوت.
+        </li>
+      </ul>
 
-      <h2>3. الأذونات (Permissions)</h2>
+      <h2>3. مشاركة الملفات والأذونات (Permissions)</h2>
       <p>
-        قد يطلب التطبيق في نسخة الأندرويد إذن <strong>الإشعارات (Notifications)</strong> فقط إذا قمت بتفعيل خيار التذكير اليومي من الإعدادات، وتعمل هذه الإشعارات محلياً على جهازك دون اتصال بالإنترنت.
+        يُنشئ التطبيق ملفات التصدير (ملخص واتساب، PDF، Excel، والنسخة الاحتياطية JSON) محلياً على جهازك وتتم مشاركتها فقط باختيارك الصريح.
+        في نسخة الأندرويد قد يطلب التطبيق إذن <strong>الإشعارات (Notifications)</strong> فقط عند تفعيل التذكير اليومي، وإذن <strong>الميكروفون (RECORD_AUDIO)</strong> فقط عند الضغط على زر الإدخال الصوتي.
       </p>
 
       <h2>4. حذف البيانات</h2>
@@ -595,21 +639,29 @@ updates:
         <h1>Privacy Policy — Masrouf El-Beit</h1>
         <p><strong>Last Updated:</strong> December 2026</p>
 
-        <h2>1. Data Collection &amp; Local Storage</h2>
+        <h2>1. Local-First Data Storage</h2>
         <p>
-          <strong>Masrouf El-Beit</strong> is an offline-first household expense tracker with no user accounts, no sign-in, and no backend server.
-          All entries you record (allowances, expenses, notes, savings, and settings) are stored strictly locally on your device inside <code>IndexedDB</code>.
+          <strong>Masrouf El-Beit</strong> is a local-first household expense tracker with no user accounts, no sign-in, and no developer-operated backend server.
+          Your core financial records (income, expenses, notes, savings, recurring bills, receipt photos, and preferences) are stored locally on your device inside <code>IndexedDB</code>.
         </p>
 
-        <h2>2. No Third-Party Data Sharing</h2>
+        <h2>2. Optional Third-Party / Online Features</h2>
         <p>
-          We do not collect, transmit, sell, or share any personal or financial data with third parties, analytics providers, or ad networks.
-          Exported reports (WhatsApp summary, PDF, Excel, or JSON backups) are generated locally on your device and shared only when you explicitly initiate sharing or downloading.
+          No analytics, ads, or automatic cloud uploads exist in the app. External network requests happen only when you explicitly invoke optional user-initiated features:
         </p>
+        <ul>
+          <li>
+            <strong>Optional Receipt Scanning (BYOK Gemini API):</strong> Disabled by default. Only if you add your own Google AI Studio API key and explicitly tap the receipt extraction button is that single receipt image sent to Google Gemini API using your key. Your API key is stored locally on-device and excluded from backups.
+          </li>
+          <li>
+            <strong>Voice Expense Entry:</strong> Uses Android&apos;s system speech recognizer (which supports offline Arabic language packs when downloaded) or the browser Web Speech API (which may process audio via your browser&apos;s speech service). Typing manually works completely offline.
+          </li>
+        </ul>
 
-        <h2>3. Permissions</h2>
+        <h2>3. Exports &amp; Permissions</h2>
         <p>
-          The Android app may request notification permission solely to deliver optional local daily reminder notifications if you enable them in Settings.
+          Reports (WhatsApp text, PDF, Excel, JSON backups) are generated locally on your device and shared only at your explicit action.
+          The Android app requests <strong>Notifications</strong> only when daily reminders are enabled, and <strong>Microphone (RECORD_AUDIO)</strong> only when you initiate voice entry.
         </p>
 
         <h2>4. Data Deletion</h2>
@@ -631,6 +683,8 @@ updates:
 ````ts
 /// <reference types="vite/client" />
 /// <reference types="vite-plugin-pwa/client" />
+
+declare const __APP_VERSION__: string;
 ````
 
 ## `src/index.css`
@@ -743,6 +797,7 @@ import '@fontsource/cairo/800.css';
 import { registerSW } from 'virtual:pwa-register';
 import './hooks/usePwaInstall';
 import App from './App.tsx';
+import { AppErrorBoundary } from './components/AppErrorBoundary.tsx';
 import './index.css';
 
 if (Capacitor.isNativePlatform()) {
@@ -775,7 +830,9 @@ navigator.storage?.persist?.().catch(() => {});
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    <AppErrorBoundary>
+      <App />
+    </AppErrorBoundary>
   </StrictMode>,
 );
 ````
@@ -823,9 +880,12 @@ import { Capacitor } from '@capacitor/core';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import {
+  CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  Circle,
   Download,
+  Mic,
   Plus,
   Settings,
   Share2,
@@ -838,13 +898,19 @@ import { ExportShareModal } from './components/ExportShareModal';
 import { HeroSummary } from './components/HeroSummary';
 import { InstallGuideModal } from './components/InstallGuideModal';
 import { LedgerList } from './components/LedgerList';
+import { QuickVoiceModal } from './components/QuickVoiceModal';
 import { RecurringBillsCard } from './components/RecurringBillsCard';
 import { SavingsCard } from './components/SavingsCard';
 import { SettingsModal } from './components/SettingsModal';
+import { SmartInsightsStrip } from './components/SmartInsightsStrip';
 import {
   TransactionModal,
   type QuickNoteSuggestion,
 } from './components/TransactionModal';
+import {
+  APP_COPYRIGHT,
+  APP_VERSION,
+} from './constants/appInfo';
 import {
   DEFAULT_CATEGORIES,
   SAVINGS_CATEGORY,
@@ -869,6 +935,7 @@ import {
   type SavingsGoal,
   type Transaction,
   type TransactionType,
+  type UserClassificationRule,
 } from './db/database';
 import { usePwaInstall } from './hooks/usePwaInstall';
 import { syncDailyReminderNotification } from './utils/notifications';
@@ -879,10 +946,24 @@ import {
   shiftMonthKey,
 } from './utils/format';
 import {
+  computeEndOfMonthForecast,
   computeMonthSummary,
   computePrevMonthSpentForPeriod,
+  computeSafeToSpend,
   computeSavingsStats,
+  estimateRemainingBills,
 } from './utils/summary';
+import { buildExpenseClassifier } from './utils/classifier';
+import {
+  computeBillDuePredictions,
+  computeGoalEta,
+  computeHistoricalVariableDailyRate,
+  computeMonthCloseChecklist,
+  computePredictedShoppingList,
+  computeSixMonthTrend,
+  computeSmartInsights,
+  type InsightAction,
+} from './utils/insights';
 
 const STARTER_EXPENSE_NOTES: QuickNoteSuggestion[] = [
   { note: 'عيش', categoryId: 'bakery' },
@@ -918,6 +999,7 @@ export default function App() {
   const [exportModalOpen, setExportModalOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [installGuideOpen, setInstallGuideOpen] = useState(false);
+  const [voiceModalOpen, setVoiceModalOpen] = useState(false);
   const [showFloatingAdd, setShowFloatingAdd] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [undoDeletedData, setUndoDeletedData] = useState<{
@@ -977,6 +1059,7 @@ export default function App() {
       setSettingsOpen(false);
       setExportModalOpen(false);
       setInstallGuideOpen(false);
+      setVoiceModalOpen(false);
       setTxModalOpen(true);
     },
     [],
@@ -1004,6 +1087,9 @@ export default function App() {
   }, [openNewModal]);
 
   // Live database queries
+  const allTransactions =
+    useLiveQuery(() => db.transactions.toArray(), []) ?? [];
+
   const monthTransactions =
     useLiveQuery(
       () => db.transactions.where('monthKey').equals(monthKey).toArray(),
@@ -1040,14 +1126,18 @@ export default function App() {
   const dailyReminderEnabled = Boolean(
     settingsMap.get(SETTINGS_KEYS.DAILY_REMINDER_ENABLED),
   );
+  const reminderHour =
+    typeof settingsMap.get(SETTINGS_KEYS.REMINDER_HOUR) === 'number'
+      ? (settingsMap.get(SETTINGS_KEYS.REMINDER_HOUR) as number)
+      : 21;
 
   useEffect(() => {
     if (rawSettingsQuery === undefined || reminderSyncedRef.current) return;
     reminderSyncedRef.current = true;
     if (Capacitor.isNativePlatform() && dailyReminderEnabled) {
-      void syncDailyReminderNotification(true);
+      void syncDailyReminderNotification(true, reminderHour);
     }
-  }, [rawSettingsQuery, dailyReminderEnabled]);
+  }, [rawSettingsQuery, dailyReminderEnabled, reminderHour]);
 
   const currencyCode =
     (settingsMap.get(SETTINGS_KEYS.CURRENCY) as string | undefined) ??
@@ -1064,6 +1154,14 @@ export default function App() {
     (settingsMap.get(SETTINGS_KEYS.EXCHANGE_RATES) as
       | Record<string, number>
       | undefined) ?? {};
+  const exchangeRateUpdatedAt =
+    (settingsMap.get(SETTINGS_KEYS.EXCHANGE_RATE_UPDATED_AT) as
+      | Record<string, string>
+      | undefined) ?? {};
+  const classificationRules: UserClassificationRule[] = useMemo(() => {
+    const raw = settingsMap.get(SETTINGS_KEYS.CLASSIFICATION_RULES);
+    return Array.isArray(raw) ? (raw as UserClassificationRule[]) : [];
+  }, [settingsMap]);
   const savingsGoal =
     (settingsMap.get(SETTINGS_KEYS.SAVINGS_GOAL) as SavingsGoal | null | undefined) ??
     null;
@@ -1186,6 +1284,211 @@ export default function App() {
       }),
     [monthKey, monthTransactions, carryOverEnabled, priorBalance, categoriesMap],
   );
+
+  const isCurrentMonth = monthKey === currentRealMonth;
+
+  const classifier = useMemo(
+    () => buildExpenseClassifier(allTransactions, categories, classificationRules),
+    [allTransactions, categories, classificationRules],
+  );
+
+  const allExpenseTransactions = useMemo(
+    () => allTransactions.filter((tx) => tx.type === 'expense'),
+    [allTransactions],
+  );
+
+  const remainingBillsEstimate = useMemo(
+    () =>
+      estimateRemainingBills({
+        bills: recurringBills,
+        monthTransactions,
+        historicalTransactions: allTransactions,
+      }),
+    [recurringBills, monthTransactions, allTransactions],
+  );
+
+  const safeToSpend = useMemo(() => {
+    if (!isCurrentMonth) return null;
+    return computeSafeToSpend({
+      monthKey,
+      remaining: summary.remaining,
+      unpaidBillsCount: remainingBillsEstimate.unpaidCount,
+      estimatedRemainingBills: remainingBillsEstimate.estimatedTotal,
+    });
+  }, [isCurrentMonth, monthKey, summary.remaining, remainingBillsEstimate]);
+
+  const eomForecast = useMemo(() => {
+    if (!isCurrentMonth) return null;
+    const histVarRate = computeHistoricalVariableDailyRate(
+      allTransactions,
+      recurringBills,
+      monthKey,
+    );
+    return computeEndOfMonthForecast({
+      monthKey,
+      monthTransactions,
+      bills: recurringBills,
+      remaining: summary.remaining,
+      estimatedRemainingBills: remainingBillsEstimate.estimatedTotal,
+      historicalVariableDailyRate: histVarRate,
+    });
+  }, [
+    isCurrentMonth,
+    allTransactions,
+    recurringBills,
+    monthKey,
+    monthTransactions,
+    summary.remaining,
+    remainingBillsEstimate.estimatedTotal,
+  ]);
+
+  const sixMonthTrend = useMemo(
+    () => computeSixMonthTrend(allTransactions, monthKey),
+    [allTransactions, monthKey],
+  );
+
+  const duePredictions = useMemo(() => {
+    if (!isCurrentMonth) return undefined;
+    return computeBillDuePredictions({
+      bills: recurringBills,
+      monthTransactions,
+      historicalTransactions: allTransactions,
+      currentMonthKey: monthKey,
+      todayDayOfMonth: new Date().getDate(),
+    });
+  }, [isCurrentMonth, recurringBills, monthTransactions, allTransactions, monthKey]);
+
+  const smartInsights = useMemo(
+    () =>
+      computeSmartInsights({
+        currentMonthKey: monthKey,
+        monthTransactions,
+        allTransactions,
+        categoriesMap,
+        bills: recurringBills,
+        categoryBudgets,
+        carryOverEnabled,
+        monthIncome: summary.monthIncome,
+        monthSavingsWithdrawn: summary.monthSavingsWithdrawn,
+        exchangeRates,
+        exchangeRateUpdatedAt,
+        currencySymbol: activeCurrency.symbol,
+        privacyMode,
+      }),
+    [
+      monthKey,
+      monthTransactions,
+      allTransactions,
+      categoriesMap,
+      recurringBills,
+      categoryBudgets,
+      carryOverEnabled,
+      summary.monthIncome,
+      summary.monthSavingsWithdrawn,
+      exchangeRates,
+      exchangeRateUpdatedAt,
+      activeCurrency.symbol,
+      privacyMode,
+    ],
+  );
+
+  const goalEta = useMemo(
+    () =>
+      computeGoalEta({
+        savingsGoal,
+        savingsBalance: savingsStats.balance,
+        allTransactions,
+        currentMonthKey: monthKey,
+      }),
+    [savingsGoal, savingsStats.balance, allTransactions, monthKey],
+  );
+
+  const predictedShopping = useMemo(
+    () =>
+      computePredictedShoppingList({
+        allTransactions,
+        categories,
+        bills: recurringBills,
+      }),
+    [allTransactions, categories, recurringBills],
+  );
+
+  const handleInsightAction = useCallback(
+    (action: InsightAction) => {
+      if (action.type === 'pay_bill') {
+        const bill = recurringBills.find((b) => b.id === action.targetId);
+        if (bill) {
+          openNewModal('expense', {
+            categoryId: bill.categoryId,
+            note: bill.name,
+            amount: bill.defaultAmount,
+            recurringBillId: bill.id,
+          });
+        }
+      } else if (action.type === 'filter_category') {
+        setSelectedCategoryId(action.targetId);
+      } else if (action.type === 'add_income') {
+        openNewModal('income');
+      } else if (action.type === 'add_recurring_bill' && action.payload) {
+        const nextBill: RecurringBill = {
+          id: `bill_${Date.now()}`,
+          name: action.payload.name,
+          categoryId: action.payload.categoryId,
+          defaultAmount: action.payload.defaultAmount,
+        };
+        void setSetting(SETTINGS_KEYS.RECURRING_BILLS, [
+          ...recurringBills,
+          nextBill,
+        ]).then(() => {
+          showToast(`تمت إضافة «${nextBill.name}» إلى الالتزامات الشهرية ✓`);
+        });
+      }
+    },
+    [recurringBills, openNewModal, showToast],
+  );
+
+  const monthCloseChecklist = useMemo(
+    () =>
+      computeMonthCloseChecklist({
+        currentMonthKey: monthKey,
+        bills: recurringBills,
+        monthTransactions,
+        monthSavingsAdded: savingsStats.monthAdded,
+        lastBackupAt,
+      }),
+    [monthKey, recurringBills, monthTransactions, savingsStats.monthAdded, lastBackupAt],
+  );
+
+  const contextualExpenseNotes = useMemo(() => {
+    const base = [...recentMeta.expenseNotes];
+    const now = new Date();
+    const hour = now.getHours();
+    const dayOfWeek = now.getDay();
+    const dayOfMonth = now.getDate();
+
+    const candidates: QuickNoteSuggestion[] = [];
+    if (hour >= 5 && hour < 12) {
+      candidates.push({ note: 'عيش', categoryId: 'bakery' });
+      candidates.push({ note: 'لبن وزبادي', categoryId: 'groceries' });
+    }
+    if (dayOfWeek === 4 || dayOfWeek === 5) {
+      candidates.push({ note: 'خضار من السوق', categoryId: 'veg_fruit' });
+    }
+    if (dayOfMonth <= 5 && recurringBills.length > 0) {
+      candidates.push({
+        note: recurringBills[0].name,
+        categoryId: recurringBills[0].categoryId,
+      });
+    }
+
+    for (const c of candidates) {
+      if (base.length >= 6) break;
+      if (!base.some((b) => b.note === c.note)) {
+        base.push(c);
+      }
+    }
+    return base;
+  }, [recentMeta.expenseNotes, recurringBills]);
 
   const shouldShowBackupReminder = useMemo(() => {
     if (recentMeta.totalCount < 3) return false;
@@ -1332,9 +1635,11 @@ export default function App() {
           prevMonthSpent={prevMonthSpent}
           monthSavingsAdded={summary.monthSavingsAdded}
           monthSavingsWithdrawn={summary.monthSavingsWithdrawn}
-          isCurrentMonth={monthKey === currentRealMonth}
+          isCurrentMonth={isCurrentMonth}
           remaining={summary.remaining}
           dailyAverage={summary.dailyAverage}
+          safeToSpend={safeToSpend}
+          forecast={eomForecast}
           privacyMode={privacyMode}
           currencySymbol={activeCurrency.symbol}
           onTogglePrivacy={() =>
@@ -1343,36 +1648,61 @@ export default function App() {
         />
 
         {/* Primary Action Buttons */}
-        <section aria-label="إجراءات سريعة" className="no-print grid grid-cols-2 gap-3">
-          <button
-            type="button"
-            onClick={() => openNewModal('expense')}
-            className="flex items-center justify-center gap-2 rounded-2xl bg-[#0F766E] px-4 py-4 text-white shadow-md shadow-teal-900/15 transition-transform hover:bg-teal-800 active:scale-[0.97]"
-          >
-            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-white/20">
-              <Plus className="h-5 w-5" />
-            </span>
-            <span className="text-sm font-extrabold sm:text-base">
-              تسجيل مصروف
-            </span>
-          </button>
+        <section aria-label="إجراءات سريعة" className="no-print space-y-2.5">
+          <div className="grid grid-cols-2 gap-3">
+            <button
+              type="button"
+              onClick={() => openNewModal('expense')}
+              className="flex items-center justify-center gap-2 rounded-2xl bg-[#0F766E] px-4 py-4 text-white shadow-md shadow-teal-900/15 transition-transform hover:bg-teal-800 active:scale-[0.97]"
+            >
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-white/20">
+                <Plus className="h-5 w-5" />
+              </span>
+              <span className="text-sm font-extrabold sm:text-base">
+                تسجيل مصروف
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => openNewModal('income')}
+              className="flex items-center justify-center gap-2 rounded-2xl bg-[#059669] px-4 py-4 text-white shadow-md shadow-emerald-900/15 transition-transform hover:bg-emerald-700 active:scale-[0.97]"
+            >
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-white/20">
+                <Plus className="h-5 w-5" />
+              </span>
+              <div className="text-right leading-tight">
+                <span className="block text-sm font-extrabold sm:text-base">
+                  استلام مصروف
+                </span>
+                <span className="block text-[10px] font-semibold text-emerald-100">
+                  إضافة رصيد
+                </span>
+              </div>
+            </button>
+          </div>
 
           <button
             type="button"
-            onClick={() => openNewModal('income')}
-            className="flex items-center justify-center gap-2 rounded-2xl bg-[#059669] px-4 py-4 text-white shadow-md shadow-emerald-900/15 transition-transform hover:bg-emerald-700 active:scale-[0.97]"
+            onClick={() => setVoiceModalOpen(true)}
+            className="flex w-full items-center justify-between gap-2 rounded-2xl border border-teal-200/90 bg-white px-3.5 py-2.5 text-right shadow-xs transition-colors hover:bg-teal-50/50 active:scale-[0.99]"
           >
-            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-white/20">
-              <Plus className="h-5 w-5" />
+            <span className="flex items-center gap-2.5">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-teal-50 text-teal-700">
+                <Mic className="h-4 w-4" />
+              </span>
+              <span>
+                <span className="block text-xs font-extrabold text-slate-800">
+                  إدخال سريع بالصوت أو جملة واحدة
+                </span>
+                <span className="block text-[10px] font-medium text-slate-500">
+                  مثال: «جبت فرخة بـ 220 وطماطم وخيار بـ 55»
+                </span>
+              </span>
             </span>
-            <div className="text-right leading-tight">
-              <span className="block text-sm font-extrabold sm:text-base">
-                استلام مصروف
-              </span>
-              <span className="block text-[10px] font-semibold text-emerald-100">
-                إضافة رصيد
-              </span>
-            </div>
+            <span className="shrink-0 rounded-xl bg-teal-50 px-2.5 py-1 text-[11px] font-extrabold text-teal-800">
+              جرّبي الآن
+            </span>
           </button>
         </section>
 
@@ -1382,6 +1712,7 @@ export default function App() {
           monthAdded={savingsStats.monthAdded}
           monthWithdrawn={savingsStats.monthWithdrawn}
           savingsGoal={savingsGoal}
+          goalEta={goalEta}
           privacyMode={privacyMode}
           currencySymbol={activeCurrency.symbol}
           onAddToSavings={() =>
@@ -1397,7 +1728,9 @@ export default function App() {
         <RecurringBillsCard
           bills={recurringBills}
           monthTransactions={monthTransactions}
+          allTransactions={allTransactions}
           categories={categories}
+          duePredictions={duePredictions}
           privacyMode={privacyMode}
           currencySymbol={activeCurrency.symbol}
           onPayBill={(bill) =>
@@ -1410,6 +1743,88 @@ export default function App() {
           }
           onToast={showToast}
         />
+
+        {/* Deterministic Smart Insights Strip */}
+        <SmartInsightsStrip
+          insights={smartInsights}
+          onAction={handleInsightAction}
+        />
+
+        {/* End-of-Month Closing Checklist (last 4 days of current month) */}
+        {isCurrentMonth &&
+          monthCloseChecklist.shouldShow &&
+          !(
+            monthCloseChecklist.allBillsPaid &&
+            monthCloseChecklist.hasSavingsThisMonth &&
+            monthCloseChecklist.hasBackupThisMonth
+          ) && (
+            <section
+              aria-label="قائمة إغلاق الشهر"
+              className="no-print rounded-2xl border border-teal-200/80 bg-white p-3.5 shadow-xs"
+            >
+              <p className="text-xs font-extrabold text-teal-900">
+                قائمة إغلاق {formatMonthArabic(monthKey)}
+              </p>
+              <div className="mt-2 space-y-1.5 text-xs">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="flex items-center gap-1.5 font-semibold text-slate-700">
+                    {monthCloseChecklist.allBillsPaid ? (
+                      <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                    ) : (
+                      <Circle className="h-4 w-4 text-amber-500" />
+                    )}
+                    <span>
+                      {monthCloseChecklist.allBillsPaid
+                        ? 'كل الالتزامات الشهرية مدفوعة'
+                        : `متبقي ${monthCloseChecklist.unpaidBillsCount} التزام شهري`}
+                    </span>
+                  </span>
+                </div>
+
+                <div className="flex items-center justify-between gap-2">
+                  <span className="flex items-center gap-1.5 font-semibold text-slate-700">
+                    {monthCloseChecklist.hasSavingsThisMonth ? (
+                      <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                    ) : (
+                      <Circle className="h-4 w-4 text-slate-400" />
+                    )}
+                    <span>حجز مبلغ في صندوق التحويش</span>
+                  </span>
+                  {!monthCloseChecklist.hasSavingsThisMonth && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        openNewModal('expense', { categoryId: SAVINGS_CATEGORY_ID })
+                      }
+                      className="rounded-lg bg-blue-50 px-2 py-1 text-[10px] font-extrabold text-blue-700"
+                    >
+                      حجز الآن
+                    </button>
+                  )}
+                </div>
+
+                <div className="flex items-center justify-between gap-2">
+                  <span className="flex items-center gap-1.5 font-semibold text-slate-700">
+                    {monthCloseChecklist.hasBackupThisMonth ? (
+                      <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                    ) : (
+                      <Circle className="h-4 w-4 text-amber-500" />
+                    )}
+                    <span>حفظ نسخة احتياطية للشهر</span>
+                  </span>
+                  {!monthCloseChecklist.hasBackupThisMonth && (
+                    <button
+                      type="button"
+                      onClick={handleQuickBackupNow}
+                      className="rounded-lg bg-teal-50 px-2 py-1 text-[10px] font-extrabold text-teal-800"
+                    >
+                      نسخ الآن
+                    </button>
+                  )}
+                </div>
+              </div>
+            </section>
+          )}
 
         {/* Gentle Monthly Backup Reminder */}
         {shouldShowBackupReminder && (
@@ -1453,13 +1868,18 @@ export default function App() {
           privacyMode={privacyMode}
           currencySymbol={activeCurrency.symbol}
           categoryBudgets={categoryBudgets}
+          sixMonthTrend={sixMonthTrend}
           onSelectCategory={setSelectedCategoryId}
         />
 
         {/* Chronological Transaction Ledger */}
         <LedgerList
           transactions={monthTransactions}
+          allTransactions={allTransactions}
+          categories={categories}
           categoriesMap={categoriesMap}
+          classifier={classifier}
+          currentMonthKey={monthKey}
           selectedCategoryId={selectedCategoryId}
           privacyMode={privacyMode}
           currencySymbol={activeCurrency.symbol}
@@ -1467,11 +1887,25 @@ export default function App() {
           onClearCategoryFilter={() => setSelectedCategoryId(null)}
           onEditTransaction={openEditModal}
         />
+
+        {/* App Version & Copyright Footer */}
+        <footer className="no-print pt-2 pb-4 text-center">
+          <p className="text-xs font-extrabold text-slate-600">
+            مصروف البيت • الإصدار{' '}
+            <span dir="ltr" className="tabular-nums-clean text-teal-800">
+              v{APP_VERSION}
+            </span>
+          </p>
+          <p dir="ltr" className="mt-0.5 text-[11px] font-semibold text-slate-400">
+            {APP_COPYRIGHT}
+          </p>
+        </footer>
       </main>
 
       {/* Subtle Floating '+' Button when scrolled */}
       {showFloatingAdd &&
         !txModalOpen &&
+        !voiceModalOpen &&
         !settingsOpen &&
         !exportModalOpen &&
         !installGuideOpen && (
@@ -1485,6 +1919,21 @@ export default function App() {
           </button>
         )}
 
+      {/* Quick Voice & Egyptian Smart Parser Modal */}
+      <QuickVoiceModal
+        isOpen={voiceModalOpen}
+        categories={categories}
+        recurringBills={recurringBills}
+        classifier={classifier}
+        predictedShopping={predictedShopping}
+        currencyCode={currencyCode}
+        currencySymbol={activeCurrency.symbol}
+        exchangeRates={exchangeRates}
+        exchangeRateUpdatedAt={exchangeRateUpdatedAt}
+        onClose={() => setVoiceModalOpen(false)}
+        onSuccess={showToast}
+      />
+
       {/* Add / Edit Transaction Bottom Sheet */}
       <TransactionModal
         isOpen={txModalOpen}
@@ -1496,11 +1945,16 @@ export default function App() {
         initialNote={txInitialNote}
         initialAmount={txInitialAmount}
         initialRecurringBillId={txInitialRecurringBillId}
+        recurringBills={recurringBills}
         quickNotes={
           (editingTx?.type ?? txModalMode) === 'expense'
-            ? recentMeta.expenseNotes
+            ? contextualExpenseNotes
             : recentMeta.incomeNotes
         }
+        classifier={classifier}
+        allExpenseTransactions={allExpenseTransactions}
+        exchangeRateUpdatedAt={exchangeRateUpdatedAt}
+        classificationRules={classificationRules}
         availableSavings={savingsStats.balance}
         currency={activeCurrency}
         exchangeRates={exchangeRates}
@@ -1540,6 +1994,7 @@ export default function App() {
           transactions: monthTransactions,
           categoriesMap,
         }}
+        allTransactions={allTransactions}
         onClose={() => setExportModalOpen(false)}
         onToast={showToast}
       />
@@ -1550,10 +2005,13 @@ export default function App() {
         monthKey={monthKey}
         carryOverEnabled={carryOverEnabled}
         dailyReminderEnabled={dailyReminderEnabled}
+        reminderHour={reminderHour}
         currencyCode={currencyCode}
         currencySymbol={activeCurrency.symbol}
         categories={categories}
         categoryBudgets={categoryBudgets}
+        classificationRules={classificationRules}
+        allTransactions={allTransactions}
         isAppInstalled={isInstalled}
         canPromptInstall={canPromptNatively}
         onInstallApp={handleInstallApp}
@@ -1609,6 +2067,15 @@ export default function App() {
     </div>
   );
 }
+````
+
+## `src/constants/appInfo.ts`
+
+````ts
+export const APP_VERSION =
+  typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '1.4.1';
+
+export const APP_COPYRIGHT = 'Copyright Askalany Tech 2026';
 ````
 
 ## `src/constants/categories.ts`
@@ -1967,7 +2434,20 @@ export const SUPPORTED_CURRENCIES: CurrencyOption[] = [
     expensePresets: [10, 20, 50, 100, 200],
     incomePresets: [500, 1000, 2000, 5000],
   },
+  {
+    code: 'EUR',
+    symbol: '€',
+    shortName: 'يورو',
+    label: 'اليورو (€)',
+    ratePlaceholder: 'مثال: 54',
+    expensePresets: [5, 10, 20, 50, 100],
+    incomePresets: [100, 250, 500, 1000],
+  },
 ];
+
+export function isSupportedCurrencyCode(code?: string | null): code is string {
+  return typeof code === 'string' && SUPPORTED_CURRENCIES.some((c) => c.code === code);
+}
 
 export function getCurrencyByCode(code?: string | null): CurrencyOption {
   return (
@@ -1980,8 +2460,31 @@ export function getCurrencyByCode(code?: string | null): CurrencyOption {
 
 ````ts
 import Dexie, { type Table } from 'dexie';
-import { DEFAULT_CATEGORIES, type ExpenseCategory } from '../constants/categories';
-import { SUPPORTED_CURRENCIES } from '../constants/currencies';
+import {
+  CATEGORY_COLOR_PRESETS,
+  DEFAULT_CATEGORIES,
+  ICON_PICKER_OPTIONS,
+  SAVINGS_CATEGORY,
+  SAVINGS_CATEGORY_ID,
+  type CategoryIconName,
+  type ExpenseCategory,
+} from '../constants/categories';
+import {
+  isSupportedCurrencyCode,
+  SUPPORTED_CURRENCIES,
+} from '../constants/currencies';
+
+export const MAX_BACKUP_FILE_BYTES = 50 * 1024 * 1024;
+export const MAX_BACKUP_NO_RECEIPTS_BYTES = 10 * 1024 * 1024;
+export const MAX_BACKUP_TRANSACTIONS = 50000;
+export const MAX_BACKUP_RECEIPTS = 5000;
+export const MAX_RECEIPT_DECODED_BYTES = 2 * 1024 * 1024;
+export const MAX_NOTE_LENGTH = 500;
+export const MAX_CATEGORIES_COUNT = 100;
+export const MAX_RECURRING_BILLS_COUNT = 200;
+export const MAX_CLASSIFICATION_RULES_COUNT = 500;
+
+const RECOVERY_SNAPSHOT_KEY = 'masrouf_pre_import_recovery_v1';
 
 export type TransactionType = 'income' | 'expense';
 
@@ -2022,9 +2525,18 @@ export const SETTINGS_KEYS = {
   BACKUP_DISMISSED_MONTH: 'backupDismissedMonth',
   RECURRING_BILLS: 'recurringBills',
   DAILY_REMINDER_ENABLED: 'dailyReminderEnabled',
+  REMINDER_HOUR: 'reminderHour',
   CURRENCY: 'currency',
   EXCHANGE_RATES: 'exchangeRates',
+  EXCHANGE_RATE_UPDATED_AT: 'exchangeRateUpdatedAt',
+  CLASSIFICATION_RULES: 'classificationRules',
 } as const;
+
+export interface UserClassificationRule {
+  id: string;
+  keyword: string;
+  categoryId: string;
+}
 
 export interface SavingsGoal {
   title: string;
@@ -2103,7 +2615,9 @@ export async function addTransaction(
   const foreignAmount = sanitizeOptionalPositive(input.foreignAmount);
   const exchangeRate = sanitizeOptionalPositive(input.exchangeRate);
   const foreignCurrency =
-    foreignAmount && exchangeRate && typeof input.foreignCurrency === 'string'
+    foreignAmount &&
+    exchangeRate &&
+    isSupportedCurrencyCode(input.foreignCurrency)
       ? input.foreignCurrency
       : undefined;
 
@@ -2119,7 +2633,7 @@ export async function addTransaction(
     foreignAmount: foreignCurrency ? Math.round(foreignAmount! * 100) / 100 : undefined,
     foreignCurrency,
     exchangeRate: foreignCurrency ? exchangeRate : undefined,
-    note: input.note.trim(),
+    note: input.note.trim().slice(0, MAX_NOTE_LENGTH),
     timestamp,
     monthKey,
   });
@@ -2158,7 +2672,7 @@ export async function updateTransaction(
       : existing.foreignCurrency;
 
   const hasValidFx =
-    Boolean(nextForeignCurrency) &&
+    isSupportedCurrencyCode(nextForeignCurrency) &&
     nextForeignAmount !== undefined &&
     nextExchangeRate !== undefined;
 
@@ -2168,7 +2682,7 @@ export async function updateTransaction(
     amount: nextAmount,
     timestamp: nextTimestamp,
     monthKey: nextMonthKey,
-    note: (updates.note ?? existing.note).trim(),
+    note: (updates.note ?? existing.note).trim().slice(0, MAX_NOTE_LENGTH),
     categoryId: nextType === 'expense' ? (updates.categoryId ?? existing.categoryId) : undefined,
     paymentMethod: nextType === 'income' ? (updates.paymentMethod ?? existing.paymentMethod) : undefined,
     recurringBillId:
@@ -2280,11 +2794,19 @@ function dataUrlToBlob(dataUrl: string, mimeType: string): Blob | null {
   const commaIdx = dataUrl.indexOf(',');
   if (commaIdx < 0) return null;
   const base64 = dataUrl.slice(commaIdx + 1);
+  if (base64.length > Math.ceil((MAX_RECEIPT_DECODED_BYTES * 4) / 3) + 16) {
+    return null;
+  }
+  const safeMime =
+    mimeType === 'image/png' || mimeType === 'image/webp' || mimeType === 'image/jpeg'
+      ? mimeType
+      : 'image/jpeg';
   try {
     const binary = atob(base64);
+    if (binary.length > MAX_RECEIPT_DECODED_BYTES) return null;
     const bytes = new Uint8Array(binary.length);
     for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-    return new Blob([bytes], { type: mimeType || 'image/jpeg' });
+    return new Blob([bytes], { type: safeMime });
   } catch {
     return null;
   }
@@ -2367,6 +2889,50 @@ function sanitizeSetting(entry: Partial<AppSetting>): AppSetting | null {
       return clean ? { key, value: clean } : null;
     }
 
+    case SETTINGS_KEYS.REMINDER_HOUR: {
+      const h = Number(value);
+      return Number.isInteger(h) && h >= 0 && h <= 23
+        ? { key, value: h }
+        : null;
+    }
+
+    case SETTINGS_KEYS.EXCHANGE_RATE_UPDATED_AT: {
+      if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+      const out: Record<string, string> = {};
+      for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+        if (
+          typeof k === 'string' &&
+          k.trim() &&
+          typeof v === 'string' &&
+          !Number.isNaN(new Date(v).getTime())
+        ) {
+          out[k] = v;
+        }
+      }
+      return { key, value: out };
+    }
+
+    case SETTINGS_KEYS.CLASSIFICATION_RULES: {
+      if (!Array.isArray(value)) return null;
+      const valid = value
+        .slice(0, MAX_CLASSIFICATION_RULES_COUNT)
+        .filter(
+          (r): r is UserClassificationRule =>
+            Boolean(r) &&
+            typeof r === 'object' &&
+            typeof (r as UserClassificationRule).id === 'string' &&
+            typeof (r as UserClassificationRule).keyword === 'string' &&
+            typeof (r as UserClassificationRule).categoryId === 'string',
+        )
+        .map((r) => ({
+          id: r.id.trim().slice(0, 60),
+          keyword: r.keyword.trim().slice(0, 60),
+          categoryId: r.categoryId.trim().slice(0, 60),
+        }))
+        .filter((r) => r.id.length > 0 && r.keyword.length > 0 && r.categoryId.length > 0);
+      return { key, value: valid };
+    }
+
     case SETTINGS_KEYS.LAST_BACKUP_AT:
       return typeof value === 'string' && !Number.isNaN(new Date(value).getTime())
         ? { key, value }
@@ -2390,20 +2956,68 @@ function sanitizeSetting(entry: Partial<AppSetting>): AppSetting | null {
 
     case SETTINGS_KEYS.CATEGORIES: {
       if (!Array.isArray(value)) return null;
-      const valid = value.filter(
-        (c): c is ExpenseCategory =>
-          Boolean(c) &&
-          typeof c === 'object' &&
-          typeof (c as ExpenseCategory).id === 'string' &&
-          typeof (c as ExpenseCategory).name === 'string' &&
-          typeof (c as ExpenseCategory).color === 'string',
+      const allowedIcons = new Set<string>(
+        ICON_PICKER_OPTIONS.map((opt) => opt.name),
       );
+      const allowedPresetsMap = new Map(
+        CATEGORY_COLOR_PRESETS.map((p) => [p.color, p]),
+      );
+      const defaultMap = new Map(DEFAULT_CATEGORIES.map((c) => [c.id, c]));
+      const seenIds = new Set<string>();
+      const valid: ExpenseCategory[] = [];
+
+      for (const raw of value) {
+        if (valid.length >= MAX_CATEGORIES_COUNT) break;
+        if (!raw || typeof raw !== 'object') continue;
+        const c = raw as Partial<ExpenseCategory>;
+        const rawId = typeof c.id === 'string' ? c.id.trim().slice(0, 60) : '';
+        const safeId = rawId.replace(/[^a-zA-Z0-9_-]/g, '');
+        const rawName = typeof c.name === 'string' ? c.name.trim().slice(0, 60) : '';
+        if (!safeId || !rawName || seenIds.has(safeId)) continue;
+        seenIds.add(safeId);
+
+        if (safeId === SAVINGS_CATEGORY_ID) {
+          valid.push(SAVINGS_CATEGORY);
+          continue;
+        }
+
+        const defCat = defaultMap.get(safeId);
+        const icon: CategoryIconName =
+          typeof c.icon === 'string' && allowedIcons.has(c.icon)
+            ? (c.icon as CategoryIconName)
+            : (defCat?.icon ?? 'wallet');
+        const matchedPreset =
+          (typeof c.color === 'string' ? allowedPresetsMap.get(c.color) : undefined) ??
+          CATEGORY_COLOR_PRESETS[0];
+        const useDefaultPalette =
+          defCat && typeof c.color === 'string' && c.color === defCat.color;
+
+        valid.push({
+          id: safeId,
+          name: rawName,
+          subtitle:
+            typeof c.subtitle === 'string' && c.subtitle.trim()
+              ? c.subtitle.trim().slice(0, 120)
+              : (defCat?.subtitle ?? 'بند مصروف'),
+          icon,
+          color: useDefaultPalette ? defCat.color : matchedPreset.color,
+          softBg: useDefaultPalette ? defCat.softBg : matchedPreset.softBg,
+          textColor: useDefaultPalette ? defCat.textColor : matchedPreset.textColor,
+          ringColor: useDefaultPalette ? defCat.ringColor : matchedPreset.ringColor,
+          isCustom: typeof c.isCustom === 'boolean' ? c.isCustom : !defCat,
+        });
+      }
+
+      if (valid.length > 0 && !seenIds.has(SAVINGS_CATEGORY_ID)) {
+        valid.push(SAVINGS_CATEGORY);
+      }
       return valid.length > 0 ? { key, value: valid } : null;
     }
 
     case SETTINGS_KEYS.RECURRING_BILLS: {
       if (!Array.isArray(value)) return null;
       const valid = value
+        .slice(0, MAX_RECURRING_BILLS_COUNT)
         .filter(
           (b): b is RecurringBill =>
             Boolean(b) &&
@@ -2413,9 +3027,9 @@ function sanitizeSetting(entry: Partial<AppSetting>): AppSetting | null {
             typeof (b as RecurringBill).categoryId === 'string',
         )
         .map((b) => ({
-          id: b.id,
-          name: b.name.trim(),
-          categoryId: b.categoryId,
+          id: b.id.trim().slice(0, 60),
+          name: b.name.trim().slice(0, 80),
+          categoryId: b.categoryId.trim().slice(0, 60),
           defaultAmount:
             b.defaultAmount !== undefined &&
             Number.isFinite(Number(b.defaultAmount)) &&
@@ -2423,7 +3037,7 @@ function sanitizeSetting(entry: Partial<AppSetting>): AppSetting | null {
               ? Math.round(Number(b.defaultAmount) * 100) / 100
               : undefined,
         }))
-        .filter((b) => b.name.length > 0);
+        .filter((b) => b.id.length > 0 && b.name.length > 0 && b.categoryId.length > 0);
       return { key, value: valid };
     }
 
@@ -2432,9 +3046,39 @@ function sanitizeSetting(entry: Partial<AppSetting>): AppSetting | null {
   }
 }
 
+export function hasPreImportRecoverySnapshot(): boolean {
+  try {
+    return typeof localStorage !== 'undefined' && Boolean(localStorage.getItem(RECOVERY_SNAPSHOT_KEY));
+  } catch {
+    return false;
+  }
+}
+
+export async function restorePreImportSnapshot(): Promise<{
+  transactionsCount: number;
+  skippedCount: number;
+}> {
+  if (typeof localStorage === 'undefined') {
+    throw new Error('نقطة الاستعادة غير متاحة في هذه البيئة');
+  }
+  const raw = localStorage.getItem(RECOVERY_SNAPSHOT_KEY);
+  if (!raw) {
+    throw new Error('لا توجد نقطة استعادة محفوظة');
+  }
+  const result = await importBackupJson(raw, { saveRecoverySnapshot: false });
+  localStorage.removeItem(RECOVERY_SNAPSHOT_KEY);
+  return result;
+}
+
 export async function importBackupJson(
   rawText: string,
+  options: { saveRecoverySnapshot?: boolean } = {},
 ): Promise<{ transactionsCount: number; skippedCount: number }> {
+  const byteLength = new TextEncoder().encode(rawText).byteLength;
+  if (byteLength > MAX_BACKUP_FILE_BYTES) {
+    throw new Error('حجم ملف النسخة الاحتياطية يتجاوز الحد المسموح (50 ميجابايت)');
+  }
+
   let parsed: unknown;
   try {
     parsed = JSON.parse(rawText);
@@ -2449,6 +3093,25 @@ export async function importBackupJson(
   const candidate = parsed as Partial<BackupPayload>;
   if (!Array.isArray(candidate.transactions)) {
     throw new Error('الملف لا يحتوي على سجل عمليات صحيح');
+  }
+
+  if (
+    (!Array.isArray(candidate.receipts) || candidate.receipts.length === 0) &&
+    byteLength > MAX_BACKUP_NO_RECEIPTS_BYTES
+  ) {
+    throw new Error('حجم ملف النسخة بدون صور يتجاوز الحد المسموح (10 ميجابايت)');
+  }
+
+  if (candidate.transactions.length > MAX_BACKUP_TRANSACTIONS) {
+    throw new Error(
+      `عدد العمليات (${candidate.transactions.length}) يتجاوز الحد المسموح للاستيراد`,
+    );
+  }
+
+  if (Array.isArray(candidate.receipts) && candidate.receipts.length > MAX_BACKUP_RECEIPTS) {
+    throw new Error(
+      `عدد صور الفواتير (${candidate.receipts.length}) يتجاوز الحد المسموح للاستيراد`,
+    );
   }
 
   const sanitizedTransactions: Transaction[] = [];
@@ -2481,10 +3144,8 @@ export async function importBackupJson(
     }
 
     const timestamp = new Date(t.timestamp).toISOString();
-    const monthKey =
-      typeof t.monthKey === 'string' && /^\d{4}-\d{2}$/.test(t.monthKey)
-        ? t.monthKey
-        : toMonthKeyFromIso(timestamp);
+    // Always derive monthKey deterministically from timestamp to prevent mismatched or invalid months (e.g. 2026-19)
+    const monthKey = toMonthKeyFromIso(timestamp);
 
     if (t.type === 'expense' && (typeof t.categoryId !== 'string' || !t.categoryId.trim())) {
       skippedCount += 1;
@@ -2494,7 +3155,9 @@ export async function importBackupJson(
     const foreignAmount = sanitizeOptionalPositive(t.foreignAmount);
     const exchangeRate = sanitizeOptionalPositive(t.exchangeRate);
     const foreignCurrency =
-      foreignAmount && exchangeRate && typeof t.foreignCurrency === 'string'
+      foreignAmount &&
+      exchangeRate &&
+      isSupportedCurrencyCode(t.foreignCurrency)
         ? t.foreignCurrency
         : undefined;
 
@@ -2504,21 +3167,21 @@ export async function importBackupJson(
     sanitizedTransactions.push({
       type: t.type,
       amount,
-      categoryId: t.type === 'expense' ? t.categoryId : undefined,
+      categoryId: t.type === 'expense' ? t.categoryId!.trim().slice(0, 60) : undefined,
       paymentMethod:
         t.type === 'income' && typeof t.paymentMethod === 'string'
-          ? t.paymentMethod
+          ? t.paymentMethod.trim().slice(0, 80)
           : undefined,
       recurringBillId:
         t.type === 'expense' &&
         typeof t.recurringBillId === 'string' &&
         t.recurringBillId.trim()
-          ? t.recurringBillId.trim()
+          ? t.recurringBillId.trim().slice(0, 60)
           : undefined,
       foreignAmount: foreignCurrency ? Math.round(foreignAmount! * 100) / 100 : undefined,
       foreignCurrency,
       exchangeRate: foreignCurrency ? exchangeRate : undefined,
-      note: typeof t.note === 'string' ? t.note.trim() : '',
+      note: typeof t.note === 'string' ? t.note.trim().slice(0, MAX_NOTE_LENGTH) : '',
       timestamp,
       monthKey,
     });
@@ -2536,6 +3199,20 @@ export async function importBackupJson(
       if (!s || typeof s !== 'object') continue;
       const clean = sanitizeSetting(s as Partial<AppSetting>);
       if (clean) sanitizedSettings.push(clean);
+    }
+  }
+
+  if (options.saveRecoverySnapshot !== false && typeof localStorage !== 'undefined') {
+    try {
+      const existingCount = await db.transactions.count();
+      if (existingCount > 0) {
+        const recoveryJson = await exportBackupJson({ includeReceipts: false });
+        if (recoveryJson.length <= 2_500_000) {
+          localStorage.setItem(RECOVERY_SNAPSHOT_KEY, recoveryJson);
+        }
+      }
+    } catch {
+      // Ignore storage quota errors for automatic safety snapshot
     }
   }
 
@@ -2630,6 +3307,10 @@ describe('Dexie backup export & strict import validation', () => {
     await setSetting(SETTINGS_KEYS.CARRY_OVER_ENABLED, true);
     await setSetting(SETTINGS_KEYS.CATEGORY_BUDGETS, { veg_fruit: 1500 });
     await setSetting(SETTINGS_KEYS.EXCHANGE_RATES, { 'SAR->EGP': 13.5 });
+    await setSetting(SETTINGS_KEYS.REMINDER_HOUR, 20);
+    await setSetting(SETTINGS_KEYS.CLASSIFICATION_RULES, [
+      { id: 'rule_1', keyword: 'كارفور', categoryId: 'groceries' },
+    ]);
 
     const exportedLight = await exportBackupJson({ includeReceipts: false });
     const parsedLight = JSON.parse(exportedLight) as { receipts?: unknown[] };
@@ -2659,6 +3340,12 @@ describe('Dexie backup export & strict import validation', () => {
 
     const budgets = await db.settings.get(SETTINGS_KEYS.CATEGORY_BUDGETS);
     expect(budgets?.value).toEqual({ veg_fruit: 1500 });
+    const reminderHour = await db.settings.get(SETTINGS_KEYS.REMINDER_HOUR);
+    expect(reminderHour?.value).toBe(20);
+    const rules = await db.settings.get(SETTINGS_KEYS.CLASSIFICATION_RULES);
+    expect(rules?.value).toEqual([
+      { id: 'rule_1', keyword: 'كارفور', categoryId: 'groceries' },
+    ]);
 
     await deleteTransaction(restoredExpense!.id!);
     expect(await getReceipt(restoredExpense!.id!)).toBeUndefined();
@@ -2717,6 +3404,49 @@ describe('Dexie backup export & strict import validation', () => {
     const currency = await db.settings.get(SETTINGS_KEYS.CURRENCY);
     expect(privacy?.value).toBe(true);
     expect(currency).toBeUndefined();
+  });
+
+  it('derives monthKey strictly from timestamp and strips invalid foreignCurrency or corrupt category palettes', async () => {
+    const tamperedBackup = JSON.stringify({
+      transactions: [
+        {
+          type: 'expense',
+          amount: 200,
+          categoryId: 'groceries',
+          foreignAmount: 10,
+          foreignCurrency: 'XYZ_FAKE',
+          exchangeRate: 50,
+          note: 'تجربة',
+          timestamp: '2026-11-15T12:00:00.000Z',
+          monthKey: '2026-19',
+        },
+      ],
+      settings: [
+        {
+          key: SETTINGS_KEYS.CATEGORIES,
+          value: [
+            {
+              id: 'groceries',
+              name: 'بقالة',
+              color: 'javascript:alert(1)',
+              icon: 'not_a_real_icon',
+            },
+          ],
+        },
+      ],
+    });
+
+    await importBackupJson(tamperedBackup);
+    const txs = await db.transactions.toArray();
+    expect(txs).toHaveLength(1);
+    expect(txs[0].monthKey).toBe('2026-11');
+    expect(txs[0].foreignCurrency).toBeUndefined();
+
+    const cats = await db.settings.get(SETTINGS_KEYS.CATEGORIES);
+    const val = cats?.value as Array<{ id: string; color: string; icon: string }>;
+    expect(val.some((c) => c.id === 'savings')).toBe(true);
+    const groc = val.find((c) => c.id === 'groceries');
+    expect(groc?.color.startsWith('#')).toBe(true);
   });
 });
 ````
@@ -2961,17 +3691,26 @@ export function normalizeArabicText(raw: string): string {
     .toLowerCase();
 }
 
-function normalizeSingleNumericTerm(term: string): string {
+function normalizeSingleNumericTerm(term: string, preserveLiveComma = false): string {
   const cleaned = term.replace(/[^0-9.,]/g, '');
   if (!cleaned) return '';
 
-  // Distinguish pasted English thousands separators (e.g. 1,000 or 1,250,000.50) from decimal commas (e.g. 12,5)
+  // Distinguish English thousands separators (e.g. 1,000 or 1,250,000.50) from decimal commas (e.g. 12,5)
   if (/^[1-9]\d{0,2}(,\d{3})+(\.\d*)?$/.test(cleaned)) {
     const noCommas = cleaned.replace(/,/g, '');
     const dotParts = noCommas.split('.');
     return dotParts.length > 2
       ? `${dotParts[0]}.${dotParts.slice(1).join('')}`
       : noCommas;
+  }
+
+  // While user is actively typing "1,00" on the way to "1,000" or "12,5", keep trailing comma + up to 2 digits intact
+  if (preserveLiveComma && /^[^.]*,\d{0,2}$/.test(cleaned)) {
+    const firstComma = cleaned.indexOf(',');
+    return (
+      cleaned.slice(0, firstComma + 1) +
+      cleaned.slice(firstComma + 1).replace(/,/g, '')
+    );
   }
 
   const normalized = cleaned.includes('.')
@@ -2984,7 +3723,7 @@ function normalizeSingleNumericTerm(term: string): string {
     : normalized;
 }
 
-export function normalizeNumericInput(raw: string, allowPlus = false): string {
+function convertDigitsOnly(raw: string): string {
   const arabicDigits = '٠١٢٣٤٥٦٧٨٩';
   const persianDigits = '۰۱۲۳۴۵۶۷۸۹';
   let result = '';
@@ -3005,9 +3744,14 @@ export function normalizeNumericInput(raw: string, allowPlus = false): string {
     }
     result += ch;
   }
+  return result;
+}
+
+export function normalizeNumericInput(raw: string, allowPlus = false): string {
+  const result = convertDigitsOnly(raw);
 
   if (!allowPlus) {
-    return normalizeSingleNumericTerm(result);
+    return normalizeSingleNumericTerm(result, false);
   }
 
   // Collapse consecutive '+' and normalize each '+'-separated term independently
@@ -3015,8 +3759,33 @@ export function normalizeNumericInput(raw: string, allowPlus = false): string {
     .replace(/[^0-9.,+]/g, '')
     .replace(/\++/g, '+')
     .split('+')
-    .map((term) => normalizeSingleNumericTerm(term))
+    .map((term) => normalizeSingleNumericTerm(term, false))
     .join('+');
+}
+
+export function sanitizeLiveNumericInput(raw: string, allowPlus = false): string {
+  const result = convertDigitsOnly(raw);
+
+  if (!allowPlus) {
+    return normalizeSingleNumericTerm(result, true);
+  }
+
+  return result
+    .replace(/[^0-9.,+]/g, '')
+    .replace(/\++/g, '+')
+    .split('+')
+    .map((term, idx, arr) =>
+      normalizeSingleNumericTerm(term, idx === arr.length - 1),
+    )
+    .join('+');
+}
+
+export function parseNumericInput(raw: string): number {
+  const normalized = normalizeNumericInput(raw, false).trim();
+  if (!normalized || !/^\d+(\.\d+)?$/.test(normalized)) {
+    return Number.NaN;
+  }
+  return Number.parseFloat(normalized);
 }
 
 export function evaluateAmountExpression(raw: string): number {
@@ -3225,6 +3994,83 @@ export function generateWhatsAppSummary(params: {
   lines.push(`_تم التحديث من تطبيق مصروف البيت_`);
   return lines.join('\n');
 }
+
+export function generateWeeklyWhatsAppSummary(params: {
+  transactions: Array<{
+    type: 'income' | 'expense';
+    amount: number;
+    categoryId?: string;
+    paymentMethod?: string;
+    timestamp: string;
+  }>;
+  categoriesMap: Map<string, ExpenseCategory>;
+  savingsCategoryId: string;
+  savingsWithdrawMethod: string;
+  miscCategory: ExpenseCategory;
+  currencySymbol?: string;
+  now?: Date;
+}): string {
+  const {
+    transactions,
+    categoriesMap,
+    savingsCategoryId,
+    savingsWithdrawMethod,
+    miscCategory,
+    currencySymbol = 'ج.م',
+    now = new Date(),
+  } = params;
+
+  const endMs = now.getTime();
+  const startMs = endMs - 7 * 24 * 60 * 60 * 1000;
+  let weeklyIncome = 0;
+  let weeklySpent = 0;
+  let weeklySaved = 0;
+  const catTotals = new Map<string, number>();
+
+  for (const tx of transactions) {
+    const ms = new Date(tx.timestamp).getTime();
+    if (Number.isNaN(ms) || ms < startMs || ms > endMs) continue;
+    if (tx.type === 'income') {
+      if (tx.paymentMethod !== savingsWithdrawMethod) weeklyIncome += tx.amount;
+    } else if (tx.categoryId === savingsCategoryId) {
+      weeklySaved += tx.amount;
+    } else {
+      weeklySpent += tx.amount;
+      const catId =
+        tx.categoryId && categoriesMap.has(tx.categoryId)
+          ? tx.categoryId
+          : miscCategory.id;
+      catTotals.set(catId, (catTotals.get(catId) ?? 0) + tx.amount);
+    }
+  }
+
+  const fmt = (val: number) => formatEGP(val, currencySymbol);
+  const lines: string[] = [
+    `📅 *ملخص الأسبوع (آخر 7 أيام) — مصروف البيت*`,
+    `━━━━━━━━━━━━━━━━━━`,
+    `🛒 *إجمالي مصروفات الأسبوع:* ${fmt(weeklySpent)}`,
+  ];
+  if (weeklyIncome > 0) lines.push(`💵 *المستلم خلال الأسبوع:* ${fmt(weeklyIncome)}`);
+  if (weeklySaved > 0) lines.push(`🐷 *محجوز للتحويش:* ${fmt(weeklySaved)}`);
+
+  const sortedCats = Array.from(catTotals.entries()).sort((a, b) => b[1] - a[1]);
+  if (sortedCats.length > 0) {
+    lines.push('');
+    lines.push(`📂 *أبرز بنود الصرف:*`);
+    for (const [catId, amt] of sortedCats.slice(0, 6)) {
+      const name = categoriesMap.get(catId)?.name ?? miscCategory.name;
+      const pct = weeklySpent > 0 ? ((amt / weeklySpent) * 100).toFixed(0) : '0';
+      lines.push(`• ${name}: ${fmt(amt)} (${pct}%)`);
+    }
+  } else {
+    lines.push('');
+    lines.push('لا توجد مصروفات مسجلة خلال آخر 7 أيام.');
+  }
+
+  lines.push('');
+  lines.push(`_تم التحديث من تطبيق مصروف البيت_`);
+  return lines.join('\n');
+}
 ````
 
 ## `src/utils/summary.ts`
@@ -3236,9 +4082,10 @@ import {
   SAVINGS_WITHDRAW_METHOD,
   type ExpenseCategory,
 } from '../constants/categories';
-import type { Transaction } from '../db/database';
+import type { RecurringBill, Transaction } from '../db/database';
 import {
   getDaysForAverage,
+  normalizeArabicText,
   toLocalDateKey,
   type CategorySummaryRow,
 } from './format';
@@ -3425,6 +4272,3763 @@ export function computeSavingsStats(
     monthAdded: Math.round(monthAdded * 100) / 100,
     monthWithdrawn: Math.round(monthWithdrawn * 100) / 100,
   };
+}
+
+export function isTransactionMatchingBill(
+  tx: Transaction,
+  bill: RecurringBill,
+): boolean {
+  if (tx.type !== 'expense' || tx.categoryId === SAVINGS_CATEGORY_ID) {
+    return false;
+  }
+  if (tx.recurringBillId) {
+    return tx.recurringBillId === bill.id;
+  }
+  const billNameNorm = normalizeArabicText(bill.name);
+  if (!billNameNorm) return false;
+  return (
+    tx.categoryId === bill.categoryId &&
+    normalizeArabicText(tx.note).includes(billNameNorm)
+  );
+}
+
+export type BillPaymentStatusState = 'unpaid' | 'partial' | 'paid' | 'overpaid';
+
+export interface BillPaymentStatus {
+  bill: RecurringBill;
+  status: BillPaymentStatusState;
+  paymentCount: number;
+  paidAmount: number;
+  expectedAmount: number;
+  remainingAmount: number;
+  isEstimatedFromHistory: boolean;
+}
+
+export function computeBillPaymentStatuses(params: {
+  bills: RecurringBill[];
+  monthTransactions: Transaction[];
+  historicalTransactions?: Transaction[];
+}): BillPaymentStatus[] {
+  const { bills, monthTransactions, historicalTransactions = [] } = params;
+
+  return bills.map((bill) => {
+    const matchedThisMonth = monthTransactions.filter((tx) =>
+      isTransactionMatchingBill(tx, bill),
+    );
+    const paidAmount =
+      Math.round(matchedThisMonth.reduce((sum, tx) => sum + tx.amount, 0) * 100) /
+      100;
+    const paymentCount = matchedThisMonth.length;
+
+    let expectedAmount = 0;
+    let isEstimatedFromHistory = false;
+
+    if (bill.defaultAmount && bill.defaultAmount > 0) {
+      expectedAmount = bill.defaultAmount;
+    } else {
+      const historyMatches = historicalTransactions
+        .filter((tx) => isTransactionMatchingBill(tx, bill))
+        .sort((a, b) => b.timestamp.localeCompare(a.timestamp))
+        .slice(0, 3);
+      if (historyMatches.length > 0) {
+        expectedAmount =
+          Math.round(
+            (historyMatches.reduce((sum, tx) => sum + tx.amount, 0) /
+              historyMatches.length) *
+              100,
+          ) / 100;
+        isEstimatedFromHistory = true;
+      }
+    }
+
+    let status: BillPaymentStatusState = 'unpaid';
+    let remainingAmount = 0;
+
+    if (paymentCount === 0) {
+      status = 'unpaid';
+      remainingAmount = expectedAmount;
+    } else if (expectedAmount > 0) {
+      if (paidAmount + 0.01 < expectedAmount) {
+        status = 'partial';
+        remainingAmount =
+          Math.round((expectedAmount - paidAmount) * 100) / 100;
+      } else if (paidAmount > expectedAmount + 0.01) {
+        status = 'overpaid';
+        remainingAmount = 0;
+      } else {
+        status = 'paid';
+        remainingAmount = 0;
+      }
+    } else {
+      status = 'paid';
+      remainingAmount = 0;
+    }
+
+    return {
+      bill,
+      status,
+      paymentCount,
+      paidAmount,
+      expectedAmount,
+      remainingAmount,
+      isEstimatedFromHistory,
+    };
+  });
+}
+
+export interface RemainingBillsEstimate {
+  unpaidBills: RecurringBill[];
+  unpaidCount: number;
+  estimatedTotal: number;
+  hasEstimatedFromHistory: boolean;
+}
+
+export function estimateRemainingBills(params: {
+  bills: RecurringBill[];
+  monthTransactions: Transaction[];
+  historicalTransactions?: Transaction[];
+}): RemainingBillsEstimate {
+  const statuses = computeBillPaymentStatuses(params);
+  const unpaidBills: RecurringBill[] = [];
+  let estimatedTotal = 0;
+  let hasEstimatedFromHistory = false;
+
+  for (const s of statuses) {
+    if (s.status === 'unpaid' || s.status === 'partial') {
+      unpaidBills.push(s.bill);
+      if (s.remainingAmount > 0) {
+        estimatedTotal += s.remainingAmount;
+        if (s.isEstimatedFromHistory) {
+          hasEstimatedFromHistory = true;
+        }
+      }
+    }
+  }
+
+  return {
+    unpaidBills,
+    unpaidCount: unpaidBills.length,
+    estimatedTotal: Math.round(estimatedTotal * 100) / 100,
+    hasEstimatedFromHistory,
+  };
+}
+
+export interface SafeToSpendResult {
+  status: 'ok' | 'bills_shortfall' | 'deficit';
+  safeDailyAmount: number;
+  remainingDaysInMonth: number;
+  unpaidBillsCount: number;
+  estimatedRemainingBills: number;
+  availableAfterBills: number;
+}
+
+export function computeSafeToSpend(params: {
+  monthKey: string;
+  remaining: number;
+  unpaidBillsCount: number;
+  estimatedRemainingBills: number;
+  now?: Date;
+}): SafeToSpendResult {
+  const {
+    monthKey,
+    remaining,
+    unpaidBillsCount,
+    estimatedRemainingBills,
+    now = new Date(),
+  } = params;
+
+  const [yearStr, monthStr] = monthKey.split('-');
+  const totalDaysInMonth = new Date(Number(yearStr), Number(monthStr), 0).getDate();
+  const currentDay = Math.min(totalDaysInMonth, Math.max(1, now.getDate()));
+  const remainingDaysInMonth = Math.max(1, totalDaysInMonth - currentDay + 1);
+  const availableAfterBills =
+    Math.round((remaining - estimatedRemainingBills) * 100) / 100;
+
+  if (remaining <= 0) {
+    return {
+      status: 'deficit',
+      safeDailyAmount: 0,
+      remainingDaysInMonth,
+      unpaidBillsCount,
+      estimatedRemainingBills,
+      availableAfterBills,
+    };
+  }
+
+  if (availableAfterBills <= 0) {
+    return {
+      status: 'bills_shortfall',
+      safeDailyAmount: 0,
+      remainingDaysInMonth,
+      unpaidBillsCount,
+      estimatedRemainingBills,
+      availableAfterBills,
+    };
+  }
+
+  return {
+    status: 'ok',
+    safeDailyAmount: Math.round((availableAfterBills / remainingDaysInMonth) * 100) / 100,
+    remainingDaysInMonth,
+    unpaidBillsCount,
+    estimatedRemainingBills,
+    availableAfterBills,
+  };
+}
+
+export interface EndOfMonthForecastResult {
+  status: 'surplus' | 'shortfall' | 'early';
+  confidence: 'preliminary' | 'medium' | 'high';
+  fixedSpent: number;
+  variableSpent: number;
+  variableDailyRate: number;
+  projectedEndBalance: number;
+  daysUntilZero: number | null;
+  recommendedDailySaving: number | null;
+  remainingDaysAfterToday: number;
+  elapsedDays: number;
+}
+
+export function computeEndOfMonthForecast(params: {
+  monthKey: string;
+  monthTransactions: Transaction[];
+  bills: RecurringBill[];
+  remaining: number;
+  estimatedRemainingBills: number;
+  historicalVariableDailyRate?: number;
+  now?: Date;
+}): EndOfMonthForecastResult {
+  const {
+    monthKey,
+    monthTransactions,
+    bills,
+    remaining,
+    estimatedRemainingBills,
+    historicalVariableDailyRate = 0,
+    now = new Date(),
+  } = params;
+
+  const [yearStr, monthStr] = monthKey.split('-');
+  const totalDaysInMonth = new Date(Number(yearStr), Number(monthStr), 0).getDate();
+  const elapsedDays = Math.min(totalDaysInMonth, Math.max(1, now.getDate()));
+  const remainingDaysAfterToday = Math.max(0, totalDaysInMonth - elapsedDays);
+
+  let fixedSpent = 0;
+  let variableSpent = 0;
+  let expenseCount = 0;
+
+  for (const tx of monthTransactions) {
+    if (tx.type !== 'expense' || tx.categoryId === SAVINGS_CATEGORY_ID) {
+      continue;
+    }
+    expenseCount += 1;
+    const isFixed =
+      Boolean(tx.recurringBillId) ||
+      bills.some((bill) => isTransactionMatchingBill(tx, bill));
+    if (isFixed) {
+      fixedSpent += tx.amount;
+    } else {
+      variableSpent += tx.amount;
+    }
+  }
+
+  fixedSpent = Math.round(fixedSpent * 100) / 100;
+  variableSpent = Math.round(variableSpent * 100) / 100;
+
+  const confidence: 'preliminary' | 'medium' | 'high' =
+    elapsedDays < 5 || expenseCount < 8
+      ? 'preliminary'
+      : elapsedDays >= 15 && historicalVariableDailyRate > 0
+        ? 'high'
+        : 'medium';
+
+  if (elapsedDays < 3 && variableSpent === 0 && historicalVariableDailyRate <= 0) {
+    return {
+      status: 'early',
+      confidence: 'preliminary',
+      fixedSpent,
+      variableSpent,
+      variableDailyRate: 0,
+      projectedEndBalance: Math.round((remaining - estimatedRemainingBills) * 100) / 100,
+      daysUntilZero: null,
+      recommendedDailySaving: null,
+      remainingDaysAfterToday,
+      elapsedDays,
+    };
+  }
+
+  // Staged historical blending across the month when prior comparable rate is available
+  const rawVariableDaily = variableSpent / elapsedDays;
+  let variableDailyRate = rawVariableDaily;
+  if (historicalVariableDailyRate > 0) {
+    const currentWeight =
+      elapsedDays <= 3
+        ? 0.25
+        : elapsedDays <= 7
+          ? 0.5
+          : elapsedDays <= 14
+            ? 0.7
+            : 0.85;
+    variableDailyRate =
+      rawVariableDaily * currentWeight +
+      historicalVariableDailyRate * (1 - currentWeight);
+  }
+
+  const projectedFutureVariable = variableDailyRate * remainingDaysAfterToday;
+  const projectedEndBalance =
+    Math.round((remaining - estimatedRemainingBills - projectedFutureVariable) * 100) /
+    100;
+
+  if (projectedEndBalance >= 0) {
+    return {
+      status: 'surplus',
+      confidence,
+      fixedSpent,
+      variableSpent,
+      variableDailyRate: Math.round(variableDailyRate * 100) / 100,
+      projectedEndBalance,
+      daysUntilZero: null,
+      recommendedDailySaving: null,
+      remainingDaysAfterToday,
+      elapsedDays,
+    };
+  }
+
+  const availableAfterBills = Math.max(0, remaining - estimatedRemainingBills);
+  const daysUntilZero =
+    variableDailyRate > 0
+      ? Math.max(0, Math.floor(availableAfterBills / variableDailyRate))
+      : 0;
+  const remainingDaysIncludingToday = remainingDaysAfterToday + 1;
+  const recommendedDailySaving = Math.max(
+    1,
+    Math.ceil(Math.abs(projectedEndBalance) / remainingDaysIncludingToday),
+  );
+
+  return {
+    status: 'shortfall',
+    confidence,
+    fixedSpent,
+    variableSpent,
+    variableDailyRate: Math.round(variableDailyRate * 100) / 100,
+    projectedEndBalance,
+    daysUntilZero,
+    recommendedDailySaving,
+    remainingDaysAfterToday,
+    elapsedDays,
+  };
+}
+````
+
+## `src/utils/insights.ts`
+
+````ts
+import {
+  MISC_CATEGORY,
+  SAVINGS_CATEGORY_ID,
+  SAVINGS_WITHDRAW_METHOD,
+  type ExpenseCategory,
+} from '../constants/categories';
+import type { RecurringBill, SavingsGoal, Transaction } from '../db/database';
+import {
+  formatEGP,
+  getCurrentMonthKey,
+  normalizeArabicText,
+  shiftMonthKey,
+  toLocalDateKey,
+} from './format';
+import {
+  isTransactionMatchingBill,
+  resolveExpenseCategoryId,
+} from './summary';
+
+const ARABIC_SHORT_MONTHS = [
+  'يناير',
+  'فبراير',
+  'مارس',
+  'أبريل',
+  'مايو',
+  'يونيو',
+  'يوليو',
+  'أغسطس',
+  'سبتمبر',
+  'أكتوبر',
+  'نوفمبر',
+  'ديسمبر',
+] as const;
+
+const ARABIC_WEEKDAY_NAMES = [
+  'الأحد',
+  'الاثنين',
+  'الثلاثاء',
+  'الأربعاء',
+  'الخميس',
+  'الجمعة',
+  'السبت',
+] as const;
+
+export interface MonthlyTrendPoint {
+  monthKey: string;
+  shortLabel: string;
+  income: number;
+  spent: number;
+  saved: number;
+}
+
+export function computeSixMonthTrend(
+  allTransactions: Transaction[],
+  endMonthKey: string,
+): MonthlyTrendPoint[] {
+  const monthKeys: string[] = [];
+  for (let delta = -5; delta <= 0; delta++) {
+    monthKeys.push(shiftMonthKey(endMonthKey, delta));
+  }
+
+  const buckets = new Map<
+    string,
+    { income: number; spent: number; saved: number }
+  >();
+  for (const key of monthKeys) {
+    buckets.set(key, { income: 0, spent: 0, saved: 0 });
+  }
+
+  for (const tx of allTransactions) {
+    const bucket = buckets.get(tx.monthKey);
+    if (!bucket) continue;
+
+    if (tx.type === 'income') {
+      if (tx.paymentMethod !== SAVINGS_WITHDRAW_METHOD) {
+        bucket.income += tx.amount;
+      }
+    } else if (tx.categoryId === SAVINGS_CATEGORY_ID) {
+      bucket.saved += tx.amount;
+    } else {
+      bucket.spent += tx.amount;
+    }
+  }
+
+  return monthKeys.map((key) => {
+    const [, mStr] = key.split('-');
+    const mIdx = Number(mStr) - 1;
+    const b = buckets.get(key)!;
+    return {
+      monthKey: key,
+      shortLabel: ARABIC_SHORT_MONTHS[mIdx] ?? mStr,
+      income: Math.round(b.income * 100) / 100,
+      spent: Math.round(b.spent * 100) / 100,
+      saved: Math.round(b.saved * 100) / 100,
+    };
+  });
+}
+
+export function computeHistoricalVariableDailyRate(
+  historicalTransactions: Transaction[],
+  bills: RecurringBill[],
+  currentMonthKey: string,
+): number {
+  const priorKeys = new Set([
+    shiftMonthKey(currentMonthKey, -1),
+    shiftMonthKey(currentMonthKey, -2),
+    shiftMonthKey(currentMonthKey, -3),
+  ]);
+
+  const monthTotals = new Map<string, number>();
+  for (const tx of historicalTransactions) {
+    if (!priorKeys.has(tx.monthKey)) continue;
+    if (tx.type !== 'expense' || tx.categoryId === SAVINGS_CATEGORY_ID) {
+      continue;
+    }
+    const isFixed =
+      Boolean(tx.recurringBillId) ||
+      bills.some((bill) => isTransactionMatchingBill(tx, bill));
+    if (isFixed) continue;
+    monthTotals.set(tx.monthKey, (monthTotals.get(tx.monthKey) ?? 0) + tx.amount);
+  }
+
+  if (monthTotals.size === 0) return 0;
+
+  let sumDailyRates = 0;
+  for (const [mKey, spent] of monthTotals.entries()) {
+    const [yStr, mStr] = mKey.split('-');
+    const days = new Date(Number(yStr), Number(mStr), 0).getDate();
+    sumDailyRates += spent / Math.max(1, days);
+  }
+
+  return Math.round((sumDailyRates / monthTotals.size) * 100) / 100;
+}
+
+export interface BillDuePrediction {
+  billId: string;
+  billName: string;
+  typicalStartDay: number;
+  typicalEndDay: number;
+}
+
+export function computeBillDuePredictions(params: {
+  bills: RecurringBill[];
+  monthTransactions: Transaction[];
+  historicalTransactions: Transaction[];
+  currentMonthKey: string;
+  todayDayOfMonth: number;
+}): Map<string, BillDuePrediction> {
+  const {
+    bills,
+    monthTransactions,
+    historicalTransactions,
+    currentMonthKey,
+    todayDayOfMonth,
+  } = params;
+
+  const priorMonths = [
+    shiftMonthKey(currentMonthKey, -1),
+    shiftMonthKey(currentMonthKey, -2),
+    shiftMonthKey(currentMonthKey, -3),
+  ];
+  const priorMonthSet = new Set(priorMonths);
+  const predictions = new Map<string, BillDuePrediction>();
+
+  for (const bill of bills) {
+    const isPaidThisMonth = monthTransactions.some((tx) =>
+      isTransactionMatchingBill(tx, bill),
+    );
+    if (isPaidThisMonth) continue;
+
+    const paymentDaysByMonth = new Map<string, number>();
+    for (const tx of historicalTransactions) {
+      if (!priorMonthSet.has(tx.monthKey)) continue;
+      if (!isTransactionMatchingBill(tx, bill)) continue;
+      const day = Number(toLocalDateKey(tx.timestamp).split('-')[2]);
+      if (Number.isFinite(day) && !paymentDaysByMonth.has(tx.monthKey)) {
+        paymentDaysByMonth.set(tx.monthKey, day);
+      }
+    }
+
+    const days = Array.from(paymentDaysByMonth.values());
+    if (days.length < 2) continue;
+
+    const minDay = Math.min(...days);
+    const maxDay = Math.max(...days);
+    if (maxDay - minDay <= 7 && todayDayOfMonth > maxDay) {
+      predictions.set(bill.id, {
+        billId: bill.id,
+        billName: bill.name,
+        typicalStartDay: minDay,
+        typicalEndDay: maxDay,
+      });
+    }
+  }
+
+  return predictions;
+}
+
+export interface InsightAction {
+  label: string;
+  type: 'pay_bill' | 'filter_category' | 'add_income' | 'add_recurring_bill';
+  targetId: string;
+  payload?: {
+    name: string;
+    categoryId: string;
+    defaultAmount: number;
+  };
+}
+
+export interface SmartInsight {
+  id: string;
+  kind:
+    | 'bill_due'
+    | 'budget_pace'
+    | 'category_spike'
+    | 'recurring_candidate'
+    | 'data_quality'
+    | 'weekday_rhythm'
+    | 'hijri_season'
+    | 'fx_stale';
+  title: string;
+  detail: string;
+  evidence?: string;
+  tone: 'amber' | 'teal' | 'rose';
+  action?: InsightAction;
+}
+
+const HIJRI_FORMATTER = (() => {
+  try {
+    return new Intl.DateTimeFormat('en-u-ca-islamic-umalqura', {
+      month: 'numeric',
+      day: 'numeric',
+    });
+  } catch {
+    return null;
+  }
+})();
+
+const HIJRI_DAY_CACHE = new Map<string, { hMonth: number; hDay: number } | null>();
+
+function getHijriMonthDay(date: Date): { hMonth: number; hDay: number } | null {
+  if (!HIJRI_FORMATTER || Number.isNaN(date.getTime())) return null;
+  const cacheKey = `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`;
+  const cached = HIJRI_DAY_CACHE.get(cacheKey);
+  if (cached !== undefined) return cached;
+
+  try {
+    const parts = HIJRI_FORMATTER.formatToParts(date);
+    const hMonth = Number(parts.find((p) => p.type === 'month')?.value);
+    const hDay = Number(parts.find((p) => p.type === 'day')?.value);
+    const val =
+      Number.isFinite(hMonth) && Number.isFinite(hDay) ? { hMonth, hDay } : null;
+    if (HIJRI_DAY_CACHE.size < 400) HIJRI_DAY_CACHE.set(cacheKey, val);
+    return val;
+  } catch {
+    HIJRI_DAY_CACHE.set(cacheKey, null);
+    return null;
+  }
+}
+
+export function getHijriSeasonNotice(
+  now = new Date(),
+  allTransactions: Transaction[] = [],
+): SmartInsight | null {
+  const cur = getHijriMonthDay(now);
+  if (!cur) return null;
+  const { hMonth, hDay } = cur;
+
+  if (hMonth === 8 && hDay >= 15) {
+    const daysLeft = Math.max(1, 30 - hDay);
+    // Check if historical Ramadan months exist to compute actual historical % uplift
+    let historicalLiftText = '';
+    if (allTransactions.length > 0) {
+      const ramadanMonthTotals = new Map<string, number>();
+      const regularMonthTotals = new Map<string, number>();
+      const currentMonthKey = getCurrentMonthKey(now);
+
+      for (const tx of allTransactions) {
+        if (
+          tx.type !== 'expense' ||
+          tx.categoryId === SAVINGS_CATEGORY_ID ||
+          tx.monthKey === currentMonthKey
+        ) {
+          continue;
+        }
+        const hInfo = getHijriMonthDay(new Date(tx.timestamp));
+        if (!hInfo) continue;
+        if (hInfo.hMonth === 9) {
+          ramadanMonthTotals.set(
+            tx.monthKey,
+            (ramadanMonthTotals.get(tx.monthKey) ?? 0) + tx.amount,
+          );
+        } else {
+          regularMonthTotals.set(
+            tx.monthKey,
+            (regularMonthTotals.get(tx.monthKey) ?? 0) + tx.amount,
+          );
+        }
+      }
+
+      if (ramadanMonthTotals.size >= 1 && regularMonthTotals.size >= 2) {
+        const ramAvg =
+          Array.from(ramadanMonthTotals.values()).reduce((s, v) => s + v, 0) /
+          ramadanMonthTotals.size;
+        const regAvg =
+          Array.from(regularMonthTotals.values()).reduce((s, v) => s + v, 0) /
+          regularMonthTotals.size;
+        if (regAvg > 0 && ramAvg > regAvg) {
+          const pct = Math.round(((ramAvg - regAvg) / regAvg) * 100);
+          if (pct >= 10) {
+            historicalLiftText = ` (تاريخياً مصاريفك بتزيد ~${pct}%)`;
+          }
+        }
+      }
+    }
+
+    return {
+      id: 'hijri_ramadan_soon',
+      kind: 'hijri_season',
+      title: `رمضان على الأبواب (باقي ~${daysLeft} يوم)`,
+      detail: `موسمياً مصاريف البقالة واللحوم بتزيد${historicalLiftText} — راجعي ميزانية الشهر`,
+      tone: 'teal',
+    };
+  }
+  if (hMonth === 9 && hDay >= 20) {
+    return {
+      id: 'hijri_eid_fitr',
+      kind: 'hijri_season',
+      title: 'عيد الفطر قرب',
+      detail: 'تذكير لطيف لحجز ميزانية الملابس والعيديات والمخبوزات',
+      tone: 'teal',
+    };
+  }
+  if (hMonth === 12 && hDay >= 1 && hDay <= 9) {
+    return {
+      id: 'hijri_eid_adha',
+      kind: 'hijri_season',
+      title: 'موسم عيد الأضحى',
+      detail: 'تذكير لمراجعة بند اللحوم والمناسبات قبل العيد',
+      tone: 'teal',
+    };
+  }
+  return null;
+}
+
+export function getStaleFxInsight(
+  exchangeRates: Record<string, number>,
+  exchangeRateUpdatedAt: Record<string, string>,
+  now = new Date(),
+): SmartInsight | null {
+  const rateKeys = Object.keys(exchangeRates);
+  if (rateKeys.length === 0) return null;
+
+  for (const rk of rateKeys) {
+    const updatedIso = exchangeRateUpdatedAt[rk];
+    if (!updatedIso) continue;
+    const ms = new Date(updatedIso).getTime();
+    if (Number.isNaN(ms)) continue;
+    const ageDays = Math.floor((now.getTime() - ms) / (24 * 60 * 60 * 1000));
+    if (ageDays >= 30) {
+      const foreignCode = rk.split('->')[0] ?? rk;
+      return {
+        id: `fx_stale_${rk}`,
+        kind: 'fx_stale',
+        title: `سعر صرف ${foreignCode} قديم نسبياً`,
+        detail: `تم حفظه منذ ${ageDays} يوماً — تأكدي من تحديثه عند التحويل القادم`,
+        tone: 'amber',
+      };
+    }
+  }
+  return null;
+}
+
+export function computeSuggestedCategoryBudgets(
+  allTransactions: Transaction[],
+  categories: ExpenseCategory[],
+  currentMonthKey: string,
+): Record<string, number> {
+  const priorMonths = new Set([
+    shiftMonthKey(currentMonthKey, -1),
+    shiftMonthKey(currentMonthKey, -2),
+    shiftMonthKey(currentMonthKey, -3),
+    shiftMonthKey(currentMonthKey, -4),
+    shiftMonthKey(currentMonthKey, -5),
+    shiftMonthKey(currentMonthKey, -6),
+  ]);
+
+  const activePriorMonths = new Set<string>();
+  const catMonthTotals = new Map<string, Map<string, number>>();
+  for (const tx of allTransactions) {
+    if (!priorMonths.has(tx.monthKey)) continue;
+    if (tx.type !== 'expense' || tx.categoryId === SAVINGS_CATEGORY_ID) continue;
+    activePriorMonths.add(tx.monthKey);
+    const catId = tx.categoryId ?? MISC_CATEGORY.id;
+    let mMap = catMonthTotals.get(catId);
+    if (!mMap) {
+      mMap = new Map();
+      catMonthTotals.set(catId, mMap);
+    }
+    mMap.set(tx.monthKey, (mMap.get(tx.monthKey) ?? 0) + tx.amount);
+  }
+
+  if (activePriorMonths.size < 2) return {};
+  const activeMonthsList = Array.from(activePriorMonths);
+
+  const suggested: Record<string, number> = {};
+  for (const cat of categories) {
+    if (cat.id === SAVINGS_CATEGORY_ID) continue;
+    const mMap = catMonthTotals.get(cat.id);
+    if (!mMap || mMap.size === 0) continue;
+    // Include zero-spend active months so occasional one-off purchases don't inflate monthly budgets
+    const values = activeMonthsList
+      .map((mk) => mMap.get(mk) ?? 0)
+      .sort((a, b) => a - b);
+    const p75Idx = Math.min(values.length - 1, Math.floor(values.length * 0.75));
+    const raw = values[p75Idx];
+    if (raw > 0) {
+      // Round up to nearest 50 for clean household budget caps
+      suggested[cat.id] = Math.max(50, Math.ceil(raw / 50) * 50);
+    }
+  }
+  return suggested;
+}
+
+export function computeAdaptiveReminderHour(
+  allTransactions: Transaction[],
+): number | null {
+  const hours: number[] = [];
+  for (const tx of allTransactions) {
+    if (tx.type !== 'expense') continue;
+    const d = new Date(tx.timestamp);
+    if (Number.isNaN(d.getTime())) continue;
+    hours.push(d.getHours());
+  }
+  if (hours.length < 10) return null;
+  hours.sort((a, b) => a - b);
+  return hours[Math.floor(hours.length / 2)];
+}
+
+export interface GoalEtaResult {
+  weeksToGoal: number | null;
+  avgMonthlySavings: number;
+  boostedWeeklyExtra: number;
+  boostedWeeksSaved: number | null;
+}
+
+export function computeGoalEta(params: {
+  savingsGoal: SavingsGoal | null;
+  savingsBalance: number;
+  allTransactions: Transaction[];
+  currentMonthKey: string;
+}): GoalEtaResult | null {
+  const { savingsGoal, savingsBalance, allTransactions, currentMonthKey } = params;
+  if (!savingsGoal || savingsGoal.targetAmount <= 0) return null;
+  const remainingForGoal = Math.max(0, savingsGoal.targetAmount - Math.max(0, savingsBalance));
+  if (remainingForGoal <= 0) return null;
+
+  const recentKeys = [
+    currentMonthKey,
+    shiftMonthKey(currentMonthKey, -1),
+    shiftMonthKey(currentMonthKey, -2),
+  ];
+  const monthNet = new Map<string, number>();
+  for (const tx of allTransactions) {
+    if (!recentKeys.includes(tx.monthKey)) continue;
+    if (tx.type === 'expense' && tx.categoryId === SAVINGS_CATEGORY_ID) {
+      monthNet.set(tx.monthKey, (monthNet.get(tx.monthKey) ?? 0) + tx.amount);
+    } else if (tx.type === 'income' && tx.paymentMethod === SAVINGS_WITHDRAW_METHOD) {
+      monthNet.set(tx.monthKey, (monthNet.get(tx.monthKey) ?? 0) - tx.amount);
+    }
+  }
+
+  const activeMonths = Array.from(monthNet.values()).filter((v) => v > 0);
+  const avgMonthlySavings =
+    activeMonths.length > 0
+      ? Math.round((activeMonths.reduce((s, v) => s + v, 0) / activeMonths.length) * 100) / 100
+      : 0;
+
+  const weeklyRate = avgMonthlySavings / 4.33;
+  const weeksToGoal =
+    weeklyRate > 0 ? Math.max(1, Math.ceil(remainingForGoal / weeklyRate)) : null;
+
+  const boostedWeeklyExtra = Math.max(50, Math.round((remainingForGoal / 12) / 50) * 50);
+  const boostedWeeksSaved =
+    weeksToGoal !== null && weeklyRate + boostedWeeklyExtra > 0
+      ? Math.max(
+          0,
+          weeksToGoal - Math.ceil(remainingForGoal / (weeklyRate + boostedWeeklyExtra)),
+        )
+      : null;
+
+  return {
+    weeksToGoal,
+    avgMonthlySavings,
+    boostedWeeklyExtra,
+    boostedWeeksSaved,
+  };
+}
+
+export interface MonthCloseChecklistResult {
+  shouldShow: boolean;
+  allBillsPaid: boolean;
+  unpaidBillsCount: number;
+  hasSavingsThisMonth: boolean;
+  hasBackupThisMonth: boolean;
+}
+
+export function computeMonthCloseChecklist(params: {
+  currentMonthKey: string;
+  bills: RecurringBill[];
+  monthTransactions: Transaction[];
+  monthSavingsAdded: number;
+  lastBackupAt: string | null;
+  now?: Date;
+}): MonthCloseChecklistResult {
+  const {
+    currentMonthKey,
+    bills,
+    monthTransactions,
+    monthSavingsAdded,
+    lastBackupAt,
+    now = new Date(),
+  } = params;
+
+  const [yStr, mStr] = currentMonthKey.split('-');
+  const totalDays = new Date(Number(yStr), Number(mStr), 0).getDate();
+  const shouldShow = now.getDate() >= totalDays - 3;
+
+  const unpaidBillsCount = bills.filter(
+    (b) => !monthTransactions.some((tx) => isTransactionMatchingBill(tx, b)),
+  ).length;
+
+  const hasBackupThisMonth = Boolean(
+    lastBackupAt && lastBackupAt.slice(0, 7) === currentMonthKey,
+  );
+
+  return {
+    shouldShow,
+    allBillsPaid: unpaidBillsCount === 0,
+    unpaidBillsCount,
+    hasSavingsThisMonth: monthSavingsAdded > 0,
+    hasBackupThisMonth,
+  };
+}
+
+export interface RecurringCandidate {
+  id: string;
+  name: string;
+  categoryId: string;
+  medianAmount: number;
+  typicalStartDay: number;
+  typicalEndDay: number;
+  monthsCount: number;
+}
+
+export function detectRecurringCandidates(params: {
+  allTransactions: Transaction[];
+  bills: RecurringBill[];
+  currentMonthKey: string;
+}): RecurringCandidate[] {
+  const { allTransactions, bills, currentMonthKey } = params;
+  const recent4Months = new Set([
+    currentMonthKey,
+    shiftMonthKey(currentMonthKey, -1),
+    shiftMonthKey(currentMonthKey, -2),
+    shiftMonthKey(currentMonthKey, -3),
+  ]);
+
+  const groups = new Map<
+    string,
+    {
+      displayName: string;
+      categoryId: string;
+      months: Set<string>;
+      amounts: number[];
+      days: number[];
+    }
+  >();
+
+  for (const tx of allTransactions) {
+    if (
+      tx.type !== 'expense' ||
+      tx.categoryId === SAVINGS_CATEGORY_ID ||
+      !tx.categoryId ||
+      !recent4Months.has(tx.monthKey)
+    ) {
+      continue;
+    }
+    if (tx.recurringBillId || bills.some((b) => isTransactionMatchingBill(tx, b))) {
+      continue;
+    }
+    const rawNote = tx.note.trim();
+    const norm = normalizeArabicText(rawNote);
+    if (norm.length < 3) continue;
+
+    const key = `${tx.categoryId}::${norm}`;
+    const day = Number(toLocalDateKey(tx.timestamp).split('-')[2]);
+    const existing = groups.get(key);
+    if (existing) {
+      existing.months.add(tx.monthKey);
+      existing.amounts.push(tx.amount);
+      if (Number.isFinite(day)) existing.days.push(day);
+    } else {
+      groups.set(key, {
+        displayName: rawNote,
+        categoryId: tx.categoryId,
+        months: new Set([tx.monthKey]),
+        amounts: [tx.amount],
+        days: Number.isFinite(day) ? [day] : [],
+      });
+    }
+  }
+
+  const candidates: RecurringCandidate[] = [];
+  for (const [key, g] of groups.entries()) {
+    if (g.months.size < 3 || g.amounts.length < 3) continue;
+    const sortedAmts = [...g.amounts].sort((a, b) => a - b);
+    const median = sortedAmts[Math.floor(sortedAmts.length / 2)];
+    if (median <= 0) continue;
+
+    // Require amounts within ±25% of median for stability
+    const withinBand = sortedAmts.every(
+      (amt) => Math.abs(amt - median) / median <= 0.25,
+    );
+    if (!withinBand) continue;
+
+    const minDay = g.days.length > 0 ? Math.min(...g.days) : 1;
+    const maxDay = g.days.length > 0 ? Math.max(...g.days) : 28;
+    candidates.push({
+      id: key,
+      name: g.displayName,
+      categoryId: g.categoryId,
+      medianAmount: Math.round(median),
+      typicalStartDay: minDay,
+      typicalEndDay: maxDay,
+      monthsCount: g.months.size,
+    });
+  }
+
+  return candidates.sort((a, b) => b.monthsCount - a.monthsCount);
+}
+
+export function computeSmartInsights(params: {
+  currentMonthKey: string;
+  monthTransactions: Transaction[];
+  allTransactions: Transaction[];
+  categoriesMap: Map<string, ExpenseCategory>;
+  bills: RecurringBill[];
+  categoryBudgets?: Record<string, number>;
+  carryOverEnabled?: boolean;
+  monthIncome?: number;
+  monthSavingsWithdrawn?: number;
+  exchangeRates?: Record<string, number>;
+  exchangeRateUpdatedAt?: Record<string, string>;
+  currencySymbol: string;
+  privacyMode: boolean;
+  now?: Date;
+}): SmartInsight[] {
+  const {
+    currentMonthKey,
+    monthTransactions,
+    allTransactions,
+    categoriesMap,
+    bills,
+    categoryBudgets = {},
+    carryOverEnabled = false,
+    monthIncome,
+    monthSavingsWithdrawn = 0,
+    exchangeRates = {},
+    exchangeRateUpdatedAt = {},
+    currencySymbol,
+    privacyMode,
+    now = new Date(),
+  } = params;
+
+  const insights: SmartInsight[] = [];
+  const mask = (amt: number) =>
+    privacyMode ? `•••• ${currencySymbol}` : formatEGP(amt, currencySymbol);
+
+  const isCurrentRealMonth = currentMonthKey === getCurrentMonthKey(now);
+  const [yStr, mStr] = currentMonthKey.split('-');
+  const totalDaysInMonth = new Date(Number(yStr), Number(mStr), 0).getDate();
+
+  // 0. Data Quality: Expenses recorded without any monthly income / funds
+  let totalSpent = 0;
+  let computedIncome = 0;
+  let miscSpent = 0;
+  let miscCount = 0;
+  const currentCatTotals = new Map<string, number>();
+
+  for (const tx of monthTransactions) {
+    if (tx.type === 'income') {
+      if (tx.paymentMethod !== SAVINGS_WITHDRAW_METHOD) {
+        computedIncome += tx.amount;
+      }
+      continue;
+    }
+    if (tx.categoryId === SAVINGS_CATEGORY_ID) continue;
+    totalSpent += tx.amount;
+    const catId = resolveExpenseCategoryId(tx.categoryId, categoriesMap);
+    currentCatTotals.set(catId, (currentCatTotals.get(catId) ?? 0) + tx.amount);
+    if (catId === MISC_CATEGORY.id) {
+      miscSpent += tx.amount;
+      miscCount += 1;
+    }
+  }
+
+  const effectiveIncome = monthIncome ?? computedIncome;
+  if (
+    isCurrentRealMonth &&
+    totalSpent >= 100 &&
+    effectiveIncome <= 0 &&
+    !carryOverEnabled &&
+    monthSavingsWithdrawn <= 0
+  ) {
+    insights.push({
+      id: 'data_quality_no_income',
+      kind: 'data_quality',
+      title: 'لم يُسجّل دخل لهذا الشهر بعد',
+      detail: 'أضيفي المبلغ المستلم لتظهر نسب المتبقي والتوقع بدقة',
+      evidence: `إجمالي المصروفات المسجلة ${mask(totalSpent)} بدون رصيد مستلم حتى الآن.`,
+      tone: 'amber',
+      action: {
+        label: 'إضافة رصيد',
+        type: 'add_income',
+        targetId: 'income',
+      },
+    });
+  }
+
+  // 1. Predictive recurring bill due reminders
+  const duePredictions = computeBillDuePredictions({
+    bills,
+    monthTransactions,
+    historicalTransactions: allTransactions,
+    currentMonthKey,
+    todayDayOfMonth: now.getDate(),
+  });
+
+  const firstDue = Array.from(duePredictions.values())[0];
+  if (firstDue) {
+    const windowText =
+      firstDue.typicalStartDay === firstDue.typicalEndDay
+        ? `يوم ${firstDue.typicalStartDay}`
+        : `بين يوم ${firstDue.typicalStartDay} و${firstDue.typicalEndDay}`;
+    insights.push({
+      id: `bill_due_${firstDue.billId}`,
+      kind: 'bill_due',
+      title: `تذكير: ${firstDue.billName}`,
+      detail: `تعودتي تسجيلها ${windowText} في الشهور السابقة ولم تُسجل بعد`,
+      evidence: `التاريخ اليوم ${now.getDate()} من الشهر ولم يظهر سجل دفع لهذا الالتزام.`,
+      tone: 'amber',
+      action: {
+        label: 'سجليها الآن',
+        type: 'pay_bill',
+        targetId: firstDue.billId,
+      },
+    });
+  }
+
+  // 2. Budget Pace Alerts (budgetUsed% vs monthElapsed%)
+  if (isCurrentRealMonth && now.getDate() >= 4) {
+    const elapsedPct = (now.getDate() / Math.max(1, totalDaysInMonth)) * 100;
+    let fastestPace: {
+      catId: string;
+      catName: string;
+      usedPct: number;
+      paceDelta: number;
+      spent: number;
+      budget: number;
+    } | null = null;
+
+    for (const [catId, spent] of currentCatTotals.entries()) {
+      const budget = categoryBudgets[catId] ?? 0;
+      if (budget <= 0) continue;
+      const usedPct = (spent / budget) * 100;
+      const paceDelta = usedPct - elapsedPct;
+      if (
+        paceDelta >= 20 &&
+        usedPct < 100 &&
+        (!fastestPace || paceDelta > fastestPace.paceDelta)
+      ) {
+        const cat = categoriesMap.get(catId) ?? MISC_CATEGORY;
+        fastestPace = {
+          catId,
+          catName: cat.name,
+          usedPct,
+          paceDelta,
+          spent,
+          budget,
+        };
+      }
+    }
+
+    if (fastestPace) {
+      insights.push({
+        id: `budget_pace_${fastestPace.catId}`,
+        kind: 'budget_pace',
+        title: `وتيرة سريعة في ${fastestPace.catName}`,
+        detail: `استُهلك ${Math.round(fastestPace.usedPct)}% من السقف خلال ${Math.round(elapsedPct)}% فقط من الشهر`,
+        evidence: `أنفقتِ ${mask(fastestPace.spent)} من أصل سقف ${mask(fastestPace.budget)} في ${now.getDate()} يوماً فقط.`,
+        tone: fastestPace.paceDelta >= 35 ? 'rose' : 'amber',
+        action: {
+          label: 'عرض السجل',
+          type: 'filter_category',
+          targetId: fastestPace.catId,
+        },
+      });
+    }
+  }
+
+  // 3. Category vs 3-month historical average (same-period when viewing current month)
+  const prior3Keys = new Set([
+    shiftMonthKey(currentMonthKey, -1),
+    shiftMonthKey(currentMonthKey, -2),
+    shiftMonthKey(currentMonthKey, -3),
+  ]);
+  const maxDayCutoff = isCurrentRealMonth ? now.getDate() : undefined;
+
+  const histCatMonths = new Map<string, Map<string, number>>();
+  for (const tx of allTransactions) {
+    if (!prior3Keys.has(tx.monthKey)) continue;
+    if (tx.type !== 'expense' || tx.categoryId === SAVINGS_CATEGORY_ID) continue;
+    if (maxDayCutoff !== undefined) {
+      const dayNum = Number(toLocalDateKey(tx.timestamp).split('-')[2]);
+      if (dayNum > maxDayCutoff) continue;
+    }
+    const catId = resolveExpenseCategoryId(tx.categoryId, categoriesMap);
+    let mMap = histCatMonths.get(catId);
+    if (!mMap) {
+      mMap = new Map();
+      histCatMonths.set(catId, mMap);
+    }
+    mMap.set(tx.monthKey, (mMap.get(tx.monthKey) ?? 0) + tx.amount);
+  }
+
+  let topSpike: {
+    catId: string;
+    catName: string;
+    pctAbove: number;
+    curAmt: number;
+    histAvg: number;
+    monthCount: number;
+  } | null = null;
+  for (const [catId, curTotal] of currentCatTotals.entries()) {
+    if (curTotal < 100) continue;
+    const mMap = histCatMonths.get(catId);
+    if (!mMap || mMap.size < 2) continue;
+    const avg =
+      Array.from(mMap.values()).reduce((s, v) => s + v, 0) / mMap.size;
+    if (avg <= 0) continue;
+    const pctAbove = Math.round(((curTotal - avg) / avg) * 100);
+    if (pctAbove >= 20 && (!topSpike || pctAbove > topSpike.pctAbove)) {
+      const cat = categoriesMap.get(catId) ?? MISC_CATEGORY;
+      topSpike = {
+        catId,
+        catName: cat.name,
+        pctAbove,
+        curAmt: curTotal,
+        histAvg: Math.round(avg),
+        monthCount: mMap.size,
+      };
+    }
+  }
+
+  if (topSpike) {
+    insights.push({
+      id: 'category_spike',
+      kind: 'category_spike',
+      title: `ارتفاع في بند ${topSpike.catName}`,
+      detail: `أعلى بـ ${topSpike.pctAbove}% من متوسط آخر ${topSpike.monthCount >= 3 ? '3' : 'شهرين'} شهور${isCurrentRealMonth ? ' (نفس الفترة)' : ''} (${mask(topSpike.curAmt)})`,
+      evidence: `الصرف الحالي ${mask(topSpike.curAmt)} مقارنة بمتوسط ${mask(topSpike.histAvg)} في الشهور السابقة.`,
+      tone: 'rose',
+      action: {
+        label: 'عرض السجل',
+        type: 'filter_category',
+        targetId: topSpike.catId,
+      },
+    });
+  }
+
+  // 4. Auto-detected recurring bill candidate
+  const recurringCandidate = detectRecurringCandidates({
+    allTransactions,
+    bills,
+    currentMonthKey,
+  })[0];
+  if (recurringCandidate) {
+    insights.push({
+      id: `recurring_candidate_${recurringCandidate.id}`,
+      kind: 'recurring_candidate',
+      title: `التزام متكرر مقترح: ${recurringCandidate.name}`,
+      detail: `تكرر ${recurringCandidate.monthsCount} شهور بمبلغ ~${mask(recurringCandidate.medianAmount)}`,
+      evidence: `ظهر في ${recurringCandidate.monthsCount} من آخر 4 شهور بمبالغ متقاربة (أيام ${recurringCandidate.typicalStartDay}–${recurringCandidate.typicalEndDay}).`,
+      tone: 'teal',
+      action: {
+        label: 'إضافة كالتزام',
+        type: 'add_recurring_bill',
+        targetId: recurringCandidate.id,
+        payload: {
+          name: recurringCandidate.name,
+          categoryId: recurringCandidate.categoryId,
+          defaultAmount: recurringCandidate.medianAmount,
+        },
+      },
+    });
+  }
+
+  // 5. Data quality: high misc share
+  if (totalSpent >= 500 && miscCount >= 3 && miscSpent / totalSpent >= 0.25) {
+    const miscPct = Math.round((miscSpent / totalSpent) * 100);
+    insights.push({
+      id: 'data_quality_high_misc',
+      kind: 'data_quality',
+      title: `بند الطوارئ والنثريات وصل لـ ${miscPct}%`,
+      detail: 'نقل العمليات لبنودها المخصصة يساعد في دقة التحليل',
+      evidence: `${miscCount} عمليات بإجمالي ${mask(miscSpent)} مسجلة في «طوارئ ونثريات».`,
+      tone: 'amber',
+      action: {
+        label: 'مراجعة البنود',
+        type: 'filter_category',
+        targetId: MISC_CATEGORY.id,
+      },
+    });
+  }
+
+  // 6. Weekday spending rhythm over the last 90 days
+  const ninetyDaysAgoMs = now.getTime() - 90 * 24 * 60 * 60 * 1000;
+  const weekdayTotals = new Array<number>(7).fill(0);
+  const weekdayDateSets = Array.from({ length: 7 }, () => new Set<string>());
+  let recentTxCount = 0;
+
+  for (const tx of allTransactions) {
+    if (tx.type !== 'expense' || tx.categoryId === SAVINGS_CATEGORY_ID) continue;
+    const d = new Date(tx.timestamp);
+    const ms = d.getTime();
+    if (Number.isNaN(ms) || ms < ninetyDaysAgoMs || ms > now.getTime()) continue;
+    const dayIdx = d.getDay();
+    weekdayTotals[dayIdx] += tx.amount;
+    weekdayDateSets[dayIdx].add(toLocalDateKey(tx.timestamp));
+    recentTxCount += 1;
+  }
+
+  const distinctActiveDays = weekdayDateSets.reduce((acc, s) => acc + s.size, 0);
+  if (recentTxCount >= 8 && distinctActiveDays >= 4) {
+    let bestDayIdx = -1;
+    let bestDayAvg = 0;
+    for (let i = 0; i < 7; i++) {
+      const daysCount = weekdayDateSets[i].size;
+      if (daysCount === 0) continue;
+      const avg = weekdayTotals[i] / daysCount;
+      if (avg > bestDayAvg) {
+        bestDayAvg = avg;
+        bestDayIdx = i;
+      }
+    }
+
+    if (bestDayIdx >= 0 && bestDayAvg > 0) {
+      insights.push({
+        id: 'weekday_rhythm',
+        kind: 'weekday_rhythm',
+        title: `إيقاع الأسبوع: يوم ${ARABIC_WEEKDAY_NAMES[bestDayIdx]}`,
+        detail: `أعلى يوم صرف عندك بمتوسط ${mask(Math.round(bestDayAvg))}`,
+        evidence: `محسوب من متوسط أيام ${ARABIC_WEEKDAY_NAMES[bestDayIdx]} النشطة خلال آخر 90 يوماً.`,
+        tone: 'teal',
+      });
+    }
+  }
+
+  // 7. Stale FX rate alert
+  const fxAlert = getStaleFxInsight(exchangeRates, exchangeRateUpdatedAt, now);
+  if (fxAlert) {
+    insights.push(fxAlert);
+  }
+
+  // 8. Offline Hijri seasonality notice
+  const hijriNotice = getHijriSeasonNotice(now, allTransactions);
+  if (hijriNotice) {
+    insights.push(hijriNotice);
+  }
+
+  return insights.slice(0, 10);
+}
+
+export interface PredictedShoppingItem {
+  note: string;
+  categoryId: string;
+  estimatedAmount: number;
+  frequency: number;
+}
+
+export function computePredictedShoppingList(params: {
+  allTransactions: Transaction[];
+  categories: ExpenseCategory[];
+  bills: RecurringBill[];
+  now?: Date;
+}): { items: PredictedShoppingItem[]; estimatedTotal: number } {
+  const { allTransactions, categories, bills, now = new Date() } = params;
+  const validCatIds = new Set(
+    categories.map((c) => c.id).filter((id) => id !== SAVINGS_CATEGORY_ID),
+  );
+  const cutoffMs = now.getTime() - 60 * 24 * 60 * 60 * 1000;
+
+  const grouped = new Map<
+    string,
+    { displayNote: string; categoryId: string; amounts: number[]; latestMs: number }
+  >();
+
+  for (const tx of allTransactions) {
+    if (tx.type !== 'expense' || tx.categoryId === SAVINGS_CATEGORY_ID) continue;
+    if (tx.recurringBillId || bills.some((b) => isTransactionMatchingBill(tx, b))) {
+      continue;
+    }
+    const ms = new Date(tx.timestamp).getTime();
+    if (Number.isNaN(ms) || ms < cutoffMs || ms > now.getTime()) continue;
+    const rawNote = tx.note.trim();
+    const norm = normalizeArabicText(rawNote);
+    if (norm.length < 2) continue;
+    const catId =
+      tx.categoryId && validCatIds.has(tx.categoryId)
+        ? tx.categoryId
+        : MISC_CATEGORY.id;
+
+    const existing = grouped.get(norm);
+    if (existing) {
+      existing.amounts.push(tx.amount);
+      if (ms > existing.latestMs) {
+        existing.latestMs = ms;
+        existing.displayNote = rawNote;
+        existing.categoryId = catId;
+      }
+    } else {
+      grouped.set(norm, {
+        displayNote: rawNote,
+        categoryId: catId,
+        amounts: [tx.amount],
+        latestMs: ms,
+      });
+    }
+  }
+
+  const items: PredictedShoppingItem[] = Array.from(grouped.values())
+    .filter((g) => g.amounts.length >= 2)
+    .sort((a, b) => {
+      if (b.amounts.length !== a.amounts.length) {
+        return b.amounts.length - a.amounts.length;
+      }
+      return b.latestMs - a.latestMs;
+    })
+    .slice(0, 5)
+    .map((g) => {
+      const avg = g.amounts.reduce((s, v) => s + v, 0) / g.amounts.length;
+      return {
+        note: g.displayNote,
+        categoryId: g.categoryId,
+        estimatedAmount: Math.round(avg),
+        frequency: g.amounts.length,
+      };
+    });
+
+  const estimatedTotal = items.reduce((s, it) => s + it.estimatedAmount, 0);
+  return { items, estimatedTotal };
+}
+
+export function computeMonthlyAverageFxRates(
+  monthTransactions: Transaction[],
+): Array<{ currency: string; avgRate: number; count: number }> {
+  const buckets = new Map<string, { weightedTotal: number; foreignTotal: number; count: number }>();
+  for (const tx of monthTransactions) {
+    if (!tx.foreignCurrency || !tx.foreignAmount || !tx.exchangeRate) continue;
+    const prev = buckets.get(tx.foreignCurrency);
+    if (prev) {
+      prev.weightedTotal += tx.amount;
+      prev.foreignTotal += tx.foreignAmount;
+      prev.count += 1;
+    } else {
+      buckets.set(tx.foreignCurrency, {
+        weightedTotal: tx.amount,
+        foreignTotal: tx.foreignAmount,
+        count: 1,
+      });
+    }
+  }
+
+  return Array.from(buckets.entries()).map(([currency, b]) => ({
+    currency,
+    avgRate:
+      b.foreignTotal > 0
+        ? Math.round((b.weightedTotal / b.foreignTotal) * 100) / 100
+        : 0,
+    count: b.count,
+  }));
+}
+````
+
+## `src/utils/classifier.ts`
+
+````ts
+import {
+  SAVINGS_CATEGORY_ID,
+  type ExpenseCategory,
+} from '../constants/categories';
+import type { Transaction, UserClassificationRule } from '../db/database';
+import { normalizeArabicText } from './format';
+
+export interface ClassificationPrediction {
+  categoryId: string;
+  source: 'rule' | 'history' | 'dictionary' | 'bayes';
+  reason: string;
+}
+
+const EGYPTIAN_KEYWORD_RULES: Array<{ categoryId: string; keywords: string[] }> = [
+  {
+    categoryId: 'meat_poultry',
+    keywords: [
+      'فراخ',
+      'فرخه',
+      'بانيه',
+      'وراك',
+      'صدور',
+      'شيش طاووق',
+      'لحمه',
+      'لحوم',
+      'مفروم',
+      'كبده',
+      'سجق',
+      'كفته',
+      'جزار',
+      'جزاره',
+      'سمك',
+      'جمبري',
+      'بيض',
+      'كرتونه بيض',
+      'بطه',
+      'حمام',
+      'رنجه',
+      'فسيخ',
+      'كاليماري',
+      'بوفتيك',
+    ],
+  },
+  {
+    categoryId: 'veg_fruit',
+    keywords: [
+      'طماطم',
+      'قوطه',
+      'بطاطس',
+      'بصل',
+      'توم',
+      'ثوم',
+      'خيار',
+      'كوسه',
+      'باذنجان',
+      'بتنجان',
+      'فلفل',
+      'ملوخيه',
+      'سبانخ',
+      'باميه',
+      'فاصوليا',
+      'بسله',
+      'جزر',
+      'ليمون',
+      'جرجير',
+      'بقدونس',
+      'شبت',
+      'كسبره',
+      'خضار',
+      'خضره',
+      'سوق',
+      'فاكهه',
+      'موز',
+      'تفاح',
+      'برتقال',
+      'برتقان',
+      'عنب',
+      'مانجا',
+      'مانجو',
+      'بطيخ',
+      'فراوله',
+      'جوافه',
+      'رمان',
+      'بلح',
+      'خوخ',
+      'مشمش',
+      'يوسفي',
+      'كانتالوب',
+    ],
+  },
+  {
+    categoryId: 'groceries',
+    keywords: [
+      'بقاله',
+      'سوبر ماركت',
+      'لبن',
+      'حليب',
+      'زبادي',
+      'جبنه',
+      'جبن',
+      'رومي',
+      'شيدر',
+      'زيت',
+      'سمنه',
+      'زبده',
+      'سكر',
+      'شاي',
+      'قهوه',
+      'نسكافيه',
+      'رز',
+      'ارز',
+      'مكرونه',
+      'دقيق',
+      'عدس',
+      'فول',
+      'طعميه',
+      'صلصه',
+      'تونه',
+      'حلاوه',
+      'عسل',
+      'مربي',
+      'عصير',
+      'بيبسي',
+      'شيبسي',
+      'بسكوت',
+      'اندومي',
+      'توابل',
+      'ملح',
+      'كمون',
+      'خل',
+      'طحينه',
+      'لانشون',
+      'بسطرمه',
+    ],
+  },
+  {
+    categoryId: 'bakery',
+    keywords: [
+      'عيش',
+      'فينو',
+      'فرن',
+      'مخبز',
+      'مخبوزات',
+      'باتيه',
+      'كرواسون',
+      'بقسماط',
+      'توست',
+      'فطير',
+      'رقاق',
+      'جلاش',
+      'قرص',
+      'سميط',
+      'كحك',
+    ],
+  },
+  {
+    categoryId: 'bills',
+    keywords: [
+      'فاتوره',
+      'كهرباء',
+      'كارت كهرباء',
+      'ميه',
+      'مياه',
+      'غاز',
+      'انبوبه',
+      'نت',
+      'نت ارضي',
+      'انترنت',
+      'وي',
+      'فودافون',
+      'اورنج',
+      'اتصالات',
+      'شحن',
+      'باقه',
+      'رصيد',
+      'ايجار',
+      'بواب',
+      'تليفون',
+    ],
+  },
+  {
+    categoryId: 'kids_edu',
+    keywords: [
+      'درس',
+      'دروس',
+      'مستر',
+      'ميس',
+      'مس',
+      'مدرسه',
+      'حضانه',
+      'ملزمه',
+      'مذكره',
+      'كراسه',
+      'كشكول',
+      'كتاب',
+      'كتب',
+      'اقلام',
+      'قلم',
+      'ادوات مدرسيه',
+      'باص',
+      'تمرين',
+      'نادي',
+      'جامعه',
+      'كليه',
+      'مصاريف الاولاد',
+    ],
+  },
+  {
+    categoryId: 'health',
+    keywords: [
+      'صيدليه',
+      'دواء',
+      'ادويه',
+      'علاج',
+      'برشام',
+      'فيتامين',
+      'مضاد',
+      'كشف',
+      'دكتور',
+      'طبيب',
+      'مستشفي',
+      'عياده',
+      'تحاليل',
+      'معمل',
+      'اشعه',
+      'سونار',
+      'اسنان',
+      'نظاره',
+    ],
+  },
+  {
+    categoryId: 'transport',
+    keywords: [
+      'توك توك',
+      'توكتوك',
+      'ميكروباص',
+      'مواصلات',
+      'تاكسي',
+      'اوبر',
+      'كريم',
+      'ديدي',
+      'اندرايف',
+      'مترو',
+      'اتوبيس',
+      'قطر',
+      'قطار',
+      'بنزين',
+      'تفويل',
+      'ركنه',
+      'سايس',
+      'توصيله',
+      'مشوار',
+    ],
+  },
+  {
+    categoryId: 'home_supplies',
+    keywords: [
+      'منظفات',
+      'مسحوق',
+      'اريال',
+      'برسيل',
+      'تايد',
+      'اوكسي',
+      'صابون',
+      'بريل',
+      'فيري',
+      'كلور',
+      'ديتول',
+      'معطر',
+      'مناديل',
+      'بامبرز',
+      'حفاضات',
+      'زباله',
+      'لمبه',
+      'سباك',
+      'كهربائي',
+      'نجار',
+      'صيانه',
+      'مواعين',
+      'سلك',
+      'اسفنج',
+    ],
+  },
+  {
+    categoryId: 'clothes',
+    keywords: [
+      'هدوم',
+      'ملابس',
+      'تيشيرت',
+      'بنطلون',
+      'فستان',
+      'جيبه',
+      'عبايه',
+      'طرحه',
+      'جاكيت',
+      'جزمه',
+      'كوتشي',
+      'شوز',
+      'شبشب',
+      'شنطه',
+      'شراب',
+      'كوافير',
+      'حلاق',
+      'برفان',
+      'عطر',
+      'مكياج',
+    ],
+  },
+  {
+    categoryId: 'misc',
+    keywords: [
+      'طوارئ',
+      'نثريات',
+      'هديه',
+      'مجامله',
+      'نقطه',
+      'صدقه',
+      'تبرع',
+      'زكاه',
+      'فسحه',
+      'خروجه',
+      'كافيه',
+      'دليفري',
+      'مطعم',
+    ],
+  },
+];
+
+function tokenizeArabic(normalizedText: string): string[] {
+  return normalizedText
+    .replace(/[^\u0600-\u06FFa-z0-9\s]/g, ' ')
+    .split(/\s+/)
+    .map((t) => t.trim())
+    .filter((t) => t.length >= 2);
+}
+
+function levenshteinDistance(a: string, b: string): number {
+  if (a === b) return 0;
+  const la = a.length;
+  const lb = b.length;
+  if (Math.abs(la - lb) > 2) return 3;
+  const prev = Array.from({ length: lb + 1 }, (_, i) => i);
+  const curr = new Array<number>(lb + 1);
+  for (let i = 1; i <= la; i++) {
+    curr[0] = i;
+    for (let j = 1; j <= lb; j++) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      curr[j] = Math.min(curr[j - 1] + 1, prev[j] + 1, prev[j - 1] + cost);
+    }
+    for (let j = 0; j <= lb; j++) prev[j] = curr[j];
+  }
+  return prev[lb];
+}
+
+export interface ExpenseClassifier {
+  predict: (note: string) => ClassificationPrediction | null;
+}
+
+export function buildExpenseClassifier(
+  transactions: Transaction[],
+  categories: ExpenseCategory[],
+  userRules: UserClassificationRule[] = [],
+): ExpenseClassifier {
+  const validCatIds = new Set(
+    categories
+      .map((c) => c.id)
+      .filter((id) => id !== SAVINGS_CATEGORY_ID),
+  );
+
+  const normalizedUserRules = userRules
+    .filter((r) => validCatIds.has(r.categoryId))
+    .map((r) => ({
+      ...r,
+      normKeyword: normalizeArabicText(r.keyword),
+    }))
+    .filter((r) => r.normKeyword.length >= 2)
+    .sort((a, b) => b.normKeyword.length - a.normKeyword.length);
+
+  // Layer 1: Exact normalized note -> best category (frequency + recency)
+  const exactMap = new Map<string, Map<string, { count: number; latestMs: number }>>();
+  // Layer 3: Naive Bayes token statistics
+  const catDocCounts = new Map<string, number>();
+  const catTokenCounts = new Map<string, Map<string, number>>();
+  const catTotalTokens = new Map<string, number>();
+  const vocab = new Set<string>();
+  let totalDocs = 0;
+
+  for (const tx of transactions) {
+    if (tx.type !== 'expense' || !tx.categoryId) continue;
+    if (!validCatIds.has(tx.categoryId)) continue;
+    const norm = normalizeArabicText(tx.note || '');
+    if (!norm) continue;
+
+    const ms = new Date(tx.timestamp).getTime() || 0;
+    let perCat = exactMap.get(norm);
+    if (!perCat) {
+      perCat = new Map();
+      exactMap.set(norm, perCat);
+    }
+    const prev = perCat.get(tx.categoryId);
+    if (prev) {
+      prev.count += 1;
+      if (ms > prev.latestMs) prev.latestMs = ms;
+    } else {
+      perCat.set(tx.categoryId, { count: 1, latestMs: ms });
+    }
+
+    const tokens = tokenizeArabic(norm);
+    if (tokens.length === 0) continue;
+
+    totalDocs += 1;
+    catDocCounts.set(tx.categoryId, (catDocCounts.get(tx.categoryId) ?? 0) + 1);
+    let tokenMap = catTokenCounts.get(tx.categoryId);
+    if (!tokenMap) {
+      tokenMap = new Map();
+      catTokenCounts.set(tx.categoryId, tokenMap);
+    }
+    for (const tok of tokens) {
+      vocab.add(tok);
+      tokenMap.set(tok, (tokenMap.get(tok) ?? 0) + 1);
+      catTotalTokens.set(
+        tx.categoryId,
+        (catTotalTokens.get(tx.categoryId) ?? 0) + 1,
+      );
+    }
+  }
+
+  // Normalized Egyptian dictionary entries
+  const normalizedDict = EGYPTIAN_KEYWORD_RULES.filter((r) =>
+    validCatIds.has(r.categoryId),
+  ).map((rule) => ({
+    categoryId: rule.categoryId,
+    keywords: rule.keywords.map((k) => normalizeArabicText(k)),
+  }));
+
+  // Also index custom category names/subtitles dynamically
+  const customRules = categories
+    .filter((c) => c.id !== SAVINGS_CATEGORY_ID && validCatIds.has(c.id))
+    .map((c) => ({
+      categoryId: c.id,
+      terms: [
+        ...tokenizeArabic(normalizeArabicText(c.name)),
+        ...tokenizeArabic(normalizeArabicText(c.subtitle)),
+      ].filter((w) => w.length >= 3),
+    }));
+
+  const predict = (rawNote: string): ClassificationPrediction | null => {
+    const norm = normalizeArabicText(rawNote);
+    if (!norm) return null;
+
+    // 0. Explicit user-defined rules (highest priority, transparent)
+    for (const rule of normalizedUserRules) {
+      if (norm.includes(rule.normKeyword)) {
+        return {
+          categoryId: rule.categoryId,
+          source: 'rule',
+          reason: `قاعدتك: «${rule.keyword}»`,
+        };
+      }
+    }
+
+    // 1. Exact user history match (or repeated personal habit)
+    const exactCats = exactMap.get(norm);
+    if (exactCats && exactCats.size > 0) {
+      const sorted = Array.from(exactCats.entries()).sort((a, b) => {
+        if (b[1].count !== a[1].count) return b[1].count - a[1].count;
+        return b[1].latestMs - a[1].latestMs;
+      });
+      return {
+        categoryId: sorted[0][0],
+        source: 'history',
+        reason: `متعلّم من سجلّك (${sorted[0][1].count}×)`,
+      };
+    }
+
+    // 1b. Substring history match if the user used a known repeated label >= 2 times
+    let bestHistSub: {
+      categoryId: string;
+      count: number;
+      len: number;
+      histNote: string;
+    } | null = null;
+    for (const [histNote, perCat] of exactMap.entries()) {
+      if (histNote.length < 3) continue;
+      if (!norm.includes(histNote)) continue;
+      for (const [catId, meta] of perCat.entries()) {
+        if (meta.count < 2) continue;
+        if (
+          !bestHistSub ||
+          histNote.length > bestHistSub.len ||
+          (histNote.length === bestHistSub.len && meta.count > bestHistSub.count)
+        ) {
+          bestHistSub = {
+            categoryId: catId,
+            count: meta.count,
+            len: histNote.length,
+            histNote,
+          };
+        }
+      }
+    }
+    if (bestHistSub) {
+      return {
+        categoryId: bestHistSub.categoryId,
+        source: 'history',
+        reason: `شبه «${bestHistSub.histNote}» من سجلّك`,
+      };
+    }
+
+    const inputTokens = tokenizeArabic(norm);
+
+    // 2. Egyptian Dialect Dictionary (+ custom category names)
+    let bestDictMatch: { categoryId: string; score: number; matchedKw: string } | null =
+      null;
+    for (const rule of normalizedDict) {
+      let score = 0;
+      let matchedKw = '';
+      for (const kw of rule.keywords) {
+        if (kw.includes(' ')) {
+          if (norm.includes(kw)) {
+            score += 3;
+            matchedKw = matchedKw || kw;
+          }
+        } else if (inputTokens.includes(kw)) {
+          score += 2;
+          matchedKw = matchedKw || kw;
+        } else if (kw.length >= 4 && norm.includes(kw)) {
+          score += 1;
+          matchedKw = matchedKw || kw;
+        }
+      }
+      if (score > 0 && (!bestDictMatch || score > bestDictMatch.score)) {
+        bestDictMatch = { categoryId: rule.categoryId, score, matchedKw };
+      }
+    }
+    if (bestDictMatch) {
+      return {
+        categoryId: bestDictMatch.categoryId,
+        source: 'dictionary',
+        reason: `كلمة «${bestDictMatch.matchedKw}»`,
+      };
+    }
+
+    // 2b. Check custom category name/subtitle tokens
+    for (const cr of customRules) {
+      const hit = cr.terms.find((t) => inputTokens.includes(t));
+      if (hit) {
+        return {
+          categoryId: cr.categoryId,
+          source: 'dictionary',
+          reason: `تطابق اسم البند «${hit}»`,
+        };
+      }
+    }
+
+    // 3. Lightweight Multinomial Naive Bayes on user's past vocabulary
+    if (totalDocs >= 3 && vocab.size > 0 && inputTokens.length > 0) {
+      const knownTokens = inputTokens.filter((t) => vocab.has(t));
+      if (knownTokens.length === 0) return null;
+
+      const vocabSize = vocab.size;
+      const scored: Array<{ catId: string; logProb: number }> = [];
+
+      for (const [catId, docCount] of catDocCounts.entries()) {
+        let logProb = Math.log(docCount / totalDocs);
+        const tokenMap = catTokenCounts.get(catId);
+        const denom = (catTotalTokens.get(catId) ?? 0) + vocabSize;
+        for (const tok of knownTokens) {
+          const count = tokenMap?.get(tok) ?? 0;
+          logProb += Math.log((count + 1) / denom);
+        }
+        scored.push({ catId, logProb });
+      }
+
+      scored.sort((a, b) => b.logProb - a.logProb);
+      if (scored.length === 1) {
+        return {
+          categoryId: scored[0].catId,
+          source: 'bayes',
+          reason: `تعلّم إحصائي من كلماتك`,
+        };
+      }
+      if (scored.length >= 2 && scored[0].logProb - scored[1].logProb >= 0.35) {
+        return {
+          categoryId: scored[0].catId,
+          source: 'bayes',
+          reason: `تعلّم إحصائي من «${knownTokens[0]}»`,
+        };
+      }
+    }
+
+    // 4. Lightweight fuzzy typo match (Levenshtein <= 1 for 4+ char tokens) against dictionary
+    for (const tok of inputTokens) {
+      if (tok.length < 4) continue;
+      for (const rule of normalizedDict) {
+        for (const kw of rule.keywords) {
+          if (kw.includes(' ') || kw.length < 4) continue;
+          if (levenshteinDistance(tok, kw) <= 1) {
+            return {
+              categoryId: rule.categoryId,
+              source: 'dictionary',
+              reason: `تطابق قريب مع «${kw}»`,
+            };
+          }
+        }
+      }
+    }
+
+    return null;
+  };
+
+  return { predict };
+}
+````
+
+## `src/utils/guards.ts`
+
+````ts
+import {
+  MISC_CATEGORY,
+  SAVINGS_CATEGORY_ID,
+} from '../constants/categories';
+import type { Transaction } from '../db/database';
+
+export interface DuplicateExpenseWarning {
+  matchedTx: Transaction;
+  minutesAgo: number;
+}
+
+export function checkDuplicateExpense(params: {
+  amount: number;
+  categoryId: string;
+  note?: string;
+  timestampIso: string;
+  recentTransactions: Transaction[];
+  excludeTxId?: number;
+  windowMinutes?: number;
+}): DuplicateExpenseWarning | null {
+  const {
+    amount,
+    categoryId,
+    note,
+    timestampIso,
+    recentTransactions,
+    excludeTxId,
+    windowMinutes = 10,
+  } = params;
+
+  const targetMs = new Date(timestampIso).getTime();
+  if (Number.isNaN(targetMs)) return null;
+  const maxDeltaMs = windowMinutes * 60 * 1000;
+  const normalizedTargetNote = note?.trim().toLowerCase() ?? '';
+
+  let closest: { tx: Transaction; deltaMs: number } | null = null;
+
+  for (const tx of recentTransactions) {
+    if (excludeTxId !== undefined && tx.id === excludeTxId) continue;
+    if (tx.type !== 'expense' || tx.categoryId !== categoryId) continue;
+    if (Math.abs(tx.amount - amount) > 0.01) continue;
+
+    const txMs = new Date(tx.timestamp).getTime();
+    if (Number.isNaN(txMs)) continue;
+    const deltaMs = Math.abs(targetMs - txMs);
+    if (deltaMs > maxDeltaMs) continue;
+
+    // If both transactions have explicit, clearly different notes outside a 2-minute double-tap window, skip false positive
+    const txNoteNorm = tx.note.trim().toLowerCase();
+    if (
+      normalizedTargetNote &&
+      txNoteNorm &&
+      normalizedTargetNote !== txNoteNorm &&
+      !normalizedTargetNote.includes(txNoteNorm) &&
+      !txNoteNorm.includes(normalizedTargetNote) &&
+      deltaMs > 2 * 60 * 1000
+    ) {
+      continue;
+    }
+
+    if (!closest || deltaMs < closest.deltaMs) {
+      closest = { tx, deltaMs };
+    }
+  }
+
+  if (!closest) return null;
+
+  return {
+    matchedTx: closest.tx,
+    minutesAgo: Math.max(1, Math.round(closest.deltaMs / 60000)),
+  };
+}
+
+export interface AmountAnomalyWarning {
+  medianAmount: number;
+  ratio: number;
+}
+
+export function checkAmountAnomaly(params: {
+  amount: number;
+  categoryId: string;
+  historicalTransactions: Transaction[];
+  excludeTxId?: number;
+  multiplier?: number;
+  minSamples?: number;
+}): AmountAnomalyWarning | null {
+  const {
+    amount,
+    categoryId,
+    historicalTransactions,
+    excludeTxId,
+    multiplier = 3,
+    minSamples = 4,
+  } = params;
+
+  if (
+    amount < 100 ||
+    categoryId === SAVINGS_CATEGORY_ID ||
+    categoryId === MISC_CATEGORY.id
+  ) {
+    return null;
+  }
+
+  const samples: number[] = [];
+  for (const tx of historicalTransactions) {
+    if (excludeTxId !== undefined && tx.id === excludeTxId) continue;
+    if (tx.type !== 'expense' || tx.categoryId !== categoryId) continue;
+    if (tx.amount > 0) samples.push(tx.amount);
+  }
+
+  if (samples.length < minSamples) return null;
+
+  samples.sort((a, b) => a - b);
+  const mid = Math.floor(samples.length / 2);
+  const medianAmount =
+    samples.length % 2 === 1
+      ? samples[mid]
+      : (samples[mid - 1] + samples[mid]) / 2;
+
+  if (medianAmount <= 0) return null;
+
+  const ratio = amount / medianAmount;
+  if (ratio < multiplier) return null;
+
+  return {
+    medianAmount: Math.round(medianAmount * 100) / 100,
+    ratio: Math.round(ratio * 10) / 10,
+  };
+}
+
+export interface FxRateDriftWarning {
+  savedRate: number;
+  diffPercent: number;
+}
+
+export function checkFxRateDrift(params: {
+  foreignCurrency: string;
+  primaryCurrencyCode: string;
+  exchangeRate: number;
+  savedRates: Record<string, number>;
+  thresholdRatio?: number;
+}): FxRateDriftWarning | null {
+  const {
+    foreignCurrency,
+    primaryCurrencyCode,
+    exchangeRate,
+    savedRates,
+    thresholdRatio = 0.15,
+  } = params;
+
+  const rateKey = `${foreignCurrency}->${primaryCurrencyCode}`;
+  const savedRate = savedRates[rateKey];
+  if (!savedRate || savedRate <= 0 || exchangeRate <= 0) return null;
+
+  const diffRatio = Math.abs(exchangeRate - savedRate) / savedRate;
+  if (diffRatio <= thresholdRatio) return null;
+
+  return {
+    savedRate,
+    diffPercent: Math.round(diffRatio * 100),
+  };
+}
+````
+
+## `src/utils/egyptianParser.ts`
+
+````ts
+import {
+  MISC_CATEGORY,
+  PAYMENT_METHODS,
+  SAVINGS_CATEGORY_ID,
+  type ExpenseCategory,
+} from '../constants/categories';
+import type { RecurringBill, TransactionType } from '../db/database';
+import type { ExpenseClassifier } from './classifier';
+import { normalizeArabicText, normalizeNumericInput } from './format';
+
+export interface ParsedExpenseItem {
+  id: string;
+  type: TransactionType;
+  note: string;
+  amount: number;
+  categoryId: string;
+  paymentMethod?: string;
+  predictionSource: 'rule' | 'history' | 'dictionary' | 'bayes' | 'fallback';
+  predictionReason?: string;
+  timestampIso?: string;
+  dateLabel?: string;
+  recurringBillId?: string;
+  matchedBillName?: string;
+  foreignAmount?: number;
+  foreignCurrency?: string;
+  exchangeRate?: number;
+}
+
+const FX_CURRENCY_ALIASES: Array<{ regex: RegExp; code: string }> = [
+  { regex: /(?:ريال\s*سعودي|ريال|ر\.س)/, code: 'SAR' },
+  { regex: /(?:دولار|USD|\$)/i, code: 'USD' },
+  { regex: /(?:درهم\s*اماراتي|درهم|د\.إ)/, code: 'AED' },
+  { regex: /(?:دينار\s*كويتي|دينار|د\.ك)/, code: 'KWD' },
+  { regex: /(?:يورو|EUR|€)/i, code: 'EUR' },
+];
+
+const SINGLE_NUM_WORDS: Record<string, number> = {
+  واحد: 1,
+  واحده: 1,
+  اتنين: 2,
+  اثنين: 2,
+  تلاته: 3,
+  ثلاثه: 3,
+  تلات: 3,
+  ثلاث: 3,
+  اربعه: 4,
+  اربع: 4,
+  خمسه: 5,
+  خمس: 5,
+  سته: 6,
+  ست: 6,
+  سبعه: 7,
+  سبع: 7,
+  تمانيه: 8,
+  ثمانيه: 8,
+  تمن: 8,
+  ثمان: 8,
+  تسعه: 9,
+  تسع: 9,
+  عشره: 10,
+  عشر: 10,
+  حداشر: 11,
+  احدعشر: 11,
+  اتناشر: 12,
+  اثناشر: 12,
+  تلتاشر: 13,
+  ثلاثهعشر: 13,
+  اربعتاشر: 14,
+  خمستاشر: 15,
+  ستاشر: 16,
+  سبعتاشر: 17,
+  تمنتاشر: 18,
+  تسعتاشر: 19,
+};
+
+const TENS_WORDS: Record<string, number> = {
+  عشرين: 20,
+  تلاتين: 30,
+  ثلاثين: 30,
+  اربعين: 40,
+  خمسين: 50,
+  ستين: 60,
+  سبعين: 70,
+  تمانين: 80,
+  ثمانين: 80,
+  تسعين: 90,
+};
+
+const HUNDREDS_WORDS: Record<string, number> = {
+  ميه: 100,
+  مائه: 100,
+  ميتين: 200,
+  مائتين: 200,
+  تلتميه: 300,
+  تلاتميه: 300,
+  ثلاثمائه: 300,
+  ربعميه: 400,
+  اربعميه: 400,
+  اربعمائه: 400,
+  خمسميه: 500,
+  خمسمائه: 500,
+  ستميه: 600,
+  ستمائه: 600,
+  سبعميه: 700,
+  سبعمائه: 700,
+  تمنميه: 800,
+  تمانميه: 800,
+  ثمانمائه: 800,
+  تسعميه: 900,
+  تسعمائه: 900,
+};
+
+const THOUSANDS_WORDS: Record<string, number> = {
+  الف: 1000,
+  الفين: 2000,
+  الاف: 1000,
+  تلاف: 1000,
+};
+
+const FRACTION_WORDS: Record<string, number> = {
+  ونص: 0.5,
+  ونصف: 0.5,
+  نص: 0.5,
+  وربع: 0.25,
+  ربع: 0.25,
+};
+
+const CURRENCY_STOPWORDS = new Set(['جنيه', 'جنيهات', 'ج', 'جم', 'ج.م', 'قرش']);
+const PRICE_MARKERS = new Set(['ب', 'بـ', 'بمبلغ', 'سعر', 'تمن', 'تمنه', 'تمنها', 'على', 'علي', 'حوالي']);
+
+const FILLER_PREFIX_REGEX =
+  /^(?:و\s*|(?:ثم|كمان|برضو|جبت|اشتريت|دفعت|صرفنا|صرفت|عملت|خدت|طلعت|حاسبت(?:\s+على)?)(?:\s+|$))+/g;
+
+function normalizeTokenForNumber(token: string): string {
+  return normalizeArabicText(token).replace(/[^\u0600-\u06FF0-9.]/g, '');
+}
+
+function parseArabicNumberSequence(
+  rawTokens: string[],
+  startIdx: number,
+  prevNormToken: string,
+): { value: number; consumed: number } | null {
+  let idx = startIdx;
+  let total = 0;
+  let hasBigNumber = false;
+  let hasDigit = false;
+  let consumed = 0;
+
+  while (idx < rawTokens.length) {
+    const raw = rawTokens[idx];
+    const strippedLeadingWaw =
+      idx > startIdx && raw.startsWith('و') && raw.length > 1
+        ? raw.slice(1)
+        : raw;
+
+    const normWithWaw = normalizeTokenForNumber(raw);
+    const norm = normalizeTokenForNumber(strippedLeadingWaw);
+
+    // Handle "ونص" / "وربع" after a number
+    if (idx > startIdx && (normWithWaw === 'ونص' || normWithWaw === 'ونصف' || normWithWaw === 'وربع' || norm === 'نص' || norm === 'نصف' || norm === 'ربع')) {
+      const frac = normWithWaw.includes('ربع') || norm === 'ربع' ? 0.25 : 0.5;
+      if (total >= 1000 && total % 1000 === 0) {
+        total += frac * 1000;
+      } else {
+        total += frac;
+      }
+      consumed += 1;
+      idx += 1;
+      continue;
+    }
+
+    // Plain numeric token inside a phrase (e.g. "200 ونص")
+    const numericCandidate = normalizeNumericInput(strippedLeadingWaw);
+    if (/^\d+(\.\d+)?$/.test(numericCandidate) && idx === startIdx) {
+      total += Number.parseFloat(numericCandidate);
+      hasDigit = true;
+      consumed += 1;
+      idx += 1;
+      continue;
+    }
+
+    // Check thousands like "تلات تلاف" or "خمس الاف"
+    if (
+      idx + 1 < rawTokens.length &&
+      SINGLE_NUM_WORDS[norm] !== undefined &&
+      THOUSANDS_WORDS[normalizeTokenForNumber(rawTokens[idx + 1])] === 1000
+    ) {
+      total += SINGLE_NUM_WORDS[norm] * 1000;
+      hasBigNumber = true;
+      consumed += 2;
+      idx += 2;
+      continue;
+    }
+
+    if (norm === 'الف' || norm === 'الفين') {
+      total += THOUSANDS_WORDS[norm];
+      hasBigNumber = true;
+      consumed += 1;
+      idx += 1;
+      continue;
+    }
+
+    if (HUNDREDS_WORDS[norm] !== undefined) {
+      total += HUNDREDS_WORDS[norm];
+      hasBigNumber = true;
+      consumed += 1;
+      idx += 1;
+      continue;
+    }
+
+    if (TENS_WORDS[norm] !== undefined) {
+      total += TENS_WORDS[norm];
+      hasBigNumber = true;
+      consumed += 1;
+      idx += 1;
+      continue;
+    }
+
+    if (SINGLE_NUM_WORDS[norm] !== undefined) {
+      // Only treat single-digit words as price numbers if preceded by price marker,
+      // part of a larger number, or followed by currency/fraction word
+      const nextNorm =
+        idx + 1 < rawTokens.length
+          ? normalizeTokenForNumber(rawTokens[idx + 1])
+          : '';
+      const isMarked =
+        PRICE_MARKERS.has(prevNormToken) ||
+        CURRENCY_STOPWORDS.has(nextNorm) ||
+        FRACTION_WORDS[nextNorm] !== undefined ||
+        hasBigNumber ||
+        (idx + 1 < rawTokens.length &&
+          TENS_WORDS[normalizeTokenForNumber(rawTokens[idx + 1].replace(/^و/, ''))] !== undefined);
+      if (!isMarked) break;
+
+      total += SINGLE_NUM_WORDS[norm];
+      consumed += 1;
+      idx += 1;
+      continue;
+    }
+
+    break;
+  }
+
+  if (consumed === 0 || total <= 0) return null;
+  if (!hasBigNumber && !hasDigit && consumed === 1) {
+    const nextNorm =
+      idx < rawTokens.length ? normalizeTokenForNumber(rawTokens[idx]) : '';
+    if (!PRICE_MARKERS.has(prevNormToken) && !CURRENCY_STOPWORDS.has(nextNorm)) {
+      return null;
+    }
+  }
+
+  return { value: Math.round(total * 100) / 100, consumed };
+}
+
+export function normalizeEgyptianSpokenText(rawText: string): string {
+  // Normalize Arabic/Persian digits first (keeping spaces and words intact)
+  let text = rawText.replace(/[٠-٩]/g, (d) =>
+    String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)),
+  );
+  text = text.replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)));
+  text = text.replace(/٫/g, '.');
+  // Detach "بـ" or "ب" prefix stuck to a digit (e.g. "ب220" or "بـ220" -> "بـ 220")
+  text = text.replace(/(^|\s)بـ?(\d+(?:\.\d+)?)/g, '$1بـ $2');
+  // Detach leading "و" stuck to a digit? Usually not needed, e.g. "و20" -> "و 20"
+  text = text.replace(/(^|\s)و(\d+(?:\.\d+)?)/g, '$1و $2');
+
+  const lines = text.split(/\n+/);
+  const convertedLines = lines.map((line) => {
+    const tokens = line.trim().split(/\s+/).filter(Boolean);
+    const out: string[] = [];
+    let i = 0;
+    while (i < tokens.length) {
+      const prevNorm = i > 0 ? normalizeTokenForNumber(tokens[i - 1]) : '';
+      const parsed = parseArabicNumberSequence(tokens, i, prevNorm);
+      if (parsed && parsed.consumed > 0) {
+        out.push(String(parsed.value));
+        i += parsed.consumed;
+      } else {
+        out.push(tokens[i]);
+        i += 1;
+      }
+    }
+    return out.join(' ');
+  });
+
+  return convertedLines.join('\n');
+}
+
+function cleanParsedNote(rawNote: string): string {
+  let s = rawNote.trim();
+  // Strip currency words at start/end
+  s = s.replace(/(?:^|\s)(?:جنيهات|جنيه|ج\.م|جم|قرش)(?=\s|$)/g, ' ');
+  // Strip trailing/leading price markers
+  s = s.replace(/(?:\s|^)(?:بـ|ب|بمبلغ|سعر|تمنه|تمنها|تمن|حوالي|بس|فقط)\s*$/g, '');
+  s = s.replace(/^\s*(?:بـ|ب|على|في)\s+/g, '');
+  // Strip leading Egyptian action verbs and conjunctions
+  let prev = '';
+  while (prev !== s) {
+    prev = s;
+    s = s.replace(FILLER_PREFIX_REGEX, '').trim();
+  }
+  s = s.replace(/[،,.;:]+$/g, '').replace(/^[،,.;:]+/g, '').trim();
+  return s;
+}
+
+interface PriceSpan {
+  start: number;
+  end: number;
+  amount: number;
+  hasExplicitMarker: boolean;
+}
+
+function findPriceSpansInClause(clause: string): PriceSpan[] {
+  const spans: PriceSpan[] = [];
+  // Matches optional marker + number + optional currency
+  const regex =
+    /(?:^|(?<=\s))(?:(بـ|ب|بمبلغ|سعر|تمنه|تمنها|على|حوالي)\s+)?(\d+(?:,\d{3})*(?:\.\d+)?)\s*(جنيهات|جنيه|ج\.م|جم|ج)?(?=\s|$|[،,])/g;
+
+  let m: RegExpExecArray | null;
+  while ((m = regex.exec(clause)) !== null) {
+    const numStr = m[2].replace(/,/g, '');
+    const amount = Math.round(Number.parseFloat(numStr) * 100) / 100;
+    if (!Number.isFinite(amount) || amount <= 0) continue;
+
+    spans.push({
+      start: m.index,
+      end: m.index + m[0].length,
+      amount,
+      hasExplicitMarker: Boolean(m[1] || m[3]),
+    });
+  }
+
+  return spans;
+}
+
+function parseSingleClause(clause: string): Array<{ note: string; amount: number }> {
+  const trimmed = clause.trim();
+  if (!trimmed) return [];
+
+  const spans = findPriceSpansInClause(trimmed);
+  if (spans.length === 0) return [];
+
+  // Filter out likely quantity numbers when an explicit price span exists right after
+  // e.g. "2 كيلو طماطم بـ 50" -> keep "بـ 50", ignore "2"
+  const filteredSpans: PriceSpan[] = [];
+  for (let i = 0; i < spans.length; i++) {
+    const cur = spans[i];
+    const next = spans[i + 1];
+    if (
+      !cur.hasExplicitMarker &&
+      next &&
+      next.hasExplicitMarker &&
+      cur.amount <= 20
+    ) {
+      const between = trimmed.slice(cur.end, next.start).trim();
+      const betweenWords = between.split(/\s+/).filter(Boolean);
+      // If no conjunction "و" separating another item between cur and next, cur is a quantity
+      if (
+        betweenWords.length > 0 &&
+        betweenWords.length <= 4 &&
+        !betweenWords.some((w) => w === 'و' || w.startsWith('و'))
+      ) {
+        continue;
+      }
+    }
+    filteredSpans.push(cur);
+  }
+
+  if (filteredSpans.length === 0) return [];
+
+  // Detect "amount before item" order when the first span has no item text before it
+  const beforeFirstClean = cleanParsedNote(trimmed.slice(0, filteredSpans[0].start));
+  const amountFirstOrder = beforeFirstClean.length === 0;
+
+  const items: Array<{ note: string; amount: number }> = [];
+
+  if (amountFirstOrder) {
+    for (let i = 0; i < filteredSpans.length; i++) {
+      const cur = filteredSpans[i];
+      const nextStart =
+        i + 1 < filteredSpans.length ? filteredSpans[i + 1].start : trimmed.length;
+      const rawNote = trimmed.slice(cur.end, nextStart);
+      const note = cleanParsedNote(rawNote) || 'مصروف';
+      items.push({ note, amount: cur.amount });
+    }
+  } else {
+    let cursor = 0;
+    for (let i = 0; i < filteredSpans.length; i++) {
+      const cur = filteredSpans[i];
+      const rawNote = trimmed.slice(cursor, cur.start);
+      const note = cleanParsedNote(rawNote) || 'مصروف';
+      items.push({ note, amount: cur.amount });
+      cursor = cur.end;
+    }
+  }
+
+  return items;
+}
+
+function extractRelativeDate(
+  clause: string,
+  now: Date,
+): { cleaned: string; timestampIso?: string; dateLabel?: string } {
+  const twoDaysRegex = /(?:^|\s)(?:اول\s+امبارح|أول\s+امبارح|أول\s+أمس)(?=\s|$|[،,])/g;
+  if (twoDaysRegex.test(clause)) {
+    const d = new Date(now);
+    d.setDate(d.getDate() - 2);
+    return {
+      cleaned: clause.replace(twoDaysRegex, ' ').trim(),
+      timestampIso: d.toISOString(),
+      dateLabel: 'أول أمس',
+    };
+  }
+
+  const yesterdayRegex = /(?:^|\s)(?:امبارح|أمس|البارحه)(?=\s|$|[،,])/g;
+  if (yesterdayRegex.test(clause)) {
+    const d = new Date(now);
+    d.setDate(d.getDate() - 1);
+    return {
+      cleaned: clause.replace(yesterdayRegex, ' ').trim(),
+      timestampIso: d.toISOString(),
+      dateLabel: 'أمس',
+    };
+  }
+
+  const todayRegex = /(?:^|\s)(?:النهارده|النهاردة|اليوم)(?=\s|$|[،,])/g;
+  if (todayRegex.test(clause)) {
+    return {
+      cleaned: clause.replace(todayRegex, ' ').trim(),
+    };
+  }
+
+  return { cleaned: clause };
+}
+
+function extractInlineFxClause(clause: string): {
+  note: string;
+  amount: number;
+  foreignAmount: number;
+  foreignCurrency: string;
+  exchangeRate: number;
+} | null {
+  const fxPattern =
+    /(\d+(?:\.\d+)?)\s*(ريال\s*سعودي|ريال|ر\.س|دولار|USD|\$|درهم\s*اماراتي|درهم|د\.إ|دينار\s*كويتي|دينار|د\.ك|يورو|EUR|€)\s*(?:بسعر|سعر|على|علي|بـ|ب|×|x)\s*(\d+(?:\.\d+)?)/i;
+  const match = fxPattern.exec(clause);
+  if (!match) return null;
+
+  const foreignAmount = Math.round(Number.parseFloat(match[1]) * 100) / 100;
+  const exchangeRate = Math.round(Number.parseFloat(match[3]) * 10000) / 10000;
+  if (
+    !Number.isFinite(foreignAmount) ||
+    foreignAmount <= 0 ||
+    !Number.isFinite(exchangeRate) ||
+    exchangeRate <= 0
+  ) {
+    return null;
+  }
+
+  const currencyToken = match[2];
+  const matchedCur = FX_CURRENCY_ALIASES.find((c) => c.regex.test(currencyToken));
+  if (!matchedCur) return null;
+
+  const primaryAmount = Math.round(foreignAmount * exchangeRate * 100) / 100;
+  const leftoverText = `${clause.slice(0, match.index)} ${clause.slice(match.index + match[0].length)}`;
+  const cleanedNote =
+    cleanParsedNote(leftoverText) ||
+    `تحويل ${foreignAmount} ${currencyToken.trim()}`;
+
+  return {
+    note: cleanedNote,
+    amount: primaryAmount,
+    foreignAmount,
+    foreignCurrency: matchedCur.code,
+    exchangeRate,
+  };
+}
+
+function matchRecurringBillByNote(
+  note: string,
+  recurringBills: RecurringBill[],
+): RecurringBill | undefined {
+  const normNote = normalizeArabicText(note);
+  if (!normNote) return undefined;
+  for (const bill of recurringBills) {
+    const normBill = normalizeArabicText(bill.name);
+    if (!normBill) continue;
+    if (normNote.includes(normBill)) return bill;
+    // Match main significant tokens (e.g. "نت" -> "نت ارضي", "كهرباء" -> "فاتوره كهرباء")
+    const billTokens = normBill
+      .split(/\s+/)
+      .filter((t) => t.length >= 2 && t !== 'فاتوره' && t !== 'ارضي' && t !== 'الاولاد');
+    if (
+      billTokens.length > 0 &&
+      billTokens.some((tok) => normNote.split(/\s+/).includes(tok))
+    ) {
+      return bill;
+    }
+  }
+  return undefined;
+}
+
+function detectIncomeClause(clause: string): {
+  isIncome: boolean;
+  paymentMethod: string;
+  cleaned: string;
+} {
+  const norm = normalizeArabicText(clause);
+  const incomeTriggers = [
+    'استلمت',
+    'وصلني',
+    'قبضت',
+    'جالي',
+    'تحويل داخل',
+    'اتحولي',
+    'اضافه رصيد',
+    'مصروف الشهر وصل',
+    'مصروف الاسبوع وصل',
+  ];
+  const isIncome = incomeTriggers.some((t) => norm.includes(t));
+  if (!isIncome) {
+    return { isIncome: false, paymentMethod: PAYMENT_METHODS[0], cleaned: clause };
+  }
+
+  let paymentMethod: string = PAYMENT_METHODS[0];
+  if (norm.includes('انستاباي') || norm.includes('instapay')) {
+    paymentMethod = PAYMENT_METHODS[1];
+  } else if (norm.includes('فودافون كاش') || norm.includes('محفظه')) {
+    paymentMethod = PAYMENT_METHODS[2];
+  } else if (norm.includes('تحويل بنكي') || norm.includes('بنك')) {
+    paymentMethod = PAYMENT_METHODS[3];
+  }
+
+  const cleaned = clause
+    .replace(
+      /(?:^|\s)(?:استلمت|وصلني|قبضت|جالي|اتحولي|تحويل\s+داخل)(?=\s|$)/g,
+      ' ',
+    )
+    .trim();
+
+  return { isIncome: true, paymentMethod, cleaned: cleaned || clause };
+}
+
+export function parseEgyptianExpenseText(params: {
+  rawText: string;
+  categories: ExpenseCategory[];
+  classifier?: ExpenseClassifier;
+  recurringBills?: RecurringBill[];
+  now?: Date;
+}): ParsedExpenseItem[] {
+  const {
+    rawText,
+    categories,
+    classifier,
+    recurringBills = [],
+    now = new Date(),
+  } = params;
+  if (!rawText.trim()) return [];
+
+  const normalized = normalizeEgyptianSpokenText(rawText);
+  // Split by newlines, commas (non-numeric), or explicit mixed action-verb boundaries ("وصرفت", "واستلمت", ...)
+  const clauses = normalized
+    .split(
+      /\n+|،|(?<!\d),(?!\d)|\s+(?=و(?:صرفت|صرفنا|دفعت|جبت|اشتريت|استلمت|وصلني|قبضت|جالي|اتحولي)(?:\s|$))/,
+    )
+    .map((c) => c.trim())
+    .filter(Boolean);
+
+  const fallbackCategoryId =
+    categories.find((c) => c.id !== SAVINGS_CATEGORY_ID)?.id ?? MISC_CATEGORY.id;
+
+  const results: ParsedExpenseItem[] = [];
+  let idx = 0;
+
+  for (const rawClause of clauses) {
+    const { cleaned: dateStripped, timestampIso, dateLabel } = extractRelativeDate(
+      rawClause,
+      now,
+    );
+    const { isIncome, paymentMethod, cleaned: clause } =
+      detectIncomeClause(dateStripped);
+
+    const fxParsed = extractInlineFxClause(clause);
+    if (fxParsed) {
+      if (isIncome) {
+        results.push({
+          id: `parsed_${idx++}_${Date.now()}`,
+          type: 'income',
+          note: fxParsed.note || 'استلام مصروف',
+          amount: fxParsed.amount,
+          categoryId: fallbackCategoryId,
+          paymentMethod,
+          predictionSource: 'fallback',
+          timestampIso,
+          dateLabel,
+          foreignAmount: fxParsed.foreignAmount,
+          foreignCurrency: fxParsed.foreignCurrency,
+          exchangeRate: fxParsed.exchangeRate,
+        });
+        continue;
+      }
+
+      const matchedBill = matchRecurringBillByNote(fxParsed.note, recurringBills);
+      const prediction = classifier?.predict(fxParsed.note);
+      const targetCatId =
+        matchedBill && categories.some((c) => c.id === matchedBill.categoryId)
+          ? matchedBill.categoryId
+          : prediction && categories.some((c) => c.id === prediction.categoryId)
+            ? prediction.categoryId
+            : fallbackCategoryId;
+
+      results.push({
+        id: `parsed_${idx++}_${Date.now()}`,
+        type: 'expense',
+        note: fxParsed.note,
+        amount: fxParsed.amount,
+        categoryId: targetCatId,
+        predictionSource: prediction ? prediction.source : 'fallback',
+        predictionReason: prediction?.reason,
+        timestampIso,
+        dateLabel,
+        recurringBillId: matchedBill?.id,
+        matchedBillName: matchedBill?.name,
+        foreignAmount: fxParsed.foreignAmount,
+        foreignCurrency: fxParsed.foreignCurrency,
+        exchangeRate: fxParsed.exchangeRate,
+      });
+      continue;
+    }
+
+    const parsedPairs = parseSingleClause(clause);
+    for (const pair of parsedPairs) {
+      if (isIncome) {
+        results.push({
+          id: `parsed_${idx++}_${Date.now()}`,
+          type: 'income',
+          note: pair.note === 'مصروف' ? 'استلام رصيد' : pair.note,
+          amount: pair.amount,
+          categoryId: fallbackCategoryId,
+          paymentMethod,
+          predictionSource: 'fallback',
+          timestampIso,
+          dateLabel,
+        });
+        continue;
+      }
+
+      const matchedBill = matchRecurringBillByNote(pair.note, recurringBills);
+      const prediction = classifier?.predict(pair.note);
+      const validCategoryId =
+        matchedBill && categories.some((c) => c.id === matchedBill.categoryId)
+          ? matchedBill.categoryId
+          : prediction && categories.some((c) => c.id === prediction.categoryId)
+            ? prediction.categoryId
+            : fallbackCategoryId;
+
+      results.push({
+        id: `parsed_${idx++}_${Date.now()}`,
+        type: 'expense',
+        note: pair.note,
+        amount: pair.amount,
+        categoryId: validCategoryId,
+        predictionSource: prediction ? prediction.source : 'fallback',
+        predictionReason: matchedBill
+          ? `مطابقة التزام: ${matchedBill.name}`
+          : prediction?.reason,
+        timestampIso,
+        dateLabel,
+        recurringBillId: matchedBill?.id,
+        matchedBillName: matchedBill?.name,
+      });
+    }
+  }
+
+  return results;
+}
+````
+
+## `src/utils/naturalSearch.ts`
+
+````ts
+import {
+  SAVINGS_CATEGORY_ID,
+  type ExpenseCategory,
+} from '../constants/categories';
+import type { Transaction } from '../db/database';
+import type { ExpenseClassifier } from './classifier';
+import {
+  getCurrentMonthKey,
+  normalizeArabicText,
+  shiftMonthKey,
+} from './format';
+import { resolveExpenseCategoryId } from './summary';
+
+export interface NaturalQueryAnswer {
+  query: string;
+  topicLabel: string;
+  periodLabel: string;
+  totalSpent: number;
+  count: number;
+  matchedTransactionIds: number[];
+  previousTotal: number | null;
+  filterMode: 'category' | 'keyword' | 'all';
+}
+
+const QUESTION_TRIGGERS = [
+  'صرفنا كام',
+  'دفعت كام',
+  'صرفت كام',
+  'اتصرف كام',
+  'كام على',
+  'كام علي',
+  'كام في',
+  'اجمالي',
+  'مجموع',
+  'مصاريف',
+  'كم صرفنا',
+  'كم دفعت',
+];
+
+type QueryRange =
+  | 'this_month'
+  | 'last_month'
+  | 'last_3_months'
+  | 'last_6_months'
+  | 'this_year'
+  | 'all_time';
+
+function getMonthKeysForRange(
+  range: QueryRange,
+  currentMonthKey: string,
+): Set<string> | null {
+  if (range === 'all_time') return null;
+  if (range === 'this_month') return new Set([currentMonthKey]);
+  if (range === 'last_month') return new Set([shiftMonthKey(currentMonthKey, -1)]);
+  if (range === 'last_3_months') {
+    return new Set([
+      currentMonthKey,
+      shiftMonthKey(currentMonthKey, -1),
+      shiftMonthKey(currentMonthKey, -2),
+    ]);
+  }
+  if (range === 'last_6_months') {
+    const keys = new Set<string>();
+    for (let d = 0; d > -6; d--) keys.add(shiftMonthKey(currentMonthKey, d));
+    return keys;
+  }
+  // this_year
+  const yearPrefix = currentMonthKey.slice(0, 4);
+  const set = new Set<string>();
+  for (let m = 1; m <= 12; m++) {
+    set.add(`${yearPrefix}-${String(m).padStart(2, '0')}`);
+  }
+  return set;
+}
+
+export function evaluateNaturalLanguageQuery(params: {
+  rawQuery: string;
+  allTransactions: Transaction[];
+  categories: ExpenseCategory[];
+  categoriesMap: Map<string, ExpenseCategory>;
+  classifier?: ExpenseClassifier;
+  currentMonthKey?: string;
+}): NaturalQueryAnswer | null {
+  const {
+    rawQuery,
+    allTransactions,
+    categories,
+    categoriesMap,
+    classifier,
+    currentMonthKey = getCurrentMonthKey(),
+  } = params;
+
+  const norm = normalizeArabicText(rawQuery.replace(/[؟?]/g, ' '));
+  if (!norm || norm.length < 4) return null;
+
+  const looksLikeQuestion =
+    rawQuery.includes('؟') ||
+    rawQuery.includes('?') ||
+    QUESTION_TRIGGERS.some((t) => norm.includes(normalizeArabicText(t)));
+
+  if (!looksLikeQuestion) return null;
+
+  // Detect period
+  let range: QueryRange = 'this_month';
+  let periodLabel = 'هذا الشهر';
+  let remainingText = norm;
+
+  const periodPatterns: Array<{
+    regex: RegExp;
+    range: QueryRange;
+    label: string;
+  }> = [
+    {
+      regex: /(?:الشهر اللي فات|الشهر الماضي|الشهر السابق|امس الشهر|الشهر الفايت)/g,
+      range: 'last_month',
+      label: 'الشهر السابق',
+    },
+    {
+      regex: /(?:اخر 3 شهور|اخر ثلاث شهور|اخر ٣ شهور|3 شهور)/g,
+      range: 'last_3_months',
+      label: 'آخر 3 شهور',
+    },
+    {
+      regex: /(?:اخر 6 شهور|اخر ست شهور|اخر ٦ شهور|6 شهور)/g,
+      range: 'last_6_months',
+      label: 'آخر 6 شهور',
+    },
+    {
+      regex: /(?:السنه دي|هذه السنه|العام الحالي)/g,
+      range: 'this_year',
+      label: 'هذه السنة',
+    },
+    {
+      regex: /(?:كل الشهور|طول الوقت|من البدايه|الاجمالي الكلي)/g,
+      range: 'all_time',
+      label: 'كل الشهور',
+    },
+    {
+      regex: /(?:الشهر ده|هذا الشهر|الشهر الحالي)/g,
+      range: 'this_month',
+      label: 'هذا الشهر',
+    },
+  ];
+
+  for (const p of periodPatterns) {
+    if (p.regex.test(remainingText)) {
+      range = p.range;
+      periodLabel = p.label;
+      remainingText = remainingText.replace(p.regex, ' ');
+      break;
+    }
+  }
+
+  // Strip question boilerplate to isolate the topic
+  let topic = remainingText
+    .replace(
+      /(?:صرفنا|صرفت|دفعت|اتصرف|كم|كام|اجمالي|مجموع|مصاريف|مصروفات|مصروف|على|علي|في|من|عن|هو|هي|قد ايه)/g,
+      ' ',
+    )
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  // Strip leading "ال" from Arabic topic tokens for matching flexibility
+  const stripAl = (w: string) => (w.startsWith('ال') && w.length > 3 ? w.slice(2) : w);
+  const topicNoAl = topic
+    .split(/\s+/)
+    .map(stripAl)
+    .join(' ')
+    .trim();
+
+  const targetMonths = getMonthKeysForRange(range, currentMonthKey);
+  const prevMonths =
+    range === 'this_month'
+      ? new Set([shiftMonthKey(currentMonthKey, -1)])
+      : range === 'last_month'
+        ? new Set([shiftMonthKey(currentMonthKey, -2)])
+        : null;
+
+  const expenseTxs = allTransactions.filter(
+    (tx) => tx.type === 'expense' && tx.categoryId !== SAVINGS_CATEGORY_ID,
+  );
+
+  let matchedCat: ExpenseCategory | undefined;
+  if (topic) {
+    // Direct category name match
+    matchedCat = categories.find((c) => {
+      if (c.id === SAVINGS_CATEGORY_ID) return false;
+      const catNorm = normalizeArabicText(c.name);
+      const catTokens = catNorm.split(/\s+/).map(stripAl);
+      const topicTokens = topicNoAl.split(/\s+/).filter((t) => t.length >= 2);
+      return (
+        catNorm.includes(topic) ||
+        (topicNoAl.length >= 3 && catNorm.includes(topicNoAl)) ||
+        topicTokens.some((tt) => catTokens.includes(tt))
+      );
+    });
+  }
+
+  const filterByTopic = (
+    txs: Transaction[],
+  ): { list: Transaction[]; mode: 'category' | 'keyword' | 'all'; label: string } => {
+    if (!topic) {
+      return { list: txs, mode: 'all', label: 'كل المصاريف' };
+    }
+    if (matchedCat) {
+      return {
+        list: txs.filter(
+          (tx) => resolveExpenseCategoryId(tx.categoryId, categoriesMap) === matchedCat!.id,
+        ),
+        mode: 'category',
+        label: matchedCat.name,
+      };
+    }
+
+    // Try keyword match inside note (handling Arabic singular/plural like فراخ/فرخه)
+    const noteMatches = txs.filter((tx) => {
+      const noteNorm = normalizeArabicText(tx.note);
+      if (noteNorm.includes(topic) || (topicNoAl.length >= 2 && noteNorm.includes(topicNoAl))) {
+        return true;
+      }
+      if (topicNoAl === 'فراخ' && noteNorm.includes('فرخه')) return true;
+      if (topicNoAl === 'فرخه' && noteNorm.includes('فراخ')) return true;
+      return false;
+    });
+
+    if (noteMatches.length > 0) {
+      return { list: noteMatches, mode: 'keyword', label: topic };
+    }
+
+    // Fallback to classifier prediction if keyword not literally in notes
+    const pred = classifier?.predict(topic);
+    if (pred) {
+      const cat = categoriesMap.get(pred.categoryId);
+      return {
+        list: txs.filter(
+          (tx) => resolveExpenseCategoryId(tx.categoryId, categoriesMap) === pred.categoryId,
+        ),
+        mode: 'category',
+        label: cat?.name ?? topic,
+      };
+    }
+
+    return { list: [], mode: 'keyword', label: topic };
+  };
+
+  const inPeriod = targetMonths
+    ? expenseTxs.filter((tx) => targetMonths.has(tx.monthKey))
+    : expenseTxs;
+  const periodRes = filterByTopic(inPeriod);
+  const totalSpent =
+    Math.round(periodRes.list.reduce((sum, tx) => sum + tx.amount, 0) * 100) / 100;
+
+  let previousTotal: number | null = null;
+  if (prevMonths) {
+    const inPrev = expenseTxs.filter((tx) => prevMonths.has(tx.monthKey));
+    const prevRes = filterByTopic(inPrev);
+    previousTotal =
+      Math.round(prevRes.list.reduce((sum, tx) => sum + tx.amount, 0) * 100) / 100;
+  }
+
+  return {
+    query: rawQuery,
+    topicLabel: periodRes.label,
+    periodLabel,
+    totalSpent,
+    count: periodRes.list.length,
+    matchedTransactionIds: periodRes.list
+      .map((t) => t.id)
+      .filter((id): id is number => id !== undefined),
+    previousTotal,
+    filterMode: periodRes.mode,
+  };
+}
+````
+
+## `src/utils/speech.ts`
+
+````ts
+import { Capacitor } from '@capacitor/core';
+import { SpeechRecognition as CapacitorSpeechRecognition } from '@capacitor-community/speech-recognition';
+
+export type SpeechEnvironment = 'capacitor' | 'web' | 'unsupported';
+
+interface BrowserSpeechRecognitionEvent {
+  results: ArrayLike<{
+    isFinal: boolean;
+    0: { transcript: string };
+  }>;
+}
+
+interface BrowserSpeechRecognitionErrorEvent {
+  error?: string;
+  message?: string;
+}
+
+interface BrowserSpeechRecognitionInstance {
+  lang: string;
+  continuous: boolean;
+  interimResults: boolean;
+  maxAlternatives: number;
+  onresult: ((e: BrowserSpeechRecognitionEvent) => void) | null;
+  onerror: ((e: BrowserSpeechRecognitionErrorEvent) => void) | null;
+  onend: (() => void) | null;
+  start: () => void;
+  stop: () => void;
+}
+
+function getWebSpeechConstructor():
+  | (new () => BrowserSpeechRecognitionInstance)
+  | null {
+  if (typeof window === 'undefined') return null;
+  const win = window as unknown as {
+    SpeechRecognition?: new () => BrowserSpeechRecognitionInstance;
+    webkitSpeechRecognition?: new () => BrowserSpeechRecognitionInstance;
+  };
+  return win.SpeechRecognition ?? win.webkitSpeechRecognition ?? null;
+}
+
+export function getSpeechEnvironment(): SpeechEnvironment {
+  if (Capacitor.isNativePlatform()) return 'capacitor';
+  if (getWebSpeechConstructor()) return 'web';
+  return 'unsupported';
+}
+
+export interface SpeechSessionCallbacks {
+  onTranscript: (text: string, isFinal: boolean) => void;
+  onError: (message: string, needsOfflineLanguagePackHint: boolean) => void;
+  onEnded: () => void;
+}
+
+let activeWebRecognition: BrowserSpeechRecognitionInstance | null = null;
+let capacitorListenersActive = false;
+
+async function cleanupCapacitorListeners(): Promise<void> {
+  if (!capacitorListenersActive) return;
+  capacitorListenersActive = false;
+  try {
+    await CapacitorSpeechRecognition.removeAllListeners();
+  } catch {
+    // Ignore cleanup errors
+  }
+}
+
+export async function startArabicSpeechRecognition(
+  callbacks: SpeechSessionCallbacks,
+): Promise<boolean> {
+  const env = getSpeechEnvironment();
+
+  if (env === 'unsupported') {
+    callbacks.onError(
+      'التعرف الصوتي غير مدعوم في هذا المتصفح — يمكنك استخدام ميكروفون لوحة المفاتيح أو الكتابة مباشرة',
+      false,
+    );
+    return false;
+  }
+
+  if (env === 'capacitor') {
+    try {
+      const perm = await CapacitorSpeechRecognition.checkPermissions();
+      if (perm.speechRecognition !== 'granted') {
+        const req = await CapacitorSpeechRecognition.requestPermissions();
+        if (req.speechRecognition !== 'granted') {
+          callbacks.onError(
+            'يرجى السماح بصلاحية الميكروفون للتسجيل الصوتي',
+            false,
+          );
+          callbacks.onEnded();
+          return false;
+        }
+      }
+
+      await cleanupCapacitorListeners();
+
+      // Primary path on Android: system RecognizerIntent popup (routes directly to Google Voice UI
+      // instead of OEM stub RecognitionService services, and resolves matches cleanly).
+      try {
+        const res = await CapacitorSpeechRecognition.start({
+          language: 'ar-EG',
+          maxResults: 3,
+          prompt: 'اتكلمي بالمصري... مثال: فرخة بـ 220 وطماطم بـ 55',
+          partialResults: false,
+          popup: true,
+        });
+
+        const finalText = res?.matches?.[0]?.trim();
+        if (finalText) {
+          callbacks.onTranscript(finalText, true);
+        }
+        callbacks.onEnded();
+        return true;
+      } catch (popupErr) {
+        const popupMsg =
+          popupErr instanceof Error ? popupErr.message : String(popupErr || '');
+        const trimmed = popupMsg.trim();
+        // Activity.RESULT_CANCELED === 0 -> user closed the voice popup intentionally
+        if (trimmed === '0' || trimmed.toLowerCase().includes('cancel')) {
+          callbacks.onEnded();
+          return false;
+        }
+
+        // Fallback to headless RecognitionService (only if popup intent failed to launch)
+        const avail = await CapacitorSpeechRecognition.available();
+        if (!avail.available) {
+          throw popupErr;
+        }
+        const fallbackRes = await CapacitorSpeechRecognition.start({
+          language: 'ar-EG',
+          maxResults: 3,
+          partialResults: false,
+          popup: false,
+        });
+        const fallbackText = fallbackRes?.matches?.[0]?.trim();
+        if (fallbackText) {
+          callbacks.onTranscript(fallbackText, true);
+        }
+        callbacks.onEnded();
+        return true;
+      }
+    } catch (err) {
+      await cleanupCapacitorListeners();
+      const rawMsg = err instanceof Error ? err.message : String(err || '');
+      const lower = rawMsg.toLowerCase();
+
+      if (lower.includes('permission')) {
+        callbacks.onError(
+          'يرجى تفعيل إذن الميكروفون للتطبيق من إعدادات الهاتف',
+          false,
+        );
+        callbacks.onEnded();
+        return false;
+      }
+
+      const isOfflineOrLang =
+        lower.includes('network') ||
+        lower.includes('offline') ||
+        lower.includes('language') ||
+        lower.includes('server') ||
+        lower.includes('no match') ||
+        lower.includes('no speech') ||
+        lower.includes('not available') ||
+        lower.includes('recognizer');
+
+      callbacks.onError(
+        lower.includes('no speech') || lower.includes('no match')
+          ? 'لم يتم التقاط كلام واضح — اضغطي على الميكروفون وتكلمي بوضوح'
+          : isOfflineOrLang
+            ? 'تعذر الاتصال بمحرك الصوت — تأكدي من تنزيل «العربية (مصر)» في التعرف على الكلام على الجهاز أو الاتصال بالإنترنت'
+            : `تعذر تشغيل التسجيل الصوتي (${rawMsg || 'خطأ غير معروف'}) — يمكنك استخدام ميكروفون الكيبورد`,
+        isOfflineOrLang,
+      );
+      callbacks.onEnded();
+      return false;
+    }
+  }
+
+  // Web Speech API fallback (PWA / Browser)
+  if (typeof window !== 'undefined' && !window.isSecureContext) {
+    callbacks.onError(
+      'ميكروفون المتصفح يعمل فقط على رابط آمن (HTTPS أو localhost) — يمكنك استخدام ميكروفون الكيبورد',
+      false,
+    );
+    callbacks.onEnded();
+    return false;
+  }
+
+  const Ctor = getWebSpeechConstructor();
+  if (!Ctor) {
+    callbacks.onEnded();
+    return false;
+  }
+
+  // Ensure browser mic permission prompt is triggered cleanly before starting Web Speech
+  if (navigator.mediaDevices?.getUserMedia) {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      stream.getTracks().forEach((track) => track.stop());
+    } catch {
+      callbacks.onError(
+        'تم رفض إذن الميكروفون في المتصفح — اسمحي للموقع باستخدام الميكروفون من إعدادات المتصفح',
+        false,
+      );
+      callbacks.onEnded();
+      return false;
+    }
+  }
+
+  try {
+    activeWebRecognition?.stop();
+  } catch {
+    // Ignore
+  }
+
+  const rec = new Ctor();
+  rec.lang = 'ar-EG';
+  rec.continuous = false;
+  rec.interimResults = false;
+  rec.maxAlternatives = 1;
+
+  let receivedResult = false;
+
+  rec.onresult = (event) => {
+    let combined = '';
+    for (let i = 0; i < event.results.length; i++) {
+      const item = event.results[i];
+      combined += `${item[0]?.transcript ?? ''} `;
+    }
+    const clean = combined.trim();
+    if (clean) {
+      receivedResult = true;
+      callbacks.onTranscript(clean, true);
+    }
+  };
+
+  rec.onerror = (event) => {
+    const code = (event.error || '').toLowerCase();
+    if (code === 'aborted' && receivedResult) return;
+
+    const isNetwork =
+      code === 'network' ||
+      code === 'language-not-supported' ||
+      code === 'service-not-allowed';
+
+    const msg =
+      code === 'not-allowed'
+        ? 'يرجى السماح بصلاحية الميكروفون في المتصفح (من أيقونة القفل بجانب الرابط)'
+        : code === 'audio-capture'
+          ? 'تعذر الوصول للميكروفون — تأكدي أن لا يوجد تطبيق آخر يستخدمه'
+          : code === 'no-speech'
+            ? 'لم يتم سماع صوت — اضغطي وتكلمي مباشرة بعد ظهور المؤشر'
+            : isNetwork
+              ? 'التعرف الصوتي في المتصفح يتطلب اتصالاً بالإنترنت (أو استخدمي ميكروفون لوحة المفاتيح أو نسخة الـ APK الأوفلاين)'
+              : `تعذر التعرف الصوتي في المتصفح (${code || 'error'}) — يمكنك استخدام ميكروفون الكيبورد`;
+    callbacks.onError(msg, isNetwork);
+  };
+
+  rec.onend = () => {
+    activeWebRecognition = null;
+    callbacks.onEnded();
+  };
+
+  activeWebRecognition = rec;
+  try {
+    rec.start();
+    return true;
+  } catch (err) {
+    activeWebRecognition = null;
+    const msg = err instanceof Error ? err.message : '';
+    callbacks.onError(
+      `تعذر تشغيل الميكروفون في المتصفح${msg ? ` (${msg})` : ''} — يمكنك استخدام ميكروفون الكيبورد`,
+      false,
+    );
+    callbacks.onEnded();
+    return false;
+  }
+}
+
+export async function stopArabicSpeechRecognition(): Promise<void> {
+  if (Capacitor.isNativePlatform()) {
+    try {
+      await CapacitorSpeechRecognition.stop();
+    } catch {
+      // Ignore
+    }
+    await cleanupCapacitorListeners();
+    return;
+  }
+  if (activeWebRecognition) {
+    try {
+      activeWebRecognition.stop();
+    } catch {
+      // Ignore
+    }
+    activeWebRecognition = null;
+  }
+}
+````
+
+## `src/utils/geminiReceipt.ts`
+
+````ts
+import {
+  SAVINGS_CATEGORY_ID,
+  type ExpenseCategory,
+} from '../constants/categories';
+
+const GEMINI_KEY_STORAGE = 'masrouf_gemini_api_key';
+const GEMINI_MODEL_STORAGE = 'masrouf_gemini_model';
+export const DEFAULT_GEMINI_MODEL = 'gemini-4-hydrogen';
+
+export const GEMINI_MODEL_OPTIONS = [
+  { id: 'gemini-4-hydrogen', label: 'Gemini 4 Hydrogen (الافتراضي الأحدث)' },
+  { id: 'gemini-3.8-flash', label: 'Gemini 3.8 Flash' },
+  { id: 'gemini-3.5-flash-lite', label: 'Gemini 3.5 Flash-Lite (خفيف وسريع)' },
+] as const;
+
+const ALLOWED_GEMINI_MODELS = new Set<string>(
+  GEMINI_MODEL_OPTIONS.map((m) => m.id),
+);
+
+const REQUEST_TIMEOUT_MS = 25000;
+const MAX_NOTE_LENGTH = 120;
+
+export function getGeminiApiKey(): string {
+  try {
+    return (localStorage.getItem(GEMINI_KEY_STORAGE) ?? '').trim();
+  } catch {
+    return '';
+  }
+}
+
+export function setGeminiApiKey(rawKey: string): void {
+  try {
+    const clean = rawKey.trim();
+    if (!clean) {
+      localStorage.removeItem(GEMINI_KEY_STORAGE);
+    } else {
+      localStorage.setItem(GEMINI_KEY_STORAGE, clean);
+    }
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+export function getGeminiModel(): string {
+  try {
+    const stored = (localStorage.getItem(GEMINI_MODEL_STORAGE) ?? '').trim();
+    return ALLOWED_GEMINI_MODELS.has(stored) ? stored : DEFAULT_GEMINI_MODEL;
+  } catch {
+    return DEFAULT_GEMINI_MODEL;
+  }
+}
+
+export function setGeminiModel(modelId: string): void {
+  try {
+    const clean = modelId.trim();
+    if (ALLOWED_GEMINI_MODELS.has(clean)) {
+      localStorage.setItem(GEMINI_MODEL_STORAGE, clean);
+    }
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+export function hasGeminiApiKey(): boolean {
+  return getGeminiApiKey().length > 0;
+}
+
+export async function testGeminiApiKey(
+  rawKey: string,
+  modelId = getGeminiModel(),
+): Promise<{ ok: boolean; message: string }> {
+  const apiKey = rawKey.trim();
+  if (!apiKey) {
+    return { ok: false, message: 'اكتبي مفتاح Gemini API أولاً' };
+  }
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 15000);
+  try {
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelId)}`,
+      {
+        method: 'GET',
+        headers: { 'x-goog-api-key': apiKey },
+        signal: controller.signal,
+      },
+    );
+    if (res.ok) {
+      return { ok: true, message: `المفتاح صالح ومتصل بـ ${modelId} ✓` };
+    }
+    if (res.status === 400 || res.status === 401 || res.status === 403) {
+      return { ok: false, message: 'المفتاح غير صالح أو مرفوض' };
+    }
+    if (res.status === 404) {
+      return {
+        ok: false,
+        message: `النموذج ${modelId} غير متاح لهذا المفتاح — جربي اختيار نموذج آخر`,
+      };
+    }
+    return { ok: false, message: `تعذر التحقق (${res.status})` };
+  } catch (err) {
+    if (err instanceof Error && err.name === 'AbortError') {
+      return { ok: false, message: 'انتهت مهلة التحقق من المفتاح' };
+    }
+    return { ok: false, message: 'تعذر الاتصال بالإنترنت للتحقق من المفتاح' };
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+async function blobToBase64(blob: Blob): Promise<string> {
+  if (typeof FileReader !== 'undefined') {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error('تعذر قراءة صورة الفاتورة'));
+      reader.onload = () => {
+        const res = String(reader.result || '');
+        const comma = res.indexOf(',');
+        resolve(comma >= 0 ? res.slice(comma + 1) : res);
+      };
+      reader.readAsDataURL(blob);
+    });
+  }
+  const buf = await blob.arrayBuffer();
+  const bytes = new Uint8Array(buf);
+  let binary = '';
+  for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+  return btoa(binary);
+}
+
+export interface ExtractedReceiptData {
+  amount: number | null;
+  note: string;
+  categoryId: string | null;
+}
+
+export async function extractReceiptWithGemini(params: {
+  blob: Blob;
+  categories: ExpenseCategory[];
+  currencySymbol: string;
+  signal?: AbortSignal;
+}): Promise<ExtractedReceiptData> {
+  const apiKey = getGeminiApiKey();
+  if (!apiKey) {
+    throw new Error('لم يتم إضافة مفتاح Gemini API في الإعدادات');
+  }
+  if (params.blob.size > 4 * 1024 * 1024) {
+    throw new Error('حجم صورة الفاتورة كبير جداً للإرسال');
+  }
+
+  const validCategories = params.categories.filter(
+    (c) => c.id !== SAVINGS_CATEGORY_ID,
+  );
+  const categoriesListText = validCategories
+    .map((c) => `- "${c.id}": ${c.name} (${c.subtitle})`)
+    .join('\n');
+
+  const base64Data = await blobToBase64(params.blob);
+  const mimeType = params.blob.type || 'image/jpeg';
+
+  const prompt = [
+    'أنت مساعد لاستخراج بيانات فواتير المصروفات المنزلية.',
+    `اقرأ صورة الفاتورة واستخرج الإجمالي النهائي المدفوع (بـ ${params.currencySymbol} أو عملة الفاتورة)، واسم المكان أو وصف مختصر جداً بالعربية المصرية (3 إلى 6 كلمات)، وأقرب categoryId من القائمة التالية:`,
+    categoriesListText,
+    'أرجع JSON فقط بهذا الشكل الدقيق: {"amount": number, "note": string, "categoryId": string}',
+  ].join('\n\n');
+
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  const abortFromCaller = () => controller.abort();
+  params.signal?.addEventListener('abort', abortFromCaller, { once: true });
+
+  const modelId = getGeminiModel();
+  let response: Response;
+  try {
+    response = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelId)}:generateContent`,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-goog-api-key': apiKey,
+        },
+        signal: controller.signal,
+        body: JSON.stringify({
+          contents: [
+            {
+              parts: [
+                { text: prompt },
+                {
+                  inlineData: {
+                    mimeType,
+                    data: base64Data,
+                  },
+                },
+              ],
+            },
+          ],
+          generationConfig: {
+            responseMimeType: 'application/json',
+            temperature: 0.1,
+          },
+        }),
+      },
+    );
+  } catch (err) {
+    if (err instanceof Error && err.name === 'AbortError') {
+      throw new Error('انتهت مهلة الاتصال بخدمة قراءة الفواتير — حاولي مرة أخرى');
+    }
+    throw new Error('تعذر الاتصال بالإنترنت لقراءة الفاتورة');
+  } finally {
+    clearTimeout(timeoutId);
+    params.signal?.removeEventListener('abort', abortFromCaller);
+  }
+
+  if (!response.ok) {
+    if (response.status === 400 || response.status === 401 || response.status === 403) {
+      throw new Error('مفتاح Gemini API غير صالح أو مرفوض — تأكدي منه في الإعدادات');
+    }
+    if (response.status === 404) {
+      throw new Error(`نموذج ${modelId} غير متاح — يمكنك تغييره من الإعدادات`);
+    }
+    if (response.status === 429) {
+      throw new Error('تم تجاوز حد الاستخدام المجاني مؤقتاً — حاولي بعد قليل');
+    }
+    throw new Error(`فشل الاتصال بخدمة قراءة الفواتير (${response.status})`);
+  }
+
+  const payload = (await response.json()) as {
+    candidates?: Array<{
+      content?: {
+        parts?: Array<{ text?: string }>;
+      };
+    }>;
+  };
+
+  const rawText = payload.candidates?.[0]?.content?.parts?.[0]?.text ?? '';
+  if (!rawText) {
+    throw new Error('لم يتمكن النموذج من قراءة الفاتورة');
+  }
+
+  let parsed: { amount?: unknown; note?: unknown; categoryId?: unknown };
+  try {
+    const cleaned = rawText
+      .replace(/^```json\s*/i, '')
+      .replace(/```$/i, '')
+      .trim();
+    parsed = JSON.parse(cleaned) as typeof parsed;
+  } catch {
+    throw new Error('تعذر تحليل استجابة الفاتورة');
+  }
+
+  const amtNum = Math.round(Number(parsed.amount) * 100) / 100;
+  const amount = Number.isFinite(amtNum) && amtNum > 0 ? amtNum : null;
+  const note =
+    typeof parsed.note === 'string'
+      ? parsed.note.trim().slice(0, MAX_NOTE_LENGTH)
+      : '';
+  const rawCat = typeof parsed.categoryId === 'string' ? parsed.categoryId.trim() : '';
+  const categoryId = validCategories.some((c) => c.id === rawCat) ? rawCat : null;
+
+  return { amount, note, categoryId };
 }
 ````
 
@@ -4288,10 +8892,13 @@ export function isNativeCapacitorApp(): boolean {
 
 export async function syncDailyReminderNotification(
   enabled: boolean,
+  hour = 21,
 ): Promise<{ status: 'scheduled' | 'cancelled' | 'web-only' | 'denied' }> {
   if (!Capacitor.isNativePlatform()) {
     return { status: 'web-only' };
   }
+
+  const safeHour = Number.isInteger(hour) && hour >= 0 && hour <= 23 ? hour : 21;
 
   try {
     if (!enabled) {
@@ -4323,7 +8930,7 @@ export async function syncDailyReminderNotification(
           body: 'هل سجّلتي مصاريف النهارده؟ دقيقتين وتطمني على الميزانية 💚',
           schedule: {
             on: {
-              hour: 21,
+              hour: safeHour,
               minute: 0,
             },
             repeats: true,
@@ -4356,6 +8963,8 @@ import {
   evaluateAmountExpression,
   normalizeArabicText,
   normalizeNumericInput,
+  parseNumericInput,
+  sanitizeLiveNumericInput,
 } from '../format';
 import {
   computeMonthSummary,
@@ -4385,6 +8994,31 @@ describe('normalizeNumericInput & evaluateAmountExpression', () => {
     expect(normalizeNumericInput('12,5')).toBe('12.5');
     expect(normalizeNumericInput('0,500')).toBe('0.500');
     expect(evaluateAmountExpression('1,000+2,500+35,5')).toBe(3535.5);
+  });
+
+  it('preserves commas properly during live typing of 1,000 and 12,5 decimals', () => {
+    const simulateTyping = (input: string, fn: (raw: string) => string): string => {
+      let current = '';
+      for (const ch of input) current = fn(current + ch);
+      return current;
+    };
+
+    const typedThousand = simulateTyping('1,000', (raw) =>
+      sanitizeLiveNumericInput(raw, true),
+    );
+    expect(evaluateAmountExpression(typedThousand)).toBe(1000);
+    expect(parseNumericInput(typedThousand)).toBe(1000);
+
+    const typedDecimal = simulateTyping('12,5', (raw) =>
+      sanitizeLiveNumericInput(raw, true),
+    );
+    expect(evaluateAmountExpression(typedDecimal)).toBe(12.5);
+    expect(parseNumericInput(typedDecimal)).toBe(12.5);
+
+    const typedMixedExpr = simulateTyping('1,000+25,5', (raw) =>
+      sanitizeLiveNumericInput(raw, true),
+    );
+    expect(evaluateAmountExpression(typedMixedExpr)).toBe(1025.5);
   });
 
   it('returns NaN for incomplete, zero, or invalid expressions', () => {
@@ -4595,11 +9229,890 @@ describe('computeMonthSummary (savings separation & MISC fallback)', () => {
 });
 ````
 
+## `src/utils/__tests__/smartFeatures.test.ts`
+
+````ts
+import { describe, expect, it } from 'vitest';
+import {
+  SAVINGS_WITHDRAW_METHOD,
+  DEFAULT_CATEGORIES,
+  MISC_CATEGORY,
+  SAVINGS_CATEGORY_ID,
+} from '../../constants/categories';
+import type { RecurringBill, Transaction } from '../../db/database';
+import { buildExpenseClassifier } from '../classifier';
+import {
+  normalizeEgyptianSpokenText,
+  parseEgyptianExpenseText,
+} from '../egyptianParser';
+import { generateWeeklyWhatsAppSummary } from '../format';
+import {
+  checkAmountAnomaly,
+  checkDuplicateExpense,
+  checkFxRateDrift,
+} from '../guards';
+import {
+  computeAdaptiveReminderHour,
+  computeBillDuePredictions,
+  computeGoalEta,
+  computeMonthCloseChecklist,
+  computeMonthlyAverageFxRates,
+  computePredictedShoppingList,
+  computeSixMonthTrend,
+  computeSmartInsights,
+  computeSuggestedCategoryBudgets,
+  detectRecurringCandidates,
+  getStaleFxInsight,
+} from '../insights';
+import { evaluateNaturalLanguageQuery } from '../naturalSearch';
+import {
+  computeBillPaymentStatuses,
+  computeEndOfMonthForecast,
+  computeSafeToSpend,
+  estimateRemainingBills,
+} from '../summary';
+import { getCurrencyByCode } from '../../constants/currencies';
+
+const SAMPLE_BILLS: RecurringBill[] = [
+  { id: 'bill_internet', name: 'نت أرضي', categoryId: 'bills', defaultAmount: 300 },
+  { id: 'bill_lessons', name: 'دروس الأولاد', categoryId: 'kids_edu' },
+];
+
+describe('Safe-to-Spend & Fixed vs Variable End-of-Month Forecast', () => {
+  it('estimates unpaid bills using defaultAmount and historical average fallback', () => {
+    const monthTxs: Transaction[] = [
+      {
+        id: 1,
+        type: 'expense',
+        amount: 300,
+        categoryId: 'bills',
+        recurringBillId: 'bill_internet',
+        note: 'نت أرضي',
+        timestamp: '2026-12-02T10:00:00.000Z',
+        monthKey: '2026-12',
+      },
+    ];
+    const historyTxs: Transaction[] = [
+      {
+        id: 10,
+        type: 'expense',
+        amount: 600,
+        categoryId: 'kids_edu',
+        recurringBillId: 'bill_lessons',
+        note: 'دروس الأولاد',
+        timestamp: '2026-11-05T10:00:00.000Z',
+        monthKey: '2026-11',
+      },
+      {
+        id: 11,
+        type: 'expense',
+        amount: 600,
+        categoryId: 'kids_edu',
+        recurringBillId: 'bill_lessons',
+        note: 'دروس الأولاد',
+        timestamp: '2026-10-05T10:00:00.000Z',
+        monthKey: '2026-10',
+      },
+    ];
+
+    const est = estimateRemainingBills({
+      bills: SAMPLE_BILLS,
+      monthTransactions: monthTxs,
+      historicalTransactions: historyTxs,
+    });
+
+    expect(est.unpaidCount).toBe(1);
+    expect(est.estimatedTotal).toBe(600);
+    expect(est.hasEstimatedFromHistory).toBe(true);
+
+    // Remaining = 3000, unpaid = 600, 16 days left in Dec (Dec 16..31) -> 2400 / 16 = 150
+    const safe = computeSafeToSpend({
+      monthKey: '2026-12',
+      remaining: 3000,
+      unpaidBillsCount: est.unpaidCount,
+      estimatedRemainingBills: est.estimatedTotal,
+      now: new Date(2026, 11, 16),
+    });
+    expect(safe.status).toBe('ok');
+    expect(safe.remainingDaysInMonth).toBe(16);
+    expect(safe.safeDailyAmount).toBe(150);
+  });
+
+  it('separates fixed recurring bills from variable daily burn rate in forecast', () => {
+    const monthTxs: Transaction[] = [
+      {
+        id: 1,
+        type: 'expense',
+        amount: 2000,
+        categoryId: 'kids_edu',
+        recurringBillId: 'bill_lessons',
+        note: 'دروس الأولاد',
+        timestamp: '2026-12-02T10:00:00.000Z',
+        monthKey: '2026-12',
+      },
+      {
+        id: 2,
+        type: 'expense',
+        amount: 1000,
+        categoryId: 'veg_fruit',
+        note: 'سوق',
+        timestamp: '2026-12-05T10:00:00.000Z',
+        monthKey: '2026-12',
+      },
+    ];
+
+    // Day 10 of 31: variableSpent = 1000 -> 100/day, remainingDaysAfterToday = 21 -> futureVar = 2100
+    // remaining = 3500, unpaidBills = 300 -> projectedEndBalance = 3500 - 300 - 2100 = 1100
+    const forecast = computeEndOfMonthForecast({
+      monthKey: '2026-12',
+      monthTransactions: monthTxs,
+      bills: SAMPLE_BILLS,
+      remaining: 3500,
+      estimatedRemainingBills: 300,
+      now: new Date(2026, 11, 10),
+    });
+
+    expect(forecast.status).toBe('surplus');
+    expect(forecast.fixedSpent).toBe(2000);
+    expect(forecast.variableSpent).toBe(1000);
+    expect(forecast.variableDailyRate).toBe(100);
+    expect(forecast.projectedEndBalance).toBe(1100);
+  });
+
+  it('detects projected shortfall and recommends daily savings', () => {
+    const monthTxs: Transaction[] = [
+      {
+        id: 1,
+        type: 'expense',
+        amount: 2000,
+        categoryId: 'veg_fruit',
+        note: 'سوق',
+        timestamp: '2026-12-05T10:00:00.000Z',
+        monthKey: '2026-12',
+      },
+    ];
+    // Day 10 of 31 -> 200/day, remainingDaysAfterToday = 21 -> futureVar = 4200
+    // remaining = 2000 -> projected = 2000 - 0 - 4200 = -2200
+    const forecast = computeEndOfMonthForecast({
+      monthKey: '2026-12',
+      monthTransactions: monthTxs,
+      bills: [],
+      remaining: 2000,
+      estimatedRemainingBills: 0,
+      now: new Date(2026, 11, 10),
+    });
+    expect(forecast.status).toBe('shortfall');
+    expect(forecast.projectedEndBalance).toBe(-2200);
+    expect(forecast.daysUntilZero).toBe(10);
+    expect(forecast.recommendedDailySaving).toBeGreaterThan(0);
+  });
+});
+
+describe('6-Month Trend & Smart Insights', () => {
+  it('computes 6-month trend bars and bill-due prediction', () => {
+    const allTxs: Transaction[] = [
+      {
+        id: 1,
+        type: 'income',
+        amount: 5000,
+        paymentMethod: 'كاش (نقدي)',
+        note: 'راتب',
+        timestamp: '2026-10-01T09:00:00.000Z',
+        monthKey: '2026-10',
+      },
+      {
+        id: 2,
+        type: 'expense',
+        amount: 250,
+        categoryId: 'bills',
+        recurringBillId: 'bill_internet',
+        note: 'نت أرضي',
+        timestamp: '2026-10-05T12:00:00.000Z',
+        monthKey: '2026-10',
+      },
+      {
+        id: 3,
+        type: 'expense',
+        amount: 250,
+        categoryId: 'bills',
+        recurringBillId: 'bill_internet',
+        note: 'نت أرضي',
+        timestamp: '2026-11-07T12:00:00.000Z',
+        monthKey: '2026-11',
+      },
+      {
+        id: 4,
+        type: 'expense',
+        amount: 500,
+        categoryId: SAVINGS_CATEGORY_ID,
+        note: 'تحويش',
+        timestamp: '2026-12-01T12:00:00.000Z',
+        monthKey: '2026-12',
+      },
+    ];
+
+    const trend = computeSixMonthTrend(allTxs, '2026-12');
+    expect(trend).toHaveLength(6);
+    expect(trend[3].income).toBe(5000);
+    expect(trend[3].spent).toBe(250);
+    expect(trend[5].saved).toBe(500);
+    expect(trend[5].spent).toBe(0);
+
+    const due = computeBillDuePredictions({
+      bills: SAMPLE_BILLS,
+      monthTransactions: [],
+      historicalTransactions: allTxs,
+      currentMonthKey: '2026-12',
+      todayDayOfMonth: 9,
+    });
+    expect(due.has('bill_internet')).toBe(true);
+
+    const categoriesMap = new Map(DEFAULT_CATEGORIES.map((c) => [c.id, c]));
+    const insights = computeSmartInsights({
+      currentMonthKey: '2026-12',
+      monthTransactions: [],
+      allTransactions: allTxs,
+      categoriesMap,
+      bills: SAMPLE_BILLS,
+      currencySymbol: 'ج.م',
+      privacyMode: false,
+      now: new Date(2026, 11, 9),
+    });
+    expect(insights.some((i) => i.kind === 'bill_due')).toBe(true);
+  });
+});
+
+describe('Local Self-Learning Classifier & Guards', () => {
+  it('classifies Egyptian dialect keywords and learns personal habits', () => {
+    const history: Transaction[] = [
+      {
+        id: 1,
+        type: 'expense',
+        amount: 120,
+        categoryId: 'groceries',
+        note: 'أبو مازن',
+        timestamp: '2026-12-01T10:00:00.000Z',
+        monthKey: '2026-12',
+      },
+      {
+        id: 2,
+        type: 'expense',
+        amount: 95,
+        categoryId: 'groceries',
+        note: 'أبو مازن',
+        timestamp: '2026-12-03T10:00:00.000Z',
+        monthKey: '2026-12',
+      },
+    ];
+
+    const classifier = buildExpenseClassifier(history, DEFAULT_CATEGORIES);
+    expect(classifier.predict('أبو مازن')?.categoryId).toBe('groceries');
+    expect(classifier.predict('أبو مازن')?.source).toBe('history');
+    expect(classifier.predict('فرخة وبانيه')?.categoryId).toBe('meat_poultry');
+    expect(classifier.predict('توك توك ومواصلات')?.categoryId).toBe('transport');
+    expect(classifier.predict('ملزمة ومستر محمود')?.categoryId).toBe('kids_edu');
+  });
+
+  it('triggers duplicate warning within 10 minutes and 5x median anomaly guard', () => {
+    const baseTime = '2026-12-06T10:00:00.000Z';
+    const recent: Transaction[] = [
+      {
+        id: 1,
+        type: 'expense',
+        amount: 150,
+        categoryId: 'groceries',
+        note: 'لبن وزبادي',
+        timestamp: '2026-12-06T09:56:00.000Z',
+        monthKey: '2026-12',
+      },
+      ...Array.from({ length: 5 }, (_, idx) => ({
+        id: 10 + idx,
+        type: 'expense' as const,
+        amount: 40 + idx * 5, // median = 50
+        categoryId: 'bakery',
+        note: 'عيش',
+        timestamp: '2026-12-01T08:00:00.000Z',
+        monthKey: '2026-12',
+      })),
+    ];
+
+    const dup = checkDuplicateExpense({
+      amount: 150,
+      categoryId: 'groceries',
+      timestampIso: baseTime,
+      recentTransactions: recent,
+    });
+    expect(dup).not.toBeNull();
+    expect(dup?.minutesAgo).toBe(4);
+
+    const anomaly = checkAmountAnomaly({
+      amount: 500,
+      categoryId: 'bakery',
+      historicalTransactions: recent,
+    });
+    expect(anomaly).not.toBeNull();
+    expect(anomaly?.medianAmount).toBe(50);
+    expect(anomaly?.ratio).toBe(10);
+
+    // Should NOT trigger on MISC or SAVINGS
+    expect(
+      checkAmountAnomaly({
+        amount: 5000,
+        categoryId: MISC_CATEGORY.id,
+        historicalTransactions: recent,
+      }),
+    ).toBeNull();
+  });
+});
+
+describe('Egyptian Smart Parser (Text & Speech)', () => {
+  const classifier = buildExpenseClassifier([], DEFAULT_CATEGORIES);
+
+  it('parses multi-item Egyptian sentence without splitting "طماطم وخيار"', () => {
+    const items = parseEgyptianExpenseText({
+      rawText: 'جبت فرخة بـ 220 وطماطم وخيار بـ 55 وتوك توك بـ 20',
+      categories: DEFAULT_CATEGORIES,
+      classifier,
+    });
+
+    expect(items).toHaveLength(3);
+    expect(items[0]).toMatchObject({
+      note: 'فرخة',
+      amount: 220,
+      categoryId: 'meat_poultry',
+    });
+    expect(items[1]).toMatchObject({
+      note: 'طماطم وخيار',
+      amount: 55,
+      categoryId: 'veg_fruit',
+    });
+    expect(items[2]).toMatchObject({
+      note: 'توك توك',
+      amount: 20,
+      categoryId: 'transport',
+    });
+  });
+
+  it('converts spoken Egyptian number words and handles quantities', () => {
+    expect(normalizeEgyptianSpokenText('فرخة ب ميتين وعشرين')).toContain('220');
+    expect(normalizeEgyptianSpokenText('درس ب ألف ونص')).toContain('1500');
+
+    const items = parseEgyptianExpenseText({
+      rawText: 'جبت 2 كيلو طماطم بـ خمسين جنيه وعيش بـ عشرة ونص',
+      categories: DEFAULT_CATEGORIES,
+      classifier,
+    });
+    expect(items).toHaveLength(2);
+    expect(items[0].amount).toBe(50);
+    expect(items[0].categoryId).toBe('veg_fruit');
+    expect(items[1].amount).toBe(10.5);
+    expect(items[1].categoryId).toBe('bakery');
+  });
+
+  it('extracts relative dates, inline FX conversion, and recurring bills', () => {
+    const now = new Date('2026-12-06T12:00:00.000Z');
+    const items = parseEgyptianExpenseText({
+      rawText: '35 خضار امبارح، 100 ريال بسعر 13.5 هدية، نت 250',
+      categories: DEFAULT_CATEGORIES,
+      classifier,
+      recurringBills: SAMPLE_BILLS,
+      now,
+    });
+
+    expect(items).toHaveLength(3);
+    expect(items[0].amount).toBe(35);
+    expect(items[0].dateLabel).toBe('أمس');
+    expect(items[0].timestampIso?.slice(0, 10)).toBe('2026-12-05');
+
+    expect(items[1].foreignAmount).toBe(100);
+    expect(items[1].foreignCurrency).toBe('SAR');
+    expect(items[1].exchangeRate).toBe(13.5);
+    expect(items[1].amount).toBe(1350);
+
+    expect(items[2].amount).toBe(250);
+    expect(items[2].recurringBillId).toBe('bill_internet');
+    expect(items[2].categoryId).toBe('bills');
+  });
+});
+
+describe('Natural Search, Custom Rules, p75 Budgets, Goal ETA & Checklist', () => {
+  const categoriesMap = new Map(DEFAULT_CATEGORIES.map((c) => [c.id, c]));
+
+  it('answers natural-language Arabic questions across months', () => {
+    const txs: Transaction[] = [
+      {
+        id: 1,
+        type: 'expense',
+        amount: 220,
+        categoryId: 'meat_poultry',
+        note: 'فرخة وبانيه',
+        timestamp: '2026-11-12T10:00:00.000Z',
+        monthKey: '2026-11',
+      },
+      {
+        id: 2,
+        type: 'expense',
+        amount: 180,
+        categoryId: 'meat_poultry',
+        note: 'فراخ مشوية',
+        timestamp: '2026-11-20T10:00:00.000Z',
+        monthKey: '2026-11',
+      },
+      {
+        id: 3,
+        type: 'expense',
+        amount: 100,
+        categoryId: 'meat_poultry',
+        note: 'فرخة',
+        timestamp: '2026-12-02T10:00:00.000Z',
+        monthKey: '2026-12',
+      },
+    ];
+
+    const ans = evaluateNaturalLanguageQuery({
+      rawQuery: 'صرفنا كام على الفراخ الشهر اللي فات؟',
+      allTransactions: txs,
+      categories: DEFAULT_CATEGORIES,
+      categoriesMap,
+      currentMonthKey: '2026-12',
+    });
+
+    expect(ans).not.toBeNull();
+    expect(ans?.periodLabel).toBe('الشهر السابق');
+    expect(ans?.totalSpent).toBe(400);
+    expect(ans?.count).toBe(2);
+  });
+
+  it('applies explicit user rules with explanation reason', () => {
+    const classifier = buildExpenseClassifier([], DEFAULT_CATEGORIES, [
+      { id: 'r1', keyword: 'كارفور', categoryId: 'groceries' },
+    ]);
+    const pred = classifier.predict('طلبات من كارفور');
+    expect(pred?.categoryId).toBe('groceries');
+    expect(pred?.source).toBe('rule');
+    expect(pred?.reason).toContain('كارفور');
+  });
+
+  it('computes p75 budgets, adaptive reminder hour, goal ETA, stale FX, and checklist', () => {
+    const txs: Transaction[] = [
+      ...Array.from({ length: 10 }, (_, idx) => ({
+        id: idx + 1,
+        type: 'expense' as const,
+        amount: 400 + (idx % 3) * 100,
+        categoryId: 'groceries',
+        note: 'بقالة',
+        timestamp: `2026-${idx < 5 ? '10' : '11'}-05T20:00:00.000Z`,
+        monthKey: idx < 5 ? '2026-10' : '2026-11',
+      })),
+      {
+        id: 20,
+        type: 'expense',
+        amount: 1000,
+        categoryId: SAVINGS_CATEGORY_ID,
+        note: 'تحويش',
+        timestamp: '2026-11-10T20:00:00.000Z',
+        monthKey: '2026-11',
+      },
+    ];
+
+    const budgets = computeSuggestedCategoryBudgets(txs, DEFAULT_CATEGORIES, '2026-12');
+    expect(budgets.groceries).toBeGreaterThanOrEqual(2000);
+
+    const adaptiveHour = computeAdaptiveReminderHour(txs);
+    expect(adaptiveHour).toBe(new Date('2026-10-05T20:00:00.000Z').getHours());
+
+    const eta = computeGoalEta({
+      savingsGoal: { title: 'العيد', targetAmount: 3000 },
+      savingsBalance: 1000,
+      allTransactions: txs,
+      currentMonthKey: '2026-12',
+    });
+    expect(eta?.weeksToGoal).toBe(9);
+
+    const stale = getStaleFxInsight(
+      { 'SAR->EGP': 13.5 },
+      { 'SAR->EGP': '2026-10-01T10:00:00.000Z' },
+      new Date('2026-12-06T10:00:00.000Z'),
+    );
+    expect(stale?.kind).toBe('fx_stale');
+
+    const checklist = computeMonthCloseChecklist({
+      currentMonthKey: '2026-12',
+      bills: SAMPLE_BILLS,
+      monthTransactions: [],
+      monthSavingsAdded: 0,
+      lastBackupAt: null,
+      now: new Date(2026, 11, 29),
+    });
+    expect(checklist.shouldShow).toBe(true);
+    expect(checklist.allBillsPaid).toBe(false);
+    expect(checklist.hasSavingsThisMonth).toBe(false);
+    expect(checklist.hasBackupThisMonth).toBe(false);
+  });
+
+  it('builds predicted shopping list, weekly WhatsApp report, and insight actions', () => {
+    const now = new Date('2026-12-06T12:00:00.000Z');
+    const txs: Transaction[] = [
+      {
+        id: 1,
+        type: 'expense',
+        amount: 60,
+        categoryId: 'veg_fruit',
+        note: 'طماطم وخيار',
+        timestamp: '2026-12-04T10:00:00.000Z',
+        monthKey: '2026-12',
+      },
+      {
+        id: 2,
+        type: 'expense',
+        amount: 80,
+        categoryId: 'veg_fruit',
+        note: 'طماطم وخيار',
+        timestamp: '2026-11-28T10:00:00.000Z',
+        monthKey: '2026-11',
+      },
+      {
+        id: 3,
+        type: 'expense',
+        amount: 1350,
+        foreignAmount: 100,
+        foreignCurrency: 'SAR',
+        exchangeRate: 13.5,
+        categoryId: 'misc',
+        note: 'هدية',
+        timestamp: '2026-12-05T10:00:00.000Z',
+        monthKey: '2026-12',
+      },
+    ];
+
+    const shopping = computePredictedShoppingList({
+      allTransactions: txs,
+      categories: DEFAULT_CATEGORIES,
+      bills: SAMPLE_BILLS,
+      now,
+    });
+    expect(shopping.items).toHaveLength(1);
+    expect(shopping.items[0].note).toBe('طماطم وخيار');
+    expect(shopping.items[0].estimatedAmount).toBe(70);
+    expect(shopping.estimatedTotal).toBe(70);
+
+    const avgFx = computeMonthlyAverageFxRates(txs);
+    expect(avgFx).toEqual([{ currency: 'SAR', avgRate: 13.5, count: 1 }]);
+
+    const weeklyReport = generateWeeklyWhatsAppSummary({
+      transactions: txs,
+      categoriesMap,
+      savingsCategoryId: SAVINGS_CATEGORY_ID,
+      savingsWithdrawMethod: SAVINGS_WITHDRAW_METHOD,
+      miscCategory: MISC_CATEGORY,
+      currencySymbol: 'ج.م',
+      now,
+    });
+    expect(weeklyReport).toContain('ملخص الأسبوع (آخر 7 أيام)');
+    expect(weeklyReport).toContain('1,410 ج.م');
+  });
+
+  it('detects budget pace alerts, recurring candidates, data quality, FX drift, fuzzy typos, and income parsing', () => {
+    const now = new Date(2026, 11, 6, 12, 0, 0);
+    // 20% elapsed of Dec (day 6/31), 70% used of groceries budget (1400/2000) -> paceDelta ~ 50
+    const monthTxs: Transaction[] = [
+      {
+        id: 1,
+        type: 'expense',
+        amount: 1400,
+        categoryId: 'groceries',
+        note: 'سوبر ماركت',
+        timestamp: '2026-12-03T10:00:00.000Z',
+        monthKey: '2026-12',
+      },
+    ];
+    const allTxs: Transaction[] = [
+      ...monthTxs,
+      {
+        id: 2,
+        type: 'expense',
+        amount: 200,
+        categoryId: 'home_supplies',
+        note: 'اشتراك الجيم',
+        timestamp: '2026-09-10T10:00:00.000Z',
+        monthKey: '2026-09',
+      },
+      {
+        id: 3,
+        type: 'expense',
+        amount: 210,
+        categoryId: 'home_supplies',
+        note: 'اشتراك الجيم',
+        timestamp: '2026-10-11T10:00:00.000Z',
+        monthKey: '2026-10',
+      },
+      {
+        id: 4,
+        type: 'expense',
+        amount: 205,
+        categoryId: 'home_supplies',
+        note: 'اشتراك الجيم',
+        timestamp: '2026-11-12T10:00:00.000Z',
+        monthKey: '2026-11',
+      },
+    ];
+
+    const candidates = detectRecurringCandidates({
+      allTransactions: allTxs,
+      bills: SAMPLE_BILLS,
+      currentMonthKey: '2026-12',
+    });
+    expect(candidates).toHaveLength(1);
+    expect(candidates[0].name).toBe('اشتراك الجيم');
+    expect(candidates[0].medianAmount).toBe(205);
+
+    const insights = computeSmartInsights({
+      currentMonthKey: '2026-12',
+      monthTransactions: monthTxs,
+      allTransactions: allTxs,
+      categoriesMap,
+      bills: SAMPLE_BILLS,
+      categoryBudgets: { groceries: 2000 },
+      carryOverEnabled: false,
+      monthIncome: 0,
+      currencySymbol: 'ج.م',
+      privacyMode: false,
+      now,
+    });
+    expect(insights.some((i) => i.kind === 'data_quality')).toBe(true);
+    expect(insights.some((i) => i.kind === 'budget_pace')).toBe(true);
+
+    // FX drift guard (>15%)
+    const drift = checkFxRateDrift({
+      foreignCurrency: 'SAR',
+      primaryCurrencyCode: 'EGP',
+      exchangeRate: 135,
+      savedRates: { 'SAR->EGP': 13.5 },
+    });
+    expect(drift).not.toBeNull();
+    expect(drift?.diffPercent).toBeGreaterThan(15);
+
+    // Fuzzy Levenshtein typo fallback
+    const classifier = buildExpenseClassifier([], DEFAULT_CATEGORIES);
+    expect(classifier.predict('طماطم')?.categoryId).toBe('veg_fruit');
+    expect(classifier.predict('فراخ')?.categoryId).toBe('meat_poultry');
+    expect(classifier.predict('صدلية')?.categoryId).toBe('health'); // missing 'ي'
+
+    // Income parsing in Egyptian quick parser
+    const parsed = parseEgyptianExpenseText({
+      rawText: 'استلمت 5000 إنستاباي وصرفت 50 عيش',
+      categories: DEFAULT_CATEGORIES,
+      classifier,
+    });
+    expect(parsed).toHaveLength(2);
+    expect(parsed[0]).toMatchObject({
+      type: 'income',
+      amount: 5000,
+      paymentMethod: 'إنستاباي (InstaPay)',
+    });
+    expect(parsed[1]).toMatchObject({
+      type: 'expense',
+      amount: 50,
+      categoryId: 'bakery',
+    });
+  });
+
+  it('handles partial bill payments, strict recurringBillId matching, EUR currency, and natural query IDs', () => {
+    const bills: RecurringBill[] = [
+      { id: 'bill_rent', name: 'إيجار', categoryId: 'bills', defaultAmount: 1000 },
+      { id: 'bill_net', name: 'نت', categoryId: 'bills', defaultAmount: 300 },
+    ];
+    const txs: Transaction[] = [
+      {
+        id: 11,
+        type: 'expense',
+        amount: 600,
+        categoryId: 'bills',
+        recurringBillId: 'bill_rent',
+        note: 'دفعة من الإيجار والنت',
+        timestamp: '2026-12-03T10:00:00.000Z',
+        monthKey: '2026-12',
+      },
+    ];
+
+    // Strict recurringBillId: bill_rent has partial payment (600 paid, 400 remaining),
+    // and bill_net does NOT falsely match tx #11 even though the note mentions "نت"!
+    const statuses = computeBillPaymentStatuses({ bills, monthTransactions: txs });
+    expect(statuses[0].status).toBe('partial');
+    expect(statuses[0].remainingAmount).toBe(400);
+    expect(statuses[1].status).toBe('unpaid');
+    expect(statuses[1].remainingAmount).toBe(300);
+
+    const remainingEstimate = estimateRemainingBills({
+      bills,
+      monthTransactions: txs,
+    });
+    expect(remainingEstimate.unpaidCount).toBe(2);
+    expect(remainingEstimate.estimatedTotal).toBe(700);
+
+    // EUR currency supported in both parser and currencies lookup
+    const eurOpt = getCurrencyByCode('EUR');
+    expect(eurOpt.code).toBe('EUR');
+    expect(eurOpt.symbol).toBe('€');
+
+    // Natural search returns exact matchedTransactionIds
+    const ans = evaluateNaturalLanguageQuery({
+      rawQuery: 'صرفنا كام على الإيجار الشهر ده؟',
+      allTransactions: txs,
+      categories: DEFAULT_CATEGORIES,
+      categoriesMap: new Map(DEFAULT_CATEGORIES.map((c) => [c.id, c])),
+      currentMonthKey: '2026-12',
+    });
+    expect(ans?.matchedTransactionIds).toEqual([11]);
+  });
+});
+````
+
+## `src/components/AppErrorBoundary.tsx`
+
+````tsx
+import { Component, type ErrorInfo, type ReactNode } from 'react';
+import { AlertTriangle, Download, RotateCcw } from 'lucide-react';
+import { exportBackupJson } from '../db/database';
+import { shareOrDownloadFile } from '../utils/shareFile';
+
+interface AppErrorBoundaryProps {
+  children: ReactNode;
+}
+
+interface AppErrorBoundaryState {
+  hasError: boolean;
+  errorMessage: string;
+  exporting: boolean;
+  notice: string | null;
+}
+
+export class AppErrorBoundary extends Component<
+  AppErrorBoundaryProps,
+  AppErrorBoundaryState
+> {
+  state: AppErrorBoundaryState = {
+    hasError: false,
+    errorMessage: '',
+    exporting: false,
+    notice: null,
+  };
+
+  static getDerivedStateFromError(error: Error): Partial<AppErrorBoundaryState> {
+    return {
+      hasError: true,
+      errorMessage: error.message || 'خطأ غير متوقع في عرض البيانات',
+    };
+  }
+
+  componentDidCatch(error: Error, info: ErrorInfo) {
+    console.error('Masrouf ErrorBoundary caught:', error.message, info.componentStack);
+  }
+
+  private handleEmergencyBackup = async () => {
+    this.setState({ exporting: true, notice: null });
+    try {
+      const jsonStr = await exportBackupJson({ includeReceipts: false });
+      const blob = new Blob([jsonStr], {
+        type: 'application/json;charset=utf-8',
+      });
+      await shareOrDownloadFile(
+        blob,
+        `masrouf-emergency-backup-${new Date().toISOString().slice(0, 10)}.json`,
+        'نسخة طوارئ - مصروف البيت',
+      );
+      this.setState({ notice: 'تم حفظ نسخة الطوارئ بنجاح ✓' });
+    } catch {
+      this.setState({ notice: 'تعذر تصدير نسخة الطوارئ تلقائياً' });
+    } finally {
+      this.setState({ exporting: false });
+    }
+  };
+
+  render() {
+    if (!this.state.hasError) {
+      return this.props.children;
+    }
+
+    return (
+      <div
+        dir="rtl"
+        className="flex min-h-dvh items-center justify-center bg-[#f8faf9] p-4"
+      >
+        <div className="w-full max-w-md rounded-3xl bg-white p-6 text-right shadow-xl ring-1 ring-rose-200">
+          <div className="flex items-center gap-3">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-rose-50 text-rose-600">
+              <AlertTriangle className="h-6 w-6" />
+            </span>
+            <div>
+              <h1 className="text-base font-extrabold text-slate-900">
+                حدث خطأ غير متوقع في الشاشة
+              </h1>
+              <p className="text-xs text-slate-500">
+                بياناتك محفوظة بأمان داخل الجهاز
+              </p>
+            </div>
+          </div>
+
+          <p className="mt-3 rounded-xl bg-slate-50 p-3 text-xs font-medium text-slate-700 ring-1 ring-slate-200/70">
+            {this.state.errorMessage}
+          </p>
+
+          {this.state.notice && (
+            <p className="mt-2.5 text-xs font-bold text-teal-800">
+              {this.state.notice}
+            </p>
+          )}
+
+          <div className="mt-4 space-y-2">
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#0F766E] py-3 text-sm font-extrabold text-white active:scale-95"
+            >
+              <RotateCcw className="h-4 w-4" />
+              <span>إعادة تحميل التطبيق</span>
+            </button>
+
+            <button
+              type="button"
+              disabled={this.state.exporting}
+              onClick={() => void this.handleEmergencyBackup()}
+              className="flex w-full items-center justify-center gap-2 rounded-2xl bg-amber-50 py-2.5 text-xs font-extrabold text-amber-900 ring-1 ring-amber-200 active:scale-95 disabled:opacity-60"
+            >
+              <Download className="h-4 w-4" />
+              <span>
+                {this.state.exporting
+                  ? 'جارٍ تجهيز نسخة الطوارئ...'
+                  : 'تصدير نسخة احتياطية طارئة (JSON)'}
+              </span>
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+}
+````
+
 ## `src/components/HeroSummary.tsx`
 
 ````tsx
-import { ArrowDownLeft, ArrowUpRight, Eye, EyeOff, RefreshCw, TrendingDown } from 'lucide-react';
+import {
+  ArrowDownLeft,
+  ArrowUpRight,
+  CalendarClock,
+  Compass,
+  Eye,
+  EyeOff,
+  RefreshCw,
+  TrendingDown,
+} from 'lucide-react';
 import { formatEGP } from '../utils/format';
+import type {
+  EndOfMonthForecastResult,
+  SafeToSpendResult,
+} from '../utils/summary';
 
 interface HeroSummaryProps {
   monthIncome: number;
@@ -4613,6 +10126,8 @@ interface HeroSummaryProps {
   isCurrentMonth: boolean;
   remaining: number;
   dailyAverage: number;
+  safeToSpend?: SafeToSpendResult | null;
+  forecast?: EndOfMonthForecastResult | null;
   privacyMode: boolean;
   currencySymbol: string;
   onTogglePrivacy: () => void;
@@ -4630,6 +10145,8 @@ export function HeroSummary({
   isCurrentMonth,
   remaining,
   dailyAverage,
+  safeToSpend,
+  forecast,
   privacyMode,
   currencySymbol,
   onTogglePrivacy,
@@ -4849,6 +10366,309 @@ export function HeroSummary({
             </div>
           </div>
         </div>
+
+        {/* Calm Daily Safe-to-Spend & End-of-Month Forecast Strip */}
+        {isCurrentMonth && !isEmpty && (safeToSpend || forecast) && (
+          <div className="mt-3 rounded-2xl border border-slate-200/80 bg-slate-50/80 px-3.5 py-2.5 text-xs">
+            {safeToSpend && (
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 font-bold text-slate-700">
+                  <Compass className="h-3.5 w-3.5 text-teal-700" />
+                  <span>المسموح النهارده:</span>
+                </span>
+                {safeToSpend.status === 'ok' ? (
+                  <span className="tabular-nums-clean font-extrabold text-teal-800">
+                    {mask(Math.floor(safeToSpend.safeDailyAmount))}/يوم
+                    <span className="mr-1 font-medium text-slate-500">
+                      ({safeToSpend.remainingDaysInMonth} يوم
+                      {safeToSpend.unpaidBillsCount > 0 &&
+                      safeToSpend.estimatedRemainingBills > 0
+                        ? ` بعد خصم ${mask(safeToSpend.estimatedRemainingBills)} التزامات`
+                        : ''}
+                      )
+                    </span>
+                  </span>
+                ) : safeToSpend.status === 'bills_shortfall' ? (
+                  <span className="font-bold text-amber-800">
+                    المتبقي أقل من الالتزامات المنتظرة ({mask(safeToSpend.estimatedRemainingBills)})
+                  </span>
+                ) : (
+                  <span className="font-bold text-rose-700">
+                    الميزانية الحالية مستنفدة
+                  </span>
+                )}
+              </div>
+            )}
+
+            {forecast && forecast.status !== 'early' && (
+              <div className="mt-1.5 flex items-start gap-1.5 border-t border-slate-200/60 pt-1.5 text-[11px] font-medium text-slate-600">
+                <CalendarClock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400" />
+                {forecast.status === 'surplus' ? (
+                  <span>
+                    بالمعدل الحالي (مع فصل الفواتير الثابتة) هيتبقى معاكي آخر الشهر حوالي{' '}
+                    <strong className="tabular-nums-clean font-extrabold text-emerald-700">
+                      {mask(forecast.projectedEndBalance)}
+                    </strong>
+                    {forecast.confidence === 'preliminary' && (
+                      <span className="mr-1 text-[10px] text-slate-400">
+                        (تقدير أولي)
+                      </span>
+                    )}
+                  </span>
+                ) : (
+                  <span className="text-rose-700">
+                    الميزانية قد تنتهي قبل آخر الشهر بـ{' '}
+                    <strong className="tabular-nums-clean font-extrabold">
+                      {Math.max(1, forecast.remainingDaysAfterToday - (forecast.daysUntilZero ?? 0))}
+                    </strong>{' '}
+                    أيام — يُنصح بتوفير{' '}
+                    <strong className="tabular-nums-clean font-extrabold">
+                      {mask(forecast.recommendedDailySaving ?? 0)}
+                    </strong>{' '}
+                    يومياً
+                    {forecast.confidence === 'preliminary' && (
+                      <span className="mr-1 text-[10px] text-rose-500">
+                        (تقدير أولي)
+                      </span>
+                    )}
+                  </span>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+````
+
+## `src/components/SmartInsightsStrip.tsx`
+
+````tsx
+import { useState } from 'react';
+import {
+  AlertCircle,
+  BellRing,
+  CalendarHeart,
+  ChevronLeft,
+  ChevronRight,
+  Coins,
+  HelpCircle,
+  Sparkles,
+  TrendingUp,
+  X,
+} from 'lucide-react';
+import type { InsightAction, SmartInsight } from '../utils/insights';
+
+const DISMISSED_INSIGHTS_KEY = 'masrouf_dismissed_insights_v2';
+const DISMISS_TTL_DAYS = 14;
+
+interface DismissedInsightRecord {
+  id: string;
+  expiresAt: number;
+}
+
+function loadDismissedIds(): string[] {
+  try {
+    const raw = localStorage.getItem(DISMISSED_INSIGHTS_KEY);
+    const parsed = raw ? (JSON.parse(raw) as unknown) : [];
+    if (!Array.isArray(parsed)) return [];
+    const now = Date.now();
+    return parsed
+      .filter(
+        (x): x is DismissedInsightRecord =>
+          Boolean(x) &&
+          typeof x === 'object' &&
+          typeof (x as DismissedInsightRecord).id === 'string' &&
+          typeof (x as DismissedInsightRecord).expiresAt === 'number' &&
+          (x as DismissedInsightRecord).expiresAt > now,
+      )
+      .map((x) => x.id);
+  } catch {
+    return [];
+  }
+}
+
+interface SmartInsightsStripProps {
+  insights: SmartInsight[];
+  onAction?: (action: InsightAction) => void;
+}
+
+export function SmartInsightsStrip({
+  insights,
+  onAction,
+}: SmartInsightsStripProps) {
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [showEvidence, setShowEvidence] = useState(false);
+  const [showAllExpanded, setShowAllExpanded] = useState(false);
+  const [dismissedIds, setDismissedIds] = useState<string[]>(loadDismissedIds);
+
+  const visibleInsights = insights
+    .filter((i) => !dismissedIds.includes(i.id))
+    .slice(0, showAllExpanded ? 10 : 3);
+  const totalNonDismissed = insights.filter((i) => !dismissedIds.includes(i.id)).length;
+  if (visibleInsights.length === 0) return null;
+
+  const safeIndex = activeIndex % visibleInsights.length;
+  const item = visibleInsights[safeIndex];
+
+  const handleDismiss = (id: string) => {
+    const nextIds = [...dismissedIds, id].slice(-30);
+    setDismissedIds(nextIds);
+    setShowEvidence(false);
+    try {
+      const expiresAt = Date.now() + DISMISS_TTL_DAYS * 24 * 60 * 60 * 1000;
+      const existingRaw = localStorage.getItem(DISMISSED_INSIGHTS_KEY);
+      const existing = existingRaw ? (JSON.parse(existingRaw) as DismissedInsightRecord[]) : [];
+      const merged = [
+        ...(Array.isArray(existing)
+          ? existing.filter((x) => x && x.id !== id && x.expiresAt > Date.now())
+          : []),
+        { id, expiresAt },
+      ].slice(-30);
+      localStorage.setItem(DISMISSED_INSIGHTS_KEY, JSON.stringify(merged));
+    } catch {
+      // Ignore storage errors
+    }
+  };
+
+  const toneStyles = {
+    amber: {
+      box: 'border-amber-200/90 bg-amber-50/75',
+      iconBg: 'bg-amber-100 text-amber-800',
+      title: 'text-amber-950',
+      detail: 'text-amber-800/90',
+    },
+    rose: {
+      box: 'border-rose-200/90 bg-rose-50/75',
+      iconBg: 'bg-rose-100 text-rose-700',
+      title: 'text-rose-950',
+      detail: 'text-rose-800/90',
+    },
+    teal: {
+      box: 'border-teal-200/90 bg-teal-50/75',
+      iconBg: 'bg-teal-100 text-teal-800',
+      title: 'text-teal-950',
+      detail: 'text-teal-800/90',
+    },
+  }[item.tone];
+
+  const Icon =
+    item.kind === 'bill_due' || item.kind === 'recurring_candidate'
+      ? BellRing
+      : item.kind === 'category_spike' || item.kind === 'budget_pace'
+        ? TrendingUp
+        : item.kind === 'data_quality'
+          ? AlertCircle
+          : item.kind === 'hijri_season'
+            ? CalendarHeart
+            : item.kind === 'fx_stale'
+              ? Coins
+              : Sparkles;
+
+  return (
+    <section
+      aria-label="ملاحظات ذكية"
+      className={`rounded-2xl border px-3.5 py-2.5 shadow-xs transition-colors ${toneStyles.box}`}
+    >
+      <div className="flex items-start justify-between gap-2.5">
+        <div className="flex min-w-0 items-start gap-2.5">
+          <span
+            className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${toneStyles.iconBg}`}
+          >
+            <Icon className="h-4 w-4" />
+          </span>
+          <div className="min-w-0">
+            <p className={`truncate text-xs font-extrabold ${toneStyles.title}`}>
+              {item.title}
+            </p>
+            <p className={`text-[11px] leading-snug font-medium ${toneStyles.detail}`}>
+              {item.detail}
+            </p>
+
+            {showEvidence && item.evidence && (
+              <p className="mt-1 rounded-lg bg-white/75 px-2 py-1 text-[10px] font-semibold text-slate-700 ring-1 ring-slate-200/70">
+                {item.evidence}
+              </p>
+            )}
+
+            <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+              {item.action && onAction && (
+                <button
+                  type="button"
+                  onClick={() => onAction(item.action!)}
+                  className="inline-flex items-center rounded-lg bg-white/95 px-2.5 py-1 text-[10px] font-extrabold text-teal-800 ring-1 ring-slate-200/80 hover:bg-white active:scale-95"
+                >
+                  {item.action.label}
+                </button>
+              )}
+              {item.evidence && (
+                <button
+                  type="button"
+                  onClick={() => setShowEvidence((prev) => !prev)}
+                  className="inline-flex items-center gap-0.5 rounded-lg px-1.5 py-1 text-[10px] font-bold text-slate-600 hover:bg-white/60"
+                >
+                  <HelpCircle className="h-3 w-3" />
+                  <span>{showEvidence ? 'إخفاء السبب' : 'ليه؟'}</span>
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+
+        <div className="flex shrink-0 flex-col items-end gap-1">
+          <button
+            type="button"
+            onClick={() => handleDismiss(item.id)}
+            aria-label="إخفاء الملاحظة"
+            className="rounded-lg p-1 text-slate-400 hover:bg-white/70 hover:text-slate-700"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+
+          {totalNonDismissed > 3 && (
+            <button
+              type="button"
+              onClick={() => setShowAllExpanded((prev) => !prev)}
+              className="rounded-lg px-1.5 py-0.5 text-[10px] font-bold text-slate-500 hover:bg-white/70"
+            >
+              {showAllExpanded ? 'أهم ٣' : `عرض الكل (${totalNonDismissed})`}
+            </button>
+          )}
+          {visibleInsights.length > 1 && (
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() => {
+                  setShowEvidence(false);
+                  setActiveIndex(
+                    (prev) =>
+                      (prev - 1 + visibleInsights.length) % visibleInsights.length,
+                  );
+                }}
+                aria-label="الملاحظة السابقة"
+                className="flex h-6 w-6 items-center justify-center rounded-lg bg-white/80 text-slate-600 ring-1 ring-slate-200/70 active:scale-95"
+              >
+                <ChevronRight className="h-3 w-3" />
+              </button>
+              <span className="tabular-nums-clean min-w-[20px] text-center text-[10px] font-extrabold text-slate-600">
+                {safeIndex + 1}/{visibleInsights.length}
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowEvidence(false);
+                  setActiveIndex((prev) => (prev + 1) % visibleInsights.length);
+                }}
+                aria-label="الملاحظة التالية"
+                className="flex h-6 w-6 items-center justify-center rounded-lg bg-white/80 text-slate-600 ring-1 ring-slate-200/70 active:scale-95"
+              >
+                <ChevronLeft className="h-3 w-3" />
+              </button>
+            </div>
+          )}
+        </div>
       </div>
     </section>
   );
@@ -4872,13 +10692,19 @@ import {
   Trash2,
 } from 'lucide-react';
 import { SETTINGS_KEYS, setSetting, type SavingsGoal } from '../db/database';
-import { formatEGP, normalizeNumericInput } from '../utils/format';
+import {
+  formatEGP,
+  parseNumericInput,
+  sanitizeLiveNumericInput,
+} from '../utils/format';
+import type { GoalEtaResult } from '../utils/insights';
 
 interface SavingsCardProps {
   savingsBalance: number;
   monthAdded: number;
   monthWithdrawn: number;
   savingsGoal: SavingsGoal | null;
+  goalEta?: GoalEtaResult | null;
   privacyMode: boolean;
   currencySymbol: string;
   onAddToSavings: () => void;
@@ -4891,6 +10717,7 @@ export function SavingsCard({
   monthAdded,
   monthWithdrawn,
   savingsGoal,
+  goalEta,
   privacyMode,
   currencySymbol,
   onAddToSavings,
@@ -4917,7 +10744,7 @@ export function SavingsCard({
 
   const handleSaveGoal = async (e: React.FormEvent) => {
     e.preventDefault();
-    const amount = Number.parseFloat(normalizeNumericInput(goalTarget));
+    const amount = parseNumericInput(goalTarget);
     if (!Number.isFinite(amount) || amount <= 0) {
       onToast('اكتبي مبلغ هدف صحيح أكبر من صفر');
       return;
@@ -5066,6 +10893,33 @@ export function SavingsCard({
                     : `المتبقي: ${mask(remainingForGoal)}`}
                 </span>
               </div>
+
+              {goalEta && remainingForGoal > 0 && (
+                <p className="mt-1.5 border-t border-blue-200/70 pt-1.5 text-[11px] font-medium text-blue-900">
+                  {goalEta.weeksToGoal !== null ? (
+                    <>
+                      بمعدل تحويشك الحالي ({mask(goalEta.avgMonthlySavings)}/شهر) هتحققي الهدف في{' '}
+                      <strong className="tabular-nums-clean font-extrabold">
+                        ~{goalEta.weeksToGoal} أسبوع
+                      </strong>
+                      {goalEta.boostedWeeksSaved && goalEta.boostedWeeksSaved >= 1
+                        ? ` — ولو زوّدتي ${mask(goalEta.boostedWeeklyExtra)} أسبوعياً هتوصلي بدري ${goalEta.boostedWeeksSaved} أسبوع`
+                        : ''}
+                    </>
+                  ) : (
+                    <>
+                      لو حوّشتي{' '}
+                      <strong className="tabular-nums-clean font-extrabold">
+                        {mask(goalEta.boostedWeeklyExtra)}
+                      </strong>{' '}
+                      أسبوعياً هتحققي الهدف في{' '}
+                      <strong className="tabular-nums-clean font-extrabold">
+                        ~{Math.max(1, Math.ceil(remainingForGoal / goalEta.boostedWeeklyExtra))} أسبوع
+                      </strong>
+                    </>
+                  )}
+                </p>
+              )}
             </div>
           )}
 
@@ -5101,7 +10955,7 @@ export function SavingsCard({
                   inputMode="decimal"
                   value={goalTarget}
                   onChange={(e) =>
-                    setGoalTarget(normalizeNumericInput(e.target.value))
+                    setGoalTarget(sanitizeLiveNumericInput(e.target.value))
                   }
                   placeholder="المبلغ (مثال: 10000)"
                   className="tabular-nums-clean rounded-xl border border-blue-200 bg-white px-2.5 py-2 text-xs font-bold text-slate-800 focus:border-blue-600 focus:outline-none"
@@ -5199,14 +11053,18 @@ import {
 } from '../db/database';
 import {
   formatEGP,
-  normalizeArabicText,
-  normalizeNumericInput,
+  parseNumericInput,
+  sanitizeLiveNumericInput,
 } from '../utils/format';
+import type { BillDuePrediction } from '../utils/insights';
+import { computeBillPaymentStatuses } from '../utils/summary';
 
 interface RecurringBillsCardProps {
   bills: RecurringBill[];
   monthTransactions: Transaction[];
+  allTransactions?: Transaction[];
   categories: ExpenseCategory[];
+  duePredictions?: Map<string, BillDuePrediction>;
   privacyMode: boolean;
   currencySymbol: string;
   onPayBill: (bill: RecurringBill) => void;
@@ -5216,7 +11074,9 @@ interface RecurringBillsCardProps {
 export function RecurringBillsCard({
   bills,
   monthTransactions,
+  allTransactions = [],
   categories,
+  duePredictions,
   privacyMode,
   currencySymbol,
   onPayBill,
@@ -5231,25 +11091,18 @@ export function RecurringBillsCard({
   const [newDefaultAmt, setNewDefaultAmt] = useState('');
   const [confirmDeleteBillId, setConfirmDeleteBillId] = useState<string | null>(null);
 
-  const billStatuses = bills.map((bill) => {
-    const billNameNorm = normalizeArabicText(bill.name);
-    const matched = monthTransactions.filter((tx) => {
-      if (tx.type !== 'expense') return false;
-      if (tx.recurringBillId === bill.id) return true;
-      if (!billNameNorm) return false;
-      return (
-        tx.categoryId === bill.categoryId &&
-        normalizeArabicText(tx.note).includes(billNameNorm)
-      );
-    });
-    const paidAmount = matched.reduce((acc, t) => acc + t.amount, 0);
-    return {
-      bill,
-      isPaid: matched.length > 0,
-      paymentCount: matched.length,
-      paidAmount,
-    };
+  const computedStatuses = computeBillPaymentStatuses({
+    bills,
+    monthTransactions,
+    historicalTransactions: allTransactions,
   });
+
+  const billStatuses = computedStatuses.map((s) => ({
+    ...s,
+    isPaid: s.status === 'paid' || s.status === 'overpaid',
+    isPartial: s.status === 'partial',
+    dueHint: s.status === 'unpaid' ? duePredictions?.get(s.bill.id) : undefined,
+  }));
 
   const paidCount = billStatuses.filter((b) => b.isPaid).length;
 
@@ -5260,7 +11113,7 @@ export function RecurringBillsCard({
       onToast('اكتبي اسم الالتزام أولاً');
       return;
     }
-    const parsedAmt = Number.parseFloat(normalizeNumericInput(newDefaultAmt));
+    const parsedAmt = parseNumericInput(newDefaultAmt);
     const nextBill: RecurringBill = {
       id: `bill_${Date.now()}`,
       name: trimmed,
@@ -5327,25 +11180,43 @@ export function RecurringBillsCard({
 
       {expanded && (
         <div className="mt-3.5 space-y-2 border-t border-slate-100 pt-3">
-          {billStatuses.map(({ bill, isPaid, paymentCount, paidAmount }) => (
+          {billStatuses.map(({ bill, isPaid, isPartial, paymentCount, paidAmount, remainingAmount, dueHint }) => (
             <div
               key={bill.id}
               className={`flex items-center justify-between gap-2 rounded-2xl px-3 py-2.5 ring-1 ${
                 isPaid
                   ? 'bg-emerald-50/50 ring-emerald-200/80'
-                  : 'bg-slate-50/70 ring-slate-200/70'
+                  : isPartial || dueHint
+                    ? 'bg-amber-50/60 ring-amber-200/80'
+                    : 'bg-slate-50/70 ring-slate-200/70'
               }`}
             >
               <div className="flex min-w-0 items-center gap-2">
                 {isPaid ? (
                   <CheckCircle2 className="h-4.5 w-4.5 shrink-0 text-emerald-600" />
                 ) : (
-                  <Circle className="h-4.5 w-4.5 shrink-0 text-slate-400" />
+                  <Circle
+                    className={`h-4.5 w-4.5 shrink-0 ${
+                      isPartial ? 'text-amber-500' : 'text-slate-400'
+                    }`}
+                  />
                 )}
                 <div className="min-w-0">
-                  <p className="truncate text-xs font-bold text-slate-800">
-                    {bill.name}
-                  </p>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <p className="truncate text-xs font-bold text-slate-800">
+                      {bill.name}
+                    </p>
+                    {isPartial && (
+                      <span className="rounded-md bg-amber-100 px-1.5 py-0.5 text-[10px] font-extrabold text-amber-800">
+                        دفع جزئي
+                      </span>
+                    )}
+                    {dueHint && (
+                      <span className="rounded-md bg-amber-100 px-1.5 py-0.5 text-[10px] font-extrabold text-amber-800">
+                        ميعادها المعتاد
+                      </span>
+                    )}
+                  </div>
                   {isPaid ? (
                     <p className="tabular-nums-clean text-[11px] font-semibold text-emerald-700">
                       {paymentCount > 1
@@ -5354,6 +11225,17 @@ export function RecurringBillsCard({
                       {privacyMode
                         ? `•••• ${currencySymbol}`
                         : formatEGP(paidAmount, currencySymbol)}
+                    </p>
+                  ) : isPartial ? (
+                    <p className="tabular-nums-clean text-[11px] font-semibold text-amber-800">
+                      مدفوع{' '}
+                      {privacyMode
+                        ? `••••`
+                        : formatEGP(paidAmount, currencySymbol)}{' '}
+                      — متبقي{' '}
+                      {privacyMode
+                        ? `•••• ${currencySymbol}`
+                        : formatEGP(remainingAmount, currencySymbol)}
                     </p>
                   ) : bill.defaultAmount ? (
                     <p className="tabular-nums-clean text-[11px] text-slate-400">
@@ -5369,14 +11251,22 @@ export function RecurringBillsCard({
               <div className="flex shrink-0 items-center gap-1.5">
                 <button
                   type="button"
-                  onClick={() => onPayBill(bill)}
+                  onClick={() =>
+                    onPayBill(
+                      isPartial && remainingAmount > 0
+                        ? { ...bill, defaultAmount: remainingAmount }
+                        : bill,
+                    )
+                  }
                   className={
                     isPaid
                       ? 'rounded-xl bg-white px-2.5 py-1.5 text-[11px] font-extrabold text-teal-800 ring-1 ring-teal-200 hover:bg-teal-50 active:scale-95'
-                      : 'rounded-xl bg-[#0F766E] px-2.5 py-1.5 text-[11px] font-extrabold text-white active:scale-95'
+                      : isPartial
+                        ? 'rounded-xl bg-amber-600 px-2.5 py-1.5 text-[11px] font-extrabold text-white active:scale-95'
+                        : 'rounded-xl bg-[#0F766E] px-2.5 py-1.5 text-[11px] font-extrabold text-white active:scale-95'
                   }
                 >
-                  {isPaid ? '+ دفعة' : 'تسجيل الدفع'}
+                  {isPaid ? '+ دفعة' : isPartial ? 'استكمال' : 'تسجيل الدفع'}
                 </button>
                 {confirmDeleteBillId === bill.id ? (
                   <div className="flex items-center gap-1">
@@ -5438,7 +11328,7 @@ export function RecurringBillsCard({
                   inputMode="decimal"
                   value={newDefaultAmt}
                   onChange={(e) =>
-                    setNewDefaultAmt(normalizeNumericInput(e.target.value))
+                    setNewDefaultAmt(sanitizeLiveNumericInput(e.target.value))
                   }
                   placeholder="المبلغ المعتاد (اختياري)"
                   className="tabular-nums-clean rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs font-bold text-slate-800 focus:border-teal-600 focus:outline-none"
@@ -5480,9 +11370,11 @@ export function RecurringBillsCard({
 ## `src/components/AnalyticsCard.tsx`
 
 ````tsx
-import { PieChart, X } from 'lucide-react';
+import { useState } from 'react';
+import { BarChart3, ChevronDown, ChevronUp, PieChart, SlidersHorizontal, X } from 'lucide-react';
 import { getCategoryIcon } from '../constants/categories';
-import { formatEGP, type CategorySummaryRow } from '../utils/format';
+import { formatEGP, formatNumber, type CategorySummaryRow } from '../utils/format';
+import type { MonthlyTrendPoint } from '../utils/insights';
 
 interface AnalyticsCardProps {
   breakdown: CategorySummaryRow[];
@@ -5491,7 +11383,136 @@ interface AnalyticsCardProps {
   privacyMode: boolean;
   currencySymbol: string;
   categoryBudgets: Record<string, number>;
+  sixMonthTrend?: MonthlyTrendPoint[];
   onSelectCategory: (categoryId: string | null) => void;
+}
+
+function SixMonthTrendChart({
+  points,
+  privacyMode,
+  currencySymbol,
+}: {
+  points: MonthlyTrendPoint[];
+  privacyMode: boolean;
+  currencySymbol: string;
+}) {
+  const hasAnyData = points.some((p) => p.income > 0 || p.spent > 0 || p.saved > 0);
+  if (!hasAnyData) return null;
+
+  const maxVal = Math.max(
+    1,
+    ...points.map((p) => Math.max(p.income, p.spent + p.saved)),
+  );
+  const svgW = 320;
+  const svgH = 102;
+  const topPad = 8;
+  const bottomPad = 20;
+  const plotH = svgH - topPad - bottomPad;
+  const groupW = svgW / points.length;
+
+  return (
+    <div className="mt-4 rounded-2xl bg-slate-50/80 p-3 ring-1 ring-slate-200/70">
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-1.5 text-xs font-extrabold text-slate-800">
+          <BarChart3 className="h-3.5 w-3.5 text-teal-700" />
+          <span>اتجاه آخر 6 شهور</span>
+        </div>
+        <div className="flex items-center gap-2.5 text-[10px] font-bold text-slate-500">
+          <span className="inline-flex items-center gap-1">
+            <span className="h-2 w-2 rounded-xs bg-emerald-500" />
+            مستلم
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <span className="h-2 w-2 rounded-xs bg-rose-500" />
+            مصروف
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <span className="h-2 w-2 rounded-xs bg-blue-500" />
+            تحويش
+          </span>
+        </div>
+      </div>
+
+      <svg
+        viewBox={`0 0 ${svgW} ${svgH}`}
+        className="h-28 w-full overflow-visible"
+        role="img"
+        aria-label="رسم بياني لاتجاه آخر 6 شهور"
+      >
+        {/* Subtle horizontal baseline */}
+        <line
+          x1={4}
+          y1={topPad + plotH}
+          x2={svgW - 4}
+          y2={topPad + plotH}
+          stroke="#CBD5E1"
+          strokeWidth={1}
+        />
+
+        {points.map((pt, idx) => {
+          const cx = idx * groupW + groupW / 2;
+          const incomeH = pt.income > 0 ? Math.max(3, (pt.income / maxVal) * plotH) : 0;
+          const spentH = pt.spent > 0 ? Math.max(3, (pt.spent / maxVal) * plotH) : 0;
+          const savedH = pt.saved > 0 ? Math.max(3, (pt.saved / maxVal) * plotH) : 0;
+          const barW = 9;
+          const isLatest = idx === points.length - 1;
+
+          return (
+            <g key={pt.monthKey}>
+              <title>
+                {privacyMode
+                  ? `${pt.shortLabel}`
+                  : `${pt.shortLabel}: مستلم ${formatNumber(pt.income)} ${currencySymbol} • مصروف ${formatNumber(pt.spent)} ${currencySymbol}${pt.saved > 0 ? ` • تحويش ${formatNumber(pt.saved)} ${currencySymbol}` : ''}`}
+              </title>
+              {incomeH > 0 && (
+                <rect
+                  x={cx - 14}
+                  y={topPad + plotH - incomeH}
+                  width={barW}
+                  height={incomeH}
+                  rx={3}
+                  fill="#10B981"
+                  opacity={isLatest ? 1 : 0.78}
+                />
+              )}
+              {spentH > 0 && (
+                <rect
+                  x={cx - 3}
+                  y={topPad + plotH - spentH}
+                  width={barW}
+                  height={spentH}
+                  rx={3}
+                  fill="#F43F5E"
+                  opacity={isLatest ? 1 : 0.78}
+                />
+              )}
+              {savedH > 0 && (
+                <rect
+                  x={cx + 8}
+                  y={topPad + plotH - savedH}
+                  width={barW - 2}
+                  height={savedH}
+                  rx={3}
+                  fill="#3B82F6"
+                  opacity={isLatest ? 1 : 0.78}
+                />
+              )}
+              <text
+                x={cx}
+                y={svgH - 4}
+                textAnchor="middle"
+                fontSize={10}
+                fontWeight={isLatest ? 800 : 600}
+                fill={isLatest ? '#0F766E' : '#64748B'}
+              >
+                {pt.shortLabel}
+              </text>
+            </g>
+          );
+        })}
+      </svg>
+    </div>
+  );
 }
 
 export function AnalyticsCard({
@@ -5501,8 +11522,12 @@ export function AnalyticsCard({
   privacyMode,
   currencySymbol,
   categoryBudgets,
+  sixMonthTrend = [],
   onSelectCategory,
 }: AnalyticsCardProps) {
+  const [whatIfOpen, setWhatIfOpen] = useState(false);
+  const [whatIfCatId, setWhatIfCatId] = useState<string>('');
+  const [whatIfPct, setWhatIfPct] = useState<number>(20);
   if (totalSpent <= 0 || breakdown.length === 0) {
     return (
       <section
@@ -5523,6 +11548,11 @@ export function AnalyticsCard({
             أول ما تسجلي أي مصروف هيظهرلك هنا رسم بياني وتوزيع النسب لكل بند
           </p>
         </div>
+        <SixMonthTrendChart
+          points={sixMonthTrend}
+          privacyMode={privacyMode}
+          currencySymbol={currencySymbol}
+        />
       </section>
     );
   }
@@ -5722,6 +11752,85 @@ export function AnalyticsCard({
           );
         })}
       </div>
+
+      <SixMonthTrendChart
+        points={sixMonthTrend}
+        privacyMode={privacyMode}
+        currencySymbol={currencySymbol}
+      />
+
+      {/* Compact What-If Savings Simulator */}
+      {breakdown.length > 0 && (
+        <div className="mt-3 rounded-2xl border border-slate-200/80 bg-slate-50/70 p-3">
+          <button
+            type="button"
+            onClick={() => setWhatIfOpen((prev) => !prev)}
+            className="flex w-full items-center justify-between text-right text-xs font-extrabold text-slate-700"
+          >
+            <span className="inline-flex items-center gap-1.5">
+              <SlidersHorizontal className="h-3.5 w-3.5 text-teal-700" />
+              <span>محاكي التوفير (ماذا لو قللت بند؟)</span>
+            </span>
+            {whatIfOpen ? (
+              <ChevronUp className="h-4 w-4 text-slate-400" />
+            ) : (
+              <ChevronDown className="h-4 w-4 text-slate-400" />
+            )}
+          </button>
+
+          {whatIfOpen && (() => {
+            const activeRow =
+              breakdown.find((r) => r.category.id === whatIfCatId) ?? breakdown[0];
+            const monthlySaved = Math.round((activeRow.total * whatIfPct) / 100);
+            const yearlySaved = monthlySaved * 12;
+            return (
+              <div className="mt-2.5 space-y-2 border-t border-slate-200/70 pt-2.5 text-xs">
+                <div className="flex items-center gap-2">
+                  <select
+                    value={activeRow.category.id}
+                    onChange={(e) => setWhatIfCatId(e.target.value)}
+                    aria-label="اختيار بند للمحاكاة"
+                    className="flex-1 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-800 focus:border-teal-600 focus:outline-none"
+                  >
+                    {breakdown.map((row) => (
+                      <option key={row.category.id} value={row.category.id}>
+                        {row.category.name}
+                      </option>
+                    ))}
+                  </select>
+                  <span className="tabular-nums-clean shrink-0 rounded-xl bg-teal-50 px-2.5 py-1.5 text-xs font-extrabold text-teal-800">
+                    -{whatIfPct}%
+                  </span>
+                </div>
+
+                <input
+                  type="range"
+                  min={5}
+                  max={40}
+                  step={5}
+                  value={whatIfPct}
+                  onChange={(e) => setWhatIfPct(Number(e.target.value))}
+                  aria-label="نسبة التوفير"
+                  className="w-full accent-teal-700"
+                />
+
+                <p className="text-[11px] font-medium text-slate-600">
+                  لو قللتِ «{activeRow.category.name}» بنسبة{' '}
+                  <strong>{whatIfPct}%</strong> هتوفرِ{' '}
+                  <strong className="tabular-nums-clean text-emerald-700">
+                    {mask(monthlySaved)}/شهر
+                  </strong>{' '}
+                  (حوالي{' '}
+                  <strong className="tabular-nums-clean text-teal-800">
+                    {mask(yearlySaved)}
+                  </strong>{' '}
+                  في السنة).
+                </p>
+              </div>
+            );
+          })()}
+        </div>
+      )}
     </section>
   );
 }
@@ -5758,12 +11867,18 @@ import {
   toLocalDateKey,
 } from '../utils/format';
 import { resolveExpenseCategoryId } from '../utils/summary';
+import type { ExpenseClassifier } from '../utils/classifier';
+import { evaluateNaturalLanguageQuery } from '../utils/naturalSearch';
 
 export type LedgerFilterTab = 'all' | 'expense' | 'income';
 
 interface LedgerListProps {
   transactions: Transaction[];
+  allTransactions?: Transaction[];
+  categories?: ExpenseCategory[];
   categoriesMap: Map<string, ExpenseCategory>;
+  classifier?: ExpenseClassifier;
+  currentMonthKey?: string;
   selectedCategoryId: string | null;
   privacyMode: boolean;
   currencySymbol: string;
@@ -5774,7 +11889,11 @@ interface LedgerListProps {
 
 export function LedgerList({
   transactions,
+  allTransactions = transactions,
+  categories = [],
   categoriesMap,
+  classifier,
+  currentMonthKey,
   selectedCategoryId,
   privacyMode,
   currencySymbol,
@@ -5784,11 +11903,37 @@ export function LedgerList({
 }: LedgerListProps) {
   const [filterTab, setFilterTab] = useState<LedgerFilterTab>('all');
   const [searchQuery, setSearchQuery] = useState('');
+  const [showAllPeriodMatches, setShowAllPeriodMatches] = useState(true);
+
+  const naturalAnswer = useMemo(
+    () =>
+      evaluateNaturalLanguageQuery({
+        rawQuery: searchQuery,
+        allTransactions,
+        categories,
+        categoriesMap,
+        classifier,
+        currentMonthKey,
+      }),
+    [
+      searchQuery,
+      allTransactions,
+      categories,
+      categoriesMap,
+      classifier,
+      currentMonthKey,
+    ],
+  );
 
   const filteredTransactions = useMemo(() => {
     const q = normalizeArabicText(searchQuery);
+    const sourceList =
+      naturalAnswer && showAllPeriodMatches ? allTransactions : transactions;
+    const matchedIdsSet = naturalAnswer
+      ? new Set(naturalAnswer.matchedTransactionIds)
+      : null;
 
-    return [...transactions]
+    return [...sourceList]
       .sort(
         (a, b) =>
           new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime(),
@@ -5805,6 +11950,11 @@ export function LedgerList({
         if (filterTab === 'expense' && tx.type !== 'expense') return false;
         if (filterTab === 'income' && tx.type !== 'income') return false;
 
+        if (matchedIdsSet) {
+          if (!showAllPeriodMatches) return true;
+          return tx.id !== undefined && matchedIdsSet.has(tx.id);
+        }
+
         if (q) {
           const catName =
             tx.type === 'expense'
@@ -5819,7 +11969,16 @@ export function LedgerList({
         }
         return true;
       });
-  }, [transactions, selectedCategoryId, filterTab, searchQuery, categoriesMap]);
+  }, [
+    transactions,
+    allTransactions,
+    selectedCategoryId,
+    filterTab,
+    searchQuery,
+    categoriesMap,
+    naturalAnswer,
+    showAllPeriodMatches,
+  ]);
 
   const groupedByDate = useMemo(() => {
     const groups = new Map<
@@ -5857,6 +12016,9 @@ export function LedgerList({
   const activeCategory = selectedCategoryId
     ? categoriesMap.get(selectedCategoryId)
     : undefined;
+
+  const mask = (amt: number) =>
+    privacyMode ? `•••• ${currencySymbol}` : formatEGP(amt, currencySymbol);
 
   return (
     <section
@@ -5928,7 +12090,7 @@ export function LedgerList({
           type="text"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
-          placeholder="ابحثي بالملاحظة أو اسم البند..."
+          placeholder="ابحثي أو اسألي: صرفنا كام على الفراخ الشهر اللي فات؟"
           className="w-full rounded-2xl border border-slate-200 bg-slate-50/70 py-2.5 pr-10 pl-9 text-sm font-medium text-slate-800 placeholder:text-slate-400 focus:border-teal-600 focus:bg-white focus:outline-none"
         />
         {searchQuery && (
@@ -5942,6 +12104,40 @@ export function LedgerList({
           </button>
         )}
       </div>
+
+      {/* Natural-Language Query Answer Card */}
+      {naturalAnswer && (
+        <div className="mt-2.5 rounded-2xl border border-teal-200 bg-teal-50/80 p-3 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="font-extrabold text-teal-950">
+              {naturalAnswer.topicLabel} — {naturalAnswer.periodLabel}
+            </span>
+            <span className="tabular-nums-clean text-sm font-extrabold text-teal-800">
+              {mask(naturalAnswer.totalSpent)}
+            </span>
+          </div>
+          <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
+            <p className="text-[11px] font-medium text-teal-800/90">
+              عدد العمليات: {naturalAnswer.count}
+              {naturalAnswer.previousTotal !== null &&
+                naturalAnswer.previousTotal > 0 && (
+                  <span className="mr-2">
+                    • مقارنة بالفترة السابقة: {mask(naturalAnswer.previousTotal)}
+                  </span>
+                )}
+            </p>
+            <button
+              type="button"
+              onClick={() => setShowAllPeriodMatches((prev) => !prev)}
+              className="rounded-lg bg-white/90 px-2 py-1 text-[10px] font-extrabold text-teal-800 ring-1 ring-teal-200 hover:bg-white active:scale-95"
+            >
+              {showAllPeriodMatches
+                ? 'عرض سجل الشهر كاملاً'
+                : 'عرض العمليات المكوّنة للإجابة'}
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Grouped Entries */}
       {groupedByDate.length === 0 ? (
@@ -5987,7 +12183,9 @@ export function LedgerList({
                   const isSavingsWithdraw =
                     isIncome && tx.paymentMethod === SAVINGS_WITHDRAW_METHOD;
                   const cat = tx.categoryId
-                    ? categoriesMap.get(tx.categoryId)
+                    ? categoriesMap.get(
+                        resolveExpenseCategoryId(tx.categoryId, categoriesMap),
+                      )
                     : undefined;
                   const Icon = isSavingsWithdraw
                     ? PiggyBank
@@ -6105,6 +12303,7 @@ import {
   Coins,
   PiggyBank,
   Plus,
+  Sparkles,
   Trash2,
   Wallet,
   X,
@@ -6132,8 +12331,10 @@ import {
   SETTINGS_KEYS,
   toMonthKeyFromIso,
   updateTransaction,
+  type RecurringBill,
   type Transaction,
   type TransactionType,
+  type UserClassificationRule,
 } from '../db/database';
 import { useModalBehavior } from '../hooks/useModalBehavior';
 import {
@@ -6142,11 +12343,22 @@ import {
   formatEGP,
   formatMonthArabic,
   fromLocalDateTimeInputValue,
-  normalizeNumericInput,
+  parseNumericInput,
+  sanitizeLiveNumericInput,
   toLocalDateTimeInputValue,
 } from '../utils/format';
 import { compressReceiptImage } from '../utils/imageCompress';
 import { computeSavingsBalanceAt } from '../utils/summary';
+import type { ExpenseClassifier } from '../utils/classifier';
+import {
+  extractReceiptWithGemini,
+  hasGeminiApiKey,
+} from '../utils/geminiReceipt';
+import {
+  checkAmountAnomaly,
+  checkDuplicateExpense,
+  checkFxRateDrift,
+} from '../utils/guards';
 
 export interface QuickNoteSuggestion {
   note: string;
@@ -6164,7 +12376,12 @@ interface TransactionModalProps {
   initialNote?: string | null;
   initialAmount?: number | null;
   initialRecurringBillId?: string | null;
+  recurringBills?: RecurringBill[];
   quickNotes?: QuickNoteSuggestion[];
+  classifier?: ExpenseClassifier;
+  allExpenseTransactions?: Transaction[];
+  exchangeRateUpdatedAt?: Record<string, string>;
+  classificationRules?: UserClassificationRule[];
   availableSavings: number;
   currency: CurrencyOption;
   exchangeRates: Record<string, number>;
@@ -6183,7 +12400,12 @@ export function TransactionModal({
   initialNote,
   initialAmount,
   initialRecurringBillId,
+  recurringBills = [],
   quickNotes = [],
+  classifier,
+  allExpenseTransactions = [],
+  exchangeRateUpdatedAt = {},
+  classificationRules = [],
   availableSavings,
   currency,
   exchangeRates,
@@ -6213,17 +12435,26 @@ export function TransactionModal({
   const [receiptRemoved, setReceiptRemoved] = useState(false);
   const [receiptLightboxOpen, setReceiptLightboxOpen] = useState(false);
   const [isCompressingReceipt, setIsCompressingReceipt] = useState(false);
+  const [isScanningReceipt, setIsScanningReceipt] = useState(false);
+  const [receiptScanMsg, setReceiptScanMsg] = useState<string | null>(null);
 
   const [dateTimeLocal, setDateTimeLocal] = useState('');
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const [manualCategorySelected, setManualCategorySelected] = useState(false);
+  const [autoSuggestedBadge, setAutoSuggestedBadge] = useState<string | null>(null);
+  const [guardWarning, setGuardWarning] = useState<{
+    message: string;
+    keepOpenForNext: boolean;
+  } | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
   const amountInputRef = useRef<HTMLInputElement>(null);
   const receiptInputRef = useRef<HTMLInputElement>(null);
   const initialReceiptBlobRef = useRef<Blob | null>(null);
+  const scanAbortRef = useRef<AbortController | null>(null);
 
   const setPreviewFromBlob = useCallback((blob: Blob | null) => {
     setReceiptPreviewUrl((prev) => {
@@ -6234,6 +12465,7 @@ export function TransactionModal({
 
   useEffect(() => {
     return () => {
+      scanAbortRef.current?.abort();
       setReceiptPreviewUrl((prev) => {
         if (prev) URL.revokeObjectURL(prev);
         return null;
@@ -6307,6 +12539,11 @@ export function TransactionModal({
 
     setConfirmDelete(false);
     setConfirmDiscard(false);
+    setManualCategorySelected(Boolean(editingTransaction || initialCategoryId));
+    setAutoSuggestedBadge(null);
+    setGuardWarning(null);
+    setIsScanningReceipt(false);
+    setReceiptScanMsg(null);
     setErrorMsg(null);
     setIsSaving(false);
 
@@ -6368,21 +12605,42 @@ export function TransactionModal({
         ? availableSavings + editingTransaction.amount
         : availableSavings;
 
+  const initialEditHasFx =
+    Boolean(editingTransaction?.foreignCurrency) &&
+    Boolean(editingTransaction?.foreignAmount) &&
+    Boolean(editingTransaction?.exchangeRate) &&
+    editingTransaction?.foreignCurrency !== currency.code;
+  const initialCategoryValue =
+    initialCategoryId || categories[0]?.id || '';
+  const initialPaymentValue = initialPaymentMethod || PAYMENT_METHODS[0];
+
   const isDirty = isEditing
     ? amountText.trim() !==
         String(
-          editingTransaction?.foreignCurrency &&
-            editingTransaction.foreignCurrency !== currency.code &&
-            editingTransaction.foreignAmount
-            ? editingTransaction.foreignAmount
+          initialEditHasFx
+            ? editingTransaction?.foreignAmount
             : (editingTransaction?.amount ?? ''),
         ) ||
       note.trim() !== (editingTransaction?.note ?? '').trim() ||
+      categoryId !== (editingTransaction?.categoryId ?? categories[0]?.id ?? '') ||
+      paymentMethod !== (editingTransaction?.paymentMethod ?? PAYMENT_METHODS[0]) ||
+      dateTimeLocal !==
+        toLocalDateTimeInputValue(editingTransaction?.timestamp ?? '') ||
+      fxCurrencyCode !==
+        (initialEditHasFx ? editingTransaction!.foreignCurrency! : currency.code) ||
+      fxRateText.trim() !==
+        (initialEditHasFx ? String(editingTransaction?.exchangeRate ?? '') : '') ||
+      activeRecurringBillId !== editingTransaction?.recurringBillId ||
       receiptRemoved ||
       (receiptBlob !== null && receiptBlob !== initialReceiptBlobRef.current)
     : amountText.trim() !==
         (initialAmount && initialAmount > 0 ? String(initialAmount) : '') ||
       note.trim() !== (initialNote ?? '').trim() ||
+      categoryId !== initialCategoryValue ||
+      paymentMethod !== initialPaymentValue ||
+      fxCurrencyCode !== currency.code ||
+      fxRateText.trim() !== '' ||
+      activeRecurringBillId !== (initialRecurringBillId || undefined) ||
       receiptBlob !== null;
 
   const handleAttemptClose = useCallback(() => {
@@ -6395,6 +12653,7 @@ export function TransactionModal({
       setConfirmDiscard(true);
       return;
     }
+    scanAbortRef.current?.abort();
     onClose();
   }, [receiptLightboxOpen, isSaving, isDirty, confirmDiscard, onClose]);
 
@@ -6404,7 +12663,7 @@ export function TransactionModal({
 
   const hasPlusExpr = amountText.includes('+');
   const evaluatedInputAmount = evaluateAmountExpression(amountText);
-  const parsedRate = Number.parseFloat(normalizeNumericInput(fxRateText));
+  const parsedRate = parseNumericInput(fxRateText);
   const convertedPrimaryAmount =
     isForeignActive &&
     Number.isFinite(evaluatedInputAmount) &&
@@ -6426,9 +12685,10 @@ export function TransactionModal({
   };
 
   const handleAmountChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const cleaned = normalizeNumericInput(e.target.value, isExpense);
+    const cleaned = sanitizeLiveNumericInput(e.target.value, isExpense);
     setAmountText(cleaned);
     if (confirmDiscard) setConfirmDiscard(false);
+    if (guardWarning) setGuardWarning(null);
     if (errorMsg) setErrorMsg(null);
   };
 
@@ -6443,6 +12703,7 @@ export function TransactionModal({
       const compressed = await compressReceiptImage(file);
       setReceiptBlob(compressed);
       setReceiptRemoved(false);
+      setReceiptScanMsg(null);
       setPreviewFromBlob(compressed);
     } catch (err) {
       setErrorMsg(
@@ -6453,7 +12714,43 @@ export function TransactionModal({
     }
   };
 
-  const saveEntry = async (keepOpenForNext: boolean) => {
+  const handleExtractReceiptWithGemini = async () => {
+    if (!receiptBlob || isScanningReceipt) return;
+    scanAbortRef.current?.abort();
+    const controller = new AbortController();
+    scanAbortRef.current = controller;
+    setIsScanningReceipt(true);
+    setErrorMsg(null);
+    setReceiptScanMsg(null);
+    try {
+      const result = await extractReceiptWithGemini({
+        blob: receiptBlob,
+        categories,
+        currencySymbol: currency.symbol,
+        signal: controller.signal,
+      });
+      if (result.amount !== null) {
+        setAmountText(String(result.amount));
+      }
+      if (result.note) {
+        setNote(result.note);
+      }
+      if (result.categoryId && isExpense) {
+        setCategoryId(result.categoryId);
+        setManualCategorySelected(true);
+        setAutoSuggestedBadge('مقروء من الفاتورة');
+      }
+      setReceiptScanMsg('تمت قراءة الفاتورة بنجاح — راجعي البيانات ثم احفظي ✓');
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error ? err.message : 'تعذر قراءة الفاتورة',
+      );
+    } finally {
+      setIsScanningReceipt(false);
+    }
+  };
+
+  const saveEntry = async (keepOpenForNext: boolean, bypassGuard = false) => {
     const rawAmount = evaluateAmountExpression(amountText);
     if (!Number.isFinite(rawAmount) || rawAmount <= 0) {
       setErrorMsg('اكتبي مبلغ صحيح أكبر من صفر');
@@ -6488,11 +12785,63 @@ export function TransactionModal({
       return;
     }
 
+    if (!bypassGuard && isForeignActive && fxMeta) {
+      const fxDrift = checkFxRateDrift({
+        foreignCurrency: fxMeta.foreignCurrency,
+        primaryCurrencyCode: currency.code,
+        exchangeRate: fxMeta.exchangeRate,
+        savedRates: exchangeRates,
+      });
+      if (fxDrift) {
+        setGuardWarning({
+          message: `سعر الصرف المدخل (${fxMeta.exchangeRate}) يختلف بنسبة ${fxDrift.diffPercent}% عن السعر المحفوظ سابقاً (${fxDrift.savedRate}) — هل السعر صحيح؟`,
+          keepOpenForNext,
+        });
+        return;
+      }
+    }
+
+    const isoTimestamp = fromLocalDateTimeInputValue(dateTimeLocal);
+
+    if (!bypassGuard && isExpense && allExpenseTransactions.length > 0) {
+      const catName =
+        categories.find((c) => c.id === categoryId)?.name ?? 'هذا البند';
+      const dup = checkDuplicateExpense({
+        amount: finalPrimaryAmount,
+        categoryId,
+        note,
+        timestampIso: isoTimestamp,
+        recentTransactions: allExpenseTransactions,
+        excludeTxId: editingTransaction?.id,
+      });
+      if (dup) {
+        setGuardWarning({
+          message: `سجّلتي ${formatEGP(finalPrimaryAmount, currency.symbol)} (${catName}) من ${dup.minutesAgo === 1 ? 'دقيقة' : `${dup.minutesAgo} دقائق`} — هل دي عملية جديدة؟`,
+          keepOpenForNext,
+        });
+        return;
+      }
+
+      const anomaly = checkAmountAnomaly({
+        amount: finalPrimaryAmount,
+        categoryId,
+        historicalTransactions: allExpenseTransactions,
+        excludeTxId: editingTransaction?.id,
+      });
+      if (anomaly) {
+        setGuardWarning({
+          message: `المبلغ ده أكبر بـ ${anomaly.ratio} أضعاف المعتاد لبند «${catName}» (${formatEGP(anomaly.medianAmount, currency.symbol)}) — هل المبلغ صحيح بدون صفر زائد؟`,
+          keepOpenForNext,
+        });
+        return;
+      }
+    }
+
+    setGuardWarning(null);
     setIsSaving(true);
     setErrorMsg(null);
 
     try {
-      const isoTimestamp = fromLocalDateTimeInputValue(dateTimeLocal);
 
       if (isSavingsWithdraw) {
         const latestTxs = await db.transactions.toArray();
@@ -6521,6 +12870,10 @@ export function TransactionModal({
             [rateKey]: fxMeta.exchangeRate,
           });
         }
+        await setSetting(SETTINGS_KEYS.EXCHANGE_RATE_UPDATED_AT, {
+          ...exchangeRateUpdatedAt,
+          [rateKey]: new Date().toISOString(),
+        });
       }
 
       if (isEditing && editingTransaction?.id !== undefined) {
@@ -6869,7 +13222,7 @@ export function TransactionModal({
                         maxLength={12}
                         value={fxRateText}
                         onChange={(e) =>
-                          setFxRateText(normalizeNumericInput(e.target.value))
+                          setFxRateText(sanitizeLiveNumericInput(e.target.value))
                         }
                         placeholder={inputCurrency.ratePlaceholder}
                         className="tabular-nums-clean w-24 rounded-lg border border-amber-300 bg-white px-2 py-1 text-center text-xs font-extrabold text-slate-900 focus:border-amber-600 focus:outline-none"
@@ -6929,9 +13282,45 @@ export function TransactionModal({
           {/* Expense Category Grid OR Income Payment Method Chips */}
           {isExpense ? (
             <div>
-              <label className="mb-2 block text-xs font-bold text-slate-600">
-                بند المصروف
-              </label>
+              <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                <label className="block text-xs font-bold text-slate-600">
+                  بند المصروف
+                </label>
+                <div className="flex items-center gap-1.5">
+                  {autoSuggestedBadge && (
+                    <span className="rounded-full bg-teal-50 px-2 py-0.5 text-[10px] font-extrabold text-teal-800 ring-1 ring-teal-200/80">
+                      ليه؟ {autoSuggestedBadge}
+                    </span>
+                  )}
+                  {!isEditing &&
+                    manualCategorySelected &&
+                    !isSavingsDeposit &&
+                    note.trim().length >= 2 &&
+                    !classificationRules.some(
+                      (r) => r.keyword.toLowerCase() === note.trim().toLowerCase(),
+                    ) && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const kw = note.trim();
+                          const nextRule: UserClassificationRule = {
+                            id: `rule_${Date.now()}`,
+                            keyword: kw,
+                            categoryId,
+                          };
+                          void setSetting(SETTINGS_KEYS.CLASSIFICATION_RULES, [
+                            ...classificationRules,
+                            nextRule,
+                          ]);
+                          setAutoSuggestedBadge(`تم تثبيت قاعدة «${kw}»`);
+                        }}
+                        className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-extrabold text-teal-800 hover:bg-teal-50 ring-1 ring-slate-200"
+                      >
+                        + ثبّتي كقاعدة
+                      </button>
+                    )}
+                </div>
+              </div>
               <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
                 {categories.map((cat) => {
                   const Icon = getCategoryIcon(cat.icon);
@@ -6942,6 +13331,9 @@ export function TransactionModal({
                       type="button"
                       onClick={() => {
                         setCategoryId(cat.id);
+                        setManualCategorySelected(true);
+                        setAutoSuggestedBadge(null);
+                        if (guardWarning) setGuardWarning(null);
                         if (errorMsg) setErrorMsg(null);
                       }}
                       className={`relative flex flex-col items-center justify-center gap-1.5 rounded-2xl p-2.5 text-center transition-all active:scale-95 ${
@@ -6971,6 +13363,49 @@ export function TransactionModal({
                   );
                 })}
               </div>
+
+              {/* Optional Recurring Bill Link */}
+              {!isSavingsDeposit &&
+                recurringBills.filter(
+                  (b) => b.categoryId === categoryId || b.id === activeRecurringBillId,
+                ).length > 0 && (
+                  <div className="mt-2.5 flex items-center justify-between gap-2 rounded-2xl bg-amber-50/60 px-3 py-2 ring-1 ring-amber-200/70">
+                    <label
+                      htmlFor="tx-recurring-bill"
+                      className="shrink-0 text-[11px] font-bold text-amber-900"
+                    >
+                      ربط بالتزام شهري:
+                    </label>
+                    <select
+                      id="tx-recurring-bill"
+                      value={activeRecurringBillId ?? ''}
+                      onChange={(e) => {
+                        const nextBillId = e.target.value || undefined;
+                        setActiveRecurringBillId(nextBillId);
+                        if (nextBillId && !note.trim()) {
+                          const matchedBill = recurringBills.find(
+                            (b) => b.id === nextBillId,
+                          );
+                          if (matchedBill) setNote(matchedBill.name);
+                        }
+                      }}
+                      className="min-w-0 flex-1 rounded-xl border border-amber-200 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-800 focus:border-amber-600 focus:outline-none"
+                    >
+                      <option value="">بدون ربط (مصروف عادي)</option>
+                      {recurringBills
+                        .filter(
+                          (b) =>
+                            b.categoryId === categoryId ||
+                            b.id === activeRecurringBillId,
+                        )
+                        .map((b) => (
+                          <option key={b.id} value={b.id}>
+                            {b.name}
+                          </option>
+                        ))}
+                    </select>
+                  </div>
+                )}
             </div>
           ) : (
             <div>
@@ -7036,8 +13471,24 @@ export function TransactionModal({
               type="text"
               value={note}
               onChange={(e) => {
-                setNote(e.target.value);
+                const nextNote = e.target.value;
+                setNote(nextNote);
                 if (confirmDiscard) setConfirmDiscard(false);
+                if (guardWarning) setGuardWarning(null);
+                if (
+                  !isEditing &&
+                  isExpense &&
+                  !manualCategorySelected &&
+                  classifier
+                ) {
+                  const pred = classifier.predict(nextNote);
+                  if (pred) {
+                    setCategoryId(pred.categoryId);
+                    setAutoSuggestedBadge(pred.reason);
+                  } else {
+                    setAutoSuggestedBadge(null);
+                  }
+                }
               }}
               placeholder={
                 isSavingsDeposit
@@ -7062,6 +13513,8 @@ export function TransactionModal({
                         setNote(item.note);
                         if (isExpense && item.categoryId) {
                           setCategoryId(item.categoryId);
+                          setManualCategorySelected(true);
+                          setAutoSuggestedBadge(null);
                         } else if (!isExpense && item.paymentMethod) {
                           setPaymentMethod(item.paymentMethod);
                         }
@@ -7090,47 +13543,72 @@ export function TransactionModal({
               className="hidden"
             />
             {receiptPreviewUrl ? (
-              <div className="flex items-center justify-between gap-3">
-                <button
-                  type="button"
-                  onClick={() => setReceiptLightboxOpen(true)}
-                  className="flex min-w-0 items-center gap-2.5 text-right"
-                >
-                  <img
-                    src={receiptPreviewUrl}
-                    alt="صورة الفاتورة"
-                    className="h-12 w-12 shrink-0 rounded-xl object-cover ring-1 ring-slate-300"
-                  />
-                  <div className="min-w-0">
-                    <p className="truncate text-xs font-extrabold text-teal-800">
-                      صورة الفاتورة مرفقة
-                    </p>
-                    <p className="text-[11px] font-medium text-slate-500">
-                      اضغطي لعرض الصورة كاملة
-                    </p>
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setReceiptLightboxOpen(true)}
+                    className="flex min-w-0 items-center gap-2.5 text-right"
+                  >
+                    <img
+                      src={receiptPreviewUrl}
+                      alt="صورة الفاتورة"
+                      className="h-12 w-12 shrink-0 rounded-xl object-cover ring-1 ring-slate-300"
+                    />
+                    <div className="min-w-0">
+                      <p className="truncate text-xs font-extrabold text-teal-800">
+                        صورة الفاتورة مرفقة
+                      </p>
+                      <p className="text-[11px] font-medium text-slate-500">
+                        اضغطي لعرض الصورة كاملة
+                      </p>
+                    </div>
+                  </button>
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => receiptInputRef.current?.click()}
+                      className="rounded-xl bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-700 ring-1 ring-slate-200"
+                    >
+                      تغيير
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setReceiptBlob(null);
+                        setReceiptRemoved(true);
+                        setReceiptScanMsg(null);
+                        setPreviewFromBlob(null);
+                      }}
+                      aria-label="حذف صورة الفاتورة"
+                      className="rounded-xl bg-rose-50 p-1.5 text-rose-600 ring-1 ring-rose-200"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
                   </div>
-                </button>
-                <div className="flex shrink-0 items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => receiptInputRef.current?.click()}
-                    className="rounded-xl bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-700 ring-1 ring-slate-200"
-                  >
-                    تغيير
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setReceiptBlob(null);
-                      setReceiptRemoved(true);
-                      setPreviewFromBlob(null);
-                    }}
-                    aria-label="حذف صورة الفاتورة"
-                    className="rounded-xl bg-rose-50 p-1.5 text-rose-600 ring-1 ring-rose-200"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
                 </div>
+
+                {isExpense && hasGeminiApiKey() && (
+                  <button
+                    type="button"
+                    disabled={isScanningReceipt}
+                    onClick={() => void handleExtractReceiptWithGemini()}
+                    className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-indigo-50 px-3 py-2 text-xs font-extrabold text-indigo-800 ring-1 ring-indigo-200 hover:bg-indigo-100 active:scale-[0.99] disabled:opacity-60"
+                  >
+                    <Sparkles className="h-3.5 w-3.5" />
+                    <span>
+                      {isScanningReceipt
+                        ? 'جارٍ قراءة الفاتورة...'
+                        : 'استخراج المبلغ والبند من الصورة'}
+                    </span>
+                  </button>
+                )}
+
+                {receiptScanMsg && (
+                  <p className="rounded-xl bg-emerald-50 px-2.5 py-1.5 text-[11px] font-bold text-emerald-800 ring-1 ring-emerald-200">
+                    {receiptScanMsg}
+                  </p>
+                )}
               </div>
             ) : (
               <button
@@ -7183,6 +13661,35 @@ export function TransactionModal({
               </div>
             )}
           </div>
+
+          {/* Duplicate / Typo Guard Confirmation Banner */}
+          {guardWarning && (
+            <div className="space-y-2.5 rounded-2xl border border-amber-300 bg-amber-50 p-3.5">
+              <p className="text-xs leading-relaxed font-extrabold text-amber-950">
+                {guardWarning.message}
+              </p>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={isSaving}
+                  onClick={() => void saveEntry(guardWarning.keepOpenForNext, true)}
+                  className="flex-1 rounded-xl bg-amber-600 py-2.5 text-xs font-extrabold text-white active:scale-95"
+                >
+                  نعم، حفظ العملية
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setGuardWarning(null);
+                    amountInputRef.current?.focus();
+                  }}
+                  className="rounded-xl bg-white px-4 py-2.5 text-xs font-bold text-slate-700 ring-1 ring-slate-200 active:scale-95"
+                >
+                  مراجعة
+                </button>
+              </div>
+            </div>
+          )}
 
           {/* Primary Save Button */}
           <button
@@ -7287,6 +13794,663 @@ export function TransactionModal({
 }
 ````
 
+## `src/components/QuickVoiceModal.tsx`
+
+````tsx
+import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Check,
+  Info,
+  Mic,
+  MicOff,
+  Sparkles,
+  Trash2,
+  X,
+} from 'lucide-react';
+import {
+  getCategoryIcon,
+  PAYMENT_METHODS,
+  SAVINGS_CATEGORY_ID,
+  SAVINGS_WITHDRAW_METHOD,
+  type ExpenseCategory,
+} from '../constants/categories';
+import {
+  addTransaction,
+  db,
+  SETTINGS_KEYS,
+  setSetting,
+  type RecurringBill,
+} from '../db/database';
+import { useModalBehavior } from '../hooks/useModalBehavior';
+import type { ExpenseClassifier } from '../utils/classifier';
+import {
+  parseEgyptianExpenseText,
+  type ParsedExpenseItem,
+} from '../utils/egyptianParser';
+import type { PredictedShoppingItem } from '../utils/insights';
+import {
+  formatEGP,
+  parseNumericInput,
+  sanitizeLiveNumericInput,
+} from '../utils/format';
+import {
+  getSpeechEnvironment,
+  startArabicSpeechRecognition,
+  stopArabicSpeechRecognition,
+} from '../utils/speech';
+
+const OFFLINE_HINT_DISMISSED_KEY = 'masrouf_offline_voice_hint_dismissed';
+
+interface QuickVoiceModalProps {
+  isOpen: boolean;
+  categories: ExpenseCategory[];
+  recurringBills?: RecurringBill[];
+  classifier?: ExpenseClassifier;
+  predictedShopping?: { items: PredictedShoppingItem[]; estimatedTotal: number };
+  currencyCode?: string;
+  currencySymbol: string;
+  exchangeRates?: Record<string, number>;
+  exchangeRateUpdatedAt?: Record<string, string>;
+  onClose: () => void;
+  onSuccess: (msg: string) => void;
+}
+
+export function QuickVoiceModal({
+  isOpen,
+  categories,
+  recurringBills = [],
+  classifier,
+  predictedShopping,
+  currencyCode = 'EGP',
+  currencySymbol,
+  exchangeRates = {},
+  exchangeRateUpdatedAt = {},
+  onClose,
+  onSuccess,
+}: QuickVoiceModalProps) {
+  const [rawText, setRawText] = useState('');
+  const [items, setItems] = useState<ParsedExpenseItem[]>([]);
+  const [amountDrafts, setAmountDrafts] = useState<Record<string, string>>({});
+  const [isListening, setIsListening] = useState(false);
+  const [speechError, setSpeechError] = useState<string | null>(null);
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const [showOfflineHint, setShowOfflineHint] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(OFFLINE_HINT_DISMISSED_KEY) !== '1';
+    } catch {
+      return true;
+    }
+  });
+  const [isSaving, setIsSaving] = useState(false);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+  const selectableCategories = useMemo(
+    () => categories.filter((c) => c.id !== SAVINGS_CATEGORY_ID),
+    [categories],
+  );
+
+  const forceClose = () => {
+    if (isListening) {
+      void stopArabicSpeechRecognition();
+      setIsListening(false);
+    }
+    setConfirmDiscard(false);
+    onClose();
+  };
+
+  const handleAttemptClose = () => {
+    if (isSaving) return;
+    if ((rawText.trim().length > 0 || items.length > 0) && !confirmDiscard) {
+      setConfirmDiscard(true);
+      return;
+    }
+    forceClose();
+  };
+
+  useModalBehavior(isOpen, handleAttemptClose);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    setRawText('');
+    setItems([]);
+    setAmountDrafts({});
+    setIsListening(false);
+    setSpeechError(null);
+    setConfirmDiscard(false);
+    setIsSaving(false);
+    const t = window.setTimeout(() => {
+      textareaRef.current?.focus();
+    }, 80);
+    return () => {
+      window.clearTimeout(t);
+      void stopArabicSpeechRecognition();
+    };
+  }, [isOpen]);
+
+  const handleTextUpdate = (nextText: string) => {
+    setRawText(nextText);
+    setSpeechError(null);
+    if (confirmDiscard) setConfirmDiscard(false);
+    const parsed = parseEgyptianExpenseText({
+      rawText: nextText,
+      categories: selectableCategories,
+      classifier,
+      recurringBills,
+    });
+    setItems(parsed);
+    setAmountDrafts({});
+  };
+
+  const dismissOfflineHint = () => {
+    setShowOfflineHint(false);
+    try {
+      localStorage.setItem(OFFLINE_HINT_DISMISSED_KEY, '1');
+    } catch {
+      // Ignore storage errors
+    }
+  };
+
+  const toggleMic = async () => {
+    if (isListening) {
+      await stopArabicSpeechRecognition();
+      setIsListening(false);
+      return;
+    }
+
+    setSpeechError(null);
+    setIsListening(true);
+    const baseText = rawText.trim();
+
+    const started = await startArabicSpeechRecognition({
+      onTranscript: (spoken) => {
+        const combined = baseText ? `${baseText} و${spoken}` : spoken;
+        handleTextUpdate(combined);
+      },
+      onError: (msg, needsOfflineHint) => {
+        setSpeechError(msg);
+        if (needsOfflineHint) {
+          setShowOfflineHint(true);
+        }
+        setIsListening(false);
+      },
+      onEnded: () => {
+        setIsListening(false);
+      },
+    });
+
+    if (!started) {
+      setIsListening(false);
+    }
+  };
+
+  const updateItem = (
+    id: string,
+    patch: Partial<
+      Pick<ParsedExpenseItem, 'note' | 'amount' | 'categoryId' | 'paymentMethod'>
+    >,
+  ) => {
+    setItems((prev) =>
+      prev.map((item) => (item.id === id ? { ...item, ...patch } : item)),
+    );
+  };
+
+  const removeItem = (id: string) => {
+    setItems((prev) => prev.filter((item) => item.id !== id));
+  };
+
+  const validItems = items.filter(
+    (item) =>
+      Number.isFinite(item.amount) &&
+      item.amount > 0 &&
+      (item.type === 'income' || Boolean(item.categoryId)),
+  );
+  const totalAmount = validItems.reduce((sum, item) => sum + item.amount, 0);
+
+  const handleSaveAll = async () => {
+    if (validItems.length === 0 || isSaving) return;
+    setIsSaving(true);
+    try {
+      const defaultNowIso = new Date().toISOString();
+      const nextRates = { ...exchangeRates };
+      const nextUpdatedAt = { ...exchangeRateUpdatedAt };
+      let fxChanged = false;
+
+      await db.transaction('rw', db.transactions, db.settings, async () => {
+        for (const item of validItems) {
+          await addTransaction({
+            type: item.type,
+            amount: item.amount,
+            categoryId: item.type === 'expense' ? item.categoryId : undefined,
+            paymentMethod:
+              item.type === 'income'
+                ? (item.paymentMethod ?? PAYMENT_METHODS[0])
+                : undefined,
+            recurringBillId:
+              item.type === 'expense' ? item.recurringBillId : undefined,
+            foreignAmount: item.foreignAmount,
+            foreignCurrency: item.foreignCurrency,
+            exchangeRate: item.exchangeRate,
+            note: item.note.trim() || (item.type === 'income' ? 'استلام رصيد' : 'مصروف'),
+            timestamp: item.timestampIso ?? defaultNowIso,
+          });
+
+          if (
+            item.foreignCurrency &&
+            item.foreignCurrency !== currencyCode &&
+            item.exchangeRate &&
+            item.exchangeRate > 0
+          ) {
+            const rk = `${item.foreignCurrency}->${currencyCode}`;
+            nextRates[rk] = item.exchangeRate;
+            nextUpdatedAt[rk] = defaultNowIso;
+            fxChanged = true;
+          }
+        }
+
+        if (fxChanged) {
+          await setSetting(SETTINGS_KEYS.EXCHANGE_RATES, nextRates);
+          await setSetting(SETTINGS_KEYS.EXCHANGE_RATE_UPDATED_AT, nextUpdatedAt);
+        }
+      });
+      onSuccess(
+        validItems.length === 1
+          ? 'تم تسجيل العملية بنجاح ✓'
+          : `تم تسجيل ${validItems.length} عمليات دفعة واحدة ✓`,
+      );
+      forceClose();
+    } catch {
+      setSpeechError('تعذر حفظ العمليات — حاولي مرة أخرى');
+      setIsSaving(false);
+    }
+  };
+
+  if (!isOpen) return null;
+
+  const speechEnv = getSpeechEnvironment();
+
+  return (
+    <div
+      className="no-print fixed inset-0 z-50 flex items-end justify-center bg-slate-900/45 backdrop-blur-[2px] sm:items-center sm:p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-label="إدخال سريع بالصوت أو الكتابة"
+      onClick={handleAttemptClose}
+    >
+      <div
+        className="animate-sheet-up safe-bottom max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-white p-5 shadow-2xl sm:rounded-3xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="mx-auto mb-3 h-1.5 w-12 rounded-full bg-slate-200 sm:hidden" />
+
+        {confirmDiscard && (
+          <div className="mb-3 flex items-center justify-between gap-2 rounded-2xl border border-amber-300 bg-amber-50 p-3">
+            <span className="text-xs font-bold text-amber-900">
+              يوجد مصاريف لم تُحفظ — إغلاق بدون حفظ؟
+            </span>
+            <div className="flex shrink-0 items-center gap-1.5">
+              <button
+                type="button"
+                onClick={forceClose}
+                className="rounded-lg bg-rose-600 px-2.5 py-1 text-[11px] font-extrabold text-white"
+              >
+                إغلاق
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmDiscard(false)}
+                className="rounded-lg bg-white px-2.5 py-1 text-[11px] font-bold text-slate-700 ring-1 ring-slate-200"
+              >
+                رجوع
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Header */}
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-teal-50 text-teal-700">
+              <Sparkles className="h-5 w-5" />
+            </span>
+            <div>
+              <h3 className="text-base font-extrabold text-slate-900">
+                إدخال سريع بالمصري (صوت أو كتابة)
+              </h3>
+              <p className="text-[11px] text-slate-500">
+                اكتبي أو قولي كذا طلب في جملة واحدة وهيتفصّلوا تلقائياً
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-1.5">
+            {!showOfflineHint && (
+              <button
+                type="button"
+                onClick={() => setShowOfflineHint(true)}
+                aria-label="معلومة الصوت بدون إنترنت"
+                title="تعليمات الصوت بدون إنترنت"
+                className="flex h-8 w-8 items-center justify-center rounded-full bg-amber-50 text-amber-700 ring-1 ring-amber-200"
+              >
+                <Info className="h-4 w-4" />
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={handleAttemptClose}
+              aria-label="إغلاق"
+              className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-slate-500 hover:bg-slate-200 active:scale-95"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          </div>
+        </div>
+
+        {/* Offline Arabic Language Pack Guidance Banner */}
+        {showOfflineHint && (
+          <div className="mt-3 rounded-2xl border border-amber-200 bg-amber-50/85 p-3 text-xs text-amber-950">
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex items-start gap-2">
+                <Info className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
+                <div>
+                  <p className="font-extrabold">
+                    تنبيه لتشغيل الصوت بدون إنترنت (أوفلاين):
+                  </p>
+                  <p className="mt-0.5 leading-relaxed font-medium text-amber-900">
+                    لتسجيل صوتك بالعامية المصرية حتى بدون نت، تأكدي من تنزيل{' '}
+                    <strong>العربية (مصر)</strong> في{' '}
+                    <strong>إعدادات الهاتف ← اللغات ← التعرف على الكلام على الجهاز</strong>{' '}
+                    (خدمات الكلام من Google)؛ كما يمكنك دائماً استخدام ميكروفون لوحة مفاتيح الهاتف مباشرة داخل مربع النص.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={dismissOfflineHint}
+                className="shrink-0 rounded-lg bg-white px-2 py-1 text-[10px] font-extrabold text-amber-800 ring-1 ring-amber-200"
+              >
+                فهمت
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Voice Button + Smart Input Textarea */}
+        <div className="mt-3.5 space-y-2.5">
+          <div className="relative rounded-2xl border-2 border-teal-600/25 bg-teal-50/20 p-3 focus-within:border-teal-600">
+            <textarea
+              ref={textareaRef}
+              rows={3}
+              value={rawText}
+              onChange={(e) => handleTextUpdate(e.target.value)}
+              placeholder="مثال: جبت فرخة بـ 220 وطماطم وخيار بـ 55 وتوك توك بـ 20"
+              className="w-full resize-none bg-transparent text-sm leading-relaxed font-semibold text-slate-900 placeholder:text-slate-400 focus:outline-none"
+            />
+
+            <div className="mt-2 flex items-center justify-between gap-2 border-t border-teal-900/10 pt-2">
+              <button
+                type="button"
+                onClick={() => void toggleMic()}
+                disabled={speechEnv === 'unsupported'}
+                className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-extrabold transition-all active:scale-95 disabled:opacity-50 ${
+                  isListening
+                    ? 'animate-pulse bg-rose-600 text-white shadow-sm'
+                    : 'bg-[#0F766E] text-white shadow-xs hover:bg-teal-800'
+                }`}
+              >
+                {isListening ? (
+                  <>
+                    <MicOff className="h-4 w-4" />
+                    <span>جارٍ الاستماع... اضغطي للإيقاف</span>
+                  </>
+                ) : (
+                  <>
+                    <Mic className="h-4 w-4" />
+                    <span>
+                      {speechEnv === 'unsupported'
+                        ? 'الميكروفون غير متاح هنا'
+                        : 'تسجيل بالصوت (مصري)'}
+                    </span>
+                  </>
+                )}
+              </button>
+
+              {rawText && (
+                <button
+                  type="button"
+                  onClick={() => handleTextUpdate('')}
+                  className="rounded-lg px-2.5 py-1.5 text-[11px] font-bold text-slate-500 hover:bg-slate-100"
+                >
+                  مسح النص
+                </button>
+              )}
+            </div>
+          </div>
+
+          {speechError && (
+            <p className="rounded-xl bg-rose-50 px-3 py-2 text-xs font-bold text-rose-700 ring-1 ring-rose-200">
+              {speechError}
+            </p>
+          )}
+        </div>
+
+        {/* Parsed Items Review List */}
+        {items.length > 0 ? (
+          <div className="mt-4 space-y-2.5">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-extrabold text-slate-700">
+                العمليات المستخرجة ({validItems.length})
+              </span>
+              <span className="tabular-nums-clean text-xs font-extrabold text-teal-800">
+                الإجمالي: {formatEGP(totalAmount, currencySymbol)}
+              </span>
+            </div>
+
+            <div className="max-h-60 space-y-2 overflow-y-auto pl-0.5">
+              {items.map((item) => {
+                const cat =
+                  selectableCategories.find((c) => c.id === item.categoryId) ??
+                  selectableCategories[0];
+                const Icon = getCategoryIcon(cat?.icon);
+                return (
+                  <div
+                    key={item.id}
+                    className="rounded-2xl bg-slate-50 p-2.5 ring-1 ring-slate-200/80"
+                  >
+                    <div className="flex items-center gap-2">
+                      {cat && (
+                        <span
+                          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl"
+                          style={{
+                            backgroundColor: cat.softBg,
+                            color: cat.textColor,
+                          }}
+                        >
+                          <Icon className="h-4 w-4" />
+                        </span>
+                      )}
+
+                      <input
+                        type="text"
+                        value={item.note}
+                        onChange={(e) =>
+                          updateItem(item.id, { note: e.target.value })
+                        }
+                        aria-label="اسم المصروف"
+                        className="min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-800 focus:border-teal-600 focus:outline-none"
+                      />
+
+                      <div className="flex w-24 shrink-0 items-center gap-1 rounded-xl border border-slate-200 bg-white px-2 py-1.5">
+                        <input
+                          type="text"
+                          inputMode="decimal"
+                          value={
+                            amountDrafts[item.id] ??
+                            (item.amount > 0 ? String(item.amount) : '')
+                          }
+                          onChange={(e) => {
+                            const cleaned = sanitizeLiveNumericInput(e.target.value);
+                            setAmountDrafts((prev) => ({
+                              ...prev,
+                              [item.id]: cleaned,
+                            }));
+                            const num = parseNumericInput(cleaned);
+                            updateItem(item.id, {
+                              amount: Number.isFinite(num) ? num : 0,
+                            });
+                          }}
+                          aria-label="المبلغ"
+                          className="tabular-nums-clean w-full bg-transparent text-left text-xs font-extrabold text-slate-900 focus:outline-none"
+                        />
+                        <span className="text-[10px] font-bold text-slate-400">
+                          {currencySymbol}
+                        </span>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => removeItem(item.id)}
+                        aria-label="حذف العنصر"
+                        className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
+
+                    <div className="mt-2 flex items-center justify-between gap-2">
+                      {item.type === 'income' ? (
+                        <>
+                          <select
+                            value={item.paymentMethod ?? PAYMENT_METHODS[0]}
+                            onChange={(e) =>
+                              updateItem(item.id, { paymentMethod: e.target.value })
+                            }
+                            aria-label="طريقة الاستلام"
+                            className="w-full rounded-xl border border-emerald-200 bg-white px-2.5 py-1.5 text-[11px] font-bold text-emerald-800 focus:border-emerald-600 focus:outline-none"
+                          >
+                            {PAYMENT_METHODS.filter(
+                              (m) => m !== SAVINGS_WITHDRAW_METHOD,
+                            ).map((m) => (
+                              <option key={m} value={m}>
+                                {m}
+                              </option>
+                            ))}
+                          </select>
+                          <span className="shrink-0 rounded-lg bg-emerald-50 px-2 py-1 text-[10px] font-extrabold text-emerald-800 ring-1 ring-emerald-200">
+                            استلام رصيد
+                          </span>
+                        </>
+                      ) : (
+                        <>
+                          <select
+                            value={item.categoryId}
+                            onChange={(e) =>
+                              updateItem(item.id, { categoryId: e.target.value })
+                            }
+                            aria-label="اختيار البند"
+                            className="w-full rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-700 focus:border-teal-600 focus:outline-none"
+                          >
+                            {selectableCategories.map((c) => (
+                              <option key={c.id} value={c.id}>
+                                {c.name}
+                              </option>
+                            ))}
+                          </select>
+
+                          {item.predictionReason && (
+                            <span className="shrink-0 rounded-lg bg-teal-50 px-2 py-1 text-[10px] font-bold text-teal-800">
+                              {item.predictionReason}
+                            </span>
+                          )}
+                        </>
+                      )}
+                    </div>
+
+                    {(item.dateLabel || item.foreignCurrency || item.matchedBillName) && (
+                      <div className="mt-1.5 flex flex-wrap gap-1.5">
+                        {item.dateLabel && (
+                          <span className="rounded-md bg-amber-50 px-1.5 py-0.5 text-[10px] font-bold text-amber-800 ring-1 ring-amber-200">
+                            تاريخ: {item.dateLabel}
+                          </span>
+                        )}
+                        {item.foreignCurrency && item.foreignAmount && item.exchangeRate && (
+                          <span className="rounded-md bg-blue-50 px-1.5 py-0.5 text-[10px] font-bold text-blue-800 ring-1 ring-blue-200">
+                            {item.foreignAmount} {item.foreignCurrency} × {item.exchangeRate}
+                          </span>
+                        )}
+                        {item.matchedBillName && (
+                          <span className="rounded-md bg-emerald-50 px-1.5 py-0.5 text-[10px] font-bold text-emerald-800 ring-1 ring-emerald-200">
+                            التزام: {item.matchedBillName}
+                          </span>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        ) : (
+          <div className="mt-4 space-y-2.5">
+            <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50/70 px-4 py-4 text-center text-xs text-slate-500">
+              اكتبي أو اتكلمي بالجملة وهتظهرلك هنا قائمة العمليات جاهزة للحفظ بضغطة واحدة
+            </div>
+
+            {predictedShopping && predictedShopping.items.length > 0 && (
+              <div className="rounded-2xl border border-teal-200/80 bg-teal-50/50 p-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-extrabold text-teal-900">
+                    قائمة السوق المعتادة ({predictedShopping.items.length} طلبات •{' '}
+                    <span className="tabular-nums-clean">
+                      ~{formatEGP(predictedShopping.estimatedTotal, currencySymbol)}
+                    </span>
+                    )
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const base = Date.now();
+                      setItems(
+                        predictedShopping.items.map((it, i) => ({
+                          id: `shop_${i}_${base}`,
+                          type: 'expense',
+                          note: it.note,
+                          amount: it.estimatedAmount,
+                          categoryId: it.categoryId,
+                          predictionSource: 'history',
+                          predictionReason: `تكررت ${it.frequency}×`,
+                        })),
+                      );
+                    }}
+                    className="shrink-0 rounded-xl bg-teal-700 px-2.5 py-1 text-[11px] font-extrabold text-white active:scale-95"
+                  >
+                    تعبئة القائمة
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Save All CTA */}
+        <button
+          type="button"
+          disabled={validItems.length === 0 || isSaving}
+          onClick={() => void handleSaveAll()}
+          className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl bg-[#0F766E] py-3.5 text-sm font-extrabold text-white shadow-md shadow-teal-900/15 transition-all hover:bg-teal-800 active:scale-[0.98] disabled:opacity-50"
+        >
+          <Check className="h-5 w-5" />
+          <span>
+            {validItems.length > 0
+              ? `حفظ الكل (${validItems.length} ${validItems.length === 1 ? 'عملية' : 'عمليات'})`
+              : 'اكتبي مصروفاً أولاً'}
+          </span>
+        </button>
+      </div>
+    </div>
+  );
+}
+````
+
 ## `src/components/ExportShareModal.tsx`
 
 ````tsx
@@ -7302,14 +14466,25 @@ import {
   Share2,
   X,
 } from 'lucide-react';
+import {
+  MISC_CATEGORY,
+  SAVINGS_CATEGORY_ID,
+  SAVINGS_WITHDRAW_METHOD,
+} from '../constants/categories';
+import type { Transaction } from '../db/database';
 import { useModalBehavior } from '../hooks/useModalBehavior';
 import type { MonthlyExportData } from '../utils/exportTypes';
-import { formatMonthArabic, generateWhatsAppSummary } from '../utils/format';
+import {
+  formatMonthArabic,
+  generateWeeklyWhatsAppSummary,
+  generateWhatsAppSummary,
+} from '../utils/format';
 import { copyTextToClipboard, shareTextContent } from '../utils/shareFile';
 
 interface ExportShareModalProps {
   isOpen: boolean;
   data: MonthlyExportData;
+  allTransactions?: Transaction[];
   onClose: () => void;
   onToast: (message: string) => void;
 }
@@ -7333,10 +14508,12 @@ async function importWithChunkRecovery<T>(loader: () => Promise<T>): Promise<T> 
 export function ExportShareModal({
   isOpen,
   data,
+  allTransactions = data.transactions,
   onClose,
   onToast,
 }: ExportShareModalProps) {
   const [busyAction, setBusyAction] = useState<'pdf' | 'xlsx' | null>(null);
+  const [whatsAppPeriod, setWhatsAppPeriod] = useState<'monthly' | 'weekly'>('monthly');
 
   useModalBehavior(isOpen, onClose);
 
@@ -7346,24 +14523,37 @@ export function ExportShareModal({
   const isNative = Capacitor.isNativePlatform();
 
   const buildSummaryText = () =>
-    generateWhatsAppSummary({
-      monthKey: data.monthKey,
-      monthIncome: data.monthIncome,
-      carriedOver: data.carriedOver,
-      carryOverEnabled: data.carryOverEnabled,
-      totalSpent: data.totalSpent,
-      remaining: data.remaining,
-      monthSavingsAdded: data.monthSavingsAdded,
-      monthSavingsWithdrawn: data.monthSavingsWithdrawn,
-      savingsBalance: data.savingsBalance,
-      currencySymbol: data.currencySymbol,
-      categoriesBreakdown: data.breakdown,
-    });
+    whatsAppPeriod === 'weekly'
+      ? generateWeeklyWhatsAppSummary({
+          transactions: allTransactions,
+          categoriesMap: data.categoriesMap,
+          savingsCategoryId: SAVINGS_CATEGORY_ID,
+          savingsWithdrawMethod: SAVINGS_WITHDRAW_METHOD,
+          miscCategory: MISC_CATEGORY,
+          currencySymbol: data.currencySymbol,
+        })
+      : generateWhatsAppSummary({
+          monthKey: data.monthKey,
+          monthIncome: data.monthIncome,
+          carriedOver: data.carriedOver,
+          carryOverEnabled: data.carryOverEnabled,
+          totalSpent: data.totalSpent,
+          remaining: data.remaining,
+          monthSavingsAdded: data.monthSavingsAdded,
+          monthSavingsWithdrawn: data.monthSavingsWithdrawn,
+          savingsBalance: data.savingsBalance,
+          currencySymbol: data.currencySymbol,
+          categoriesBreakdown: data.breakdown,
+        });
 
   const handleCopyOnly = async () => {
     try {
       await copyTextToClipboard(buildSummaryText());
-      onToast('تم نسخ ملخص الشهر للواتساب ✓');
+      onToast(
+        whatsAppPeriod === 'weekly'
+          ? 'تم نسخ ملخص الأسبوع للواتساب ✓'
+          : 'تم نسخ ملخص الشهر للواتساب ✓',
+      );
       onClose();
     } catch {
       onToast('تعذر نسخ الملخص');
@@ -7373,13 +14563,19 @@ export function ExportShareModal({
   const handleWhatsAppShare = async () => {
     try {
       const result = await shareTextContent(
-        `ملخص مصروف البيت - ${monthTitle}`,
+        whatsAppPeriod === 'weekly'
+          ? 'ملخص الأسبوع - مصروف البيت'
+          : `ملخص مصروف البيت - ${monthTitle}`,
         buildSummaryText(),
       );
       if (result === 'shared') {
         onClose();
       } else if (result === 'copied') {
-        onToast('تم نسخ ملخص الشهر للواتساب ✓');
+        onToast(
+          whatsAppPeriod === 'weekly'
+            ? 'تم نسخ ملخص الأسبوع للواتساب ✓'
+            : 'تم نسخ ملخص الشهر للواتساب ✓',
+        );
         onClose();
       }
     } catch {
@@ -7492,6 +14688,31 @@ export function ExportShareModal({
                   رسالة منسقة بالإجمالي ونسب كل بند جاهزة للإرسال
                 </p>
               </div>
+            </div>
+
+            <div className="mt-2.5 grid grid-cols-2 gap-1 rounded-xl bg-white/80 p-1 ring-1 ring-emerald-200/70">
+              <button
+                type="button"
+                onClick={() => setWhatsAppPeriod('monthly')}
+                className={`rounded-lg py-1.5 text-[11px] font-extrabold transition-colors ${
+                  whatsAppPeriod === 'monthly'
+                    ? 'bg-emerald-600 text-white shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                ملخص الشهر
+              </button>
+              <button
+                type="button"
+                onClick={() => setWhatsAppPeriod('weekly')}
+                className={`rounded-lg py-1.5 text-[11px] font-extrabold transition-colors ${
+                  whatsAppPeriod === 'weekly'
+                    ? 'bg-emerald-600 text-white shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                ملخص آخر 7 أيام
+              </button>
             </div>
 
             <div className="mt-3 grid grid-cols-2 gap-2">
@@ -7607,16 +14828,19 @@ import {
   Coins,
   Download,
   ExternalLink,
+  KeyRound,
   Pencil,
   Plus,
   RefreshCw,
   RotateCcw,
   Shield,
   Smartphone,
+  Sparkles,
   Trash2,
   Upload,
   X,
 } from 'lucide-react';
+import { APP_COPYRIGHT, APP_VERSION } from '../constants/appInfo';
 import { SUPPORTED_CURRENCIES } from '../constants/currencies';
 import {
   CATEGORY_COLOR_PRESETS,
@@ -7628,14 +14852,23 @@ import {
 } from '../constants/categories';
 import {
   exportBackupJson,
+  hasPreImportRecoverySnapshot,
   importBackupJson,
   markBackupCompleted,
+  MAX_BACKUP_FILE_BYTES,
   resetCategoriesToDefault,
   resetMonthTransactions,
+  restorePreImportSnapshot,
   saveCategories,
   SETTINGS_KEYS,
   setSetting,
+  type Transaction,
+  type UserClassificationRule,
 } from '../db/database';
+import {
+  computeAdaptiveReminderHour,
+  computeSuggestedCategoryBudgets,
+} from '../utils/insights';
 import {
   isNativeCapacitorApp,
   syncDailyReminderNotification,
@@ -7645,18 +14878,30 @@ import { shareOrDownloadFile } from '../utils/shareFile';
 import {
   formatEGP,
   formatMonthArabic,
-  normalizeNumericInput,
+  parseNumericInput,
+  sanitizeLiveNumericInput,
 } from '../utils/format';
+import {
+  GEMINI_MODEL_OPTIONS,
+  getGeminiApiKey,
+  getGeminiModel,
+  setGeminiApiKey,
+  setGeminiModel,
+  testGeminiApiKey,
+} from '../utils/geminiReceipt';
 
 interface SettingsModalProps {
   isOpen: boolean;
   monthKey: string;
   carryOverEnabled: boolean;
   dailyReminderEnabled: boolean;
+  reminderHour?: number;
   currencyCode: string;
   currencySymbol: string;
   categories: ExpenseCategory[];
   categoryBudgets: Record<string, number>;
+  classificationRules?: UserClassificationRule[];
+  allTransactions?: Transaction[];
   isAppInstalled: boolean;
   canPromptInstall: boolean;
   onInstallApp: () => void;
@@ -7669,10 +14914,13 @@ export function SettingsModal({
   monthKey,
   carryOverEnabled,
   dailyReminderEnabled,
+  reminderHour = 21,
   currencyCode,
   currencySymbol,
   categories,
   categoryBudgets,
+  classificationRules = [],
+  allTransactions = [],
   isAppInstalled,
   canPromptInstall,
   onInstallApp,
@@ -7697,10 +14945,33 @@ export function SettingsModal({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [isBusy, setIsBusy] = useState(false);
   const [includeReceiptsInBackup, setIncludeReceiptsInBackup] = useState(true);
+  const [hasRecoveryPoint, setHasRecoveryPoint] = useState(() =>
+    hasPreImportRecoverySnapshot(),
+  );
+  const [showAiOcrSettings, setShowAiOcrSettings] = useState(false);
+  const [geminiKeyInput, setGeminiKeyInput] = useState(() => getGeminiApiKey());
+  const [geminiModelInput, setGeminiModelInput] = useState(() => getGeminiModel());
+  const [isTestingGeminiKey, setIsTestingGeminiKey] = useState(false);
+  const [geminiTestMsg, setGeminiTestMsg] = useState<{
+    ok: boolean;
+    text: string;
+  } | null>(null);
+  const [showRulesEditor, setShowRulesEditor] = useState(false);
+  const [newRuleKeyword, setNewRuleKeyword] = useState('');
+  const [newRuleCategoryId, setNewRuleCategoryId] = useState(
+    categories.find((c) => c.id !== SAVINGS_CATEGORY_ID)?.id ?? 'groceries',
+  );
 
   useModalBehavior(isOpen, onClose);
 
   if (!isOpen) return null;
+
+  const adaptiveHour = computeAdaptiveReminderHour(allTransactions);
+  const formatHourArabic = (h: number) => {
+    const period = h >= 12 ? 'مساءً' : 'صباحاً';
+    const h12 = h % 12 === 0 ? 12 : h % 12;
+    return `${h12} ${period}`;
+  };
 
   const handleToggleCarryOver = async () => {
     await setSetting(SETTINGS_KEYS.CARRY_OVER_ENABLED, !carryOverEnabled);
@@ -7719,7 +14990,7 @@ export function SettingsModal({
 
   const handleToggleDailyReminder = async () => {
     const nextVal = !dailyReminderEnabled;
-    const res = await syncDailyReminderNotification(nextVal);
+    const res = await syncDailyReminderNotification(nextVal, reminderHour);
     if (res.status === 'denied') {
       onToast('يرجى السماح بالإشعارات من إعدادات الهاتف');
       return;
@@ -7730,10 +15001,37 @@ export function SettingsModal({
     } else {
       onToast(
         nextVal
-          ? 'تم تفعيل التذكير اليومي الساعة 9 مساءً ✓'
+          ? `تم تفعيل التذكير اليومي الساعة ${formatHourArabic(reminderHour)} ✓`
           : 'تم إيقاف التذكير اليومي',
       );
     }
+  };
+
+  const handleApplyAdaptiveReminder = async () => {
+    if (adaptiveHour === null) return;
+    await setSetting(SETTINGS_KEYS.REMINDER_HOUR, adaptiveHour);
+    if (dailyReminderEnabled) {
+      await syncDailyReminderNotification(true, adaptiveHour);
+    }
+    onToast(`تم ضبط التذكير على ${formatHourArabic(adaptiveHour)} ✓`);
+  };
+
+  const handleSuggestP75Budgets = async () => {
+    const suggested = computeSuggestedCategoryBudgets(
+      allTransactions,
+      categories,
+      monthKey,
+    );
+    const keys = Object.keys(suggested);
+    if (keys.length === 0) {
+      onToast('يُشترط وجود شهرين سابقين على الأقل لاقتراح سقوف دقيقة');
+      return;
+    }
+    await setSetting(SETTINGS_KEYS.CATEGORY_BUDGETS, {
+      ...suggested,
+      ...categoryBudgets,
+    });
+    onToast(`تم اقتراح سقوف لـ ${keys.length} بنود حسب تاريخك ✓`);
   };
 
   const handleExportJson = async () => {
@@ -7777,6 +15075,11 @@ export function SettingsModal({
     e.target.value = '';
     if (!file) return;
 
+    if (file.size > MAX_BACKUP_FILE_BYTES) {
+      setErrorMsg('حجم الملف المختار يتجاوز الحد الأقصى المسموح (50 ميجابايت)');
+      return;
+    }
+
     try {
       const text = await file.text();
       setPendingImportText(text);
@@ -7794,6 +15097,7 @@ export function SettingsModal({
     try {
       const { transactionsCount, skippedCount } =
         await importBackupJson(pendingImportText);
+      setHasRecoveryPoint(hasPreImportRecoverySnapshot());
       setPendingImportText(null);
       setPendingImportFileName('');
       onToast(
@@ -7805,6 +15109,23 @@ export function SettingsModal({
     } catch (err) {
       setErrorMsg(
         err instanceof Error ? err.message : 'ملف النسخة الاحتياطية غير صالح',
+      );
+    } finally {
+      setIsBusy(false);
+    }
+  };
+
+  const handleRestoreRecoverySnapshot = async () => {
+    setIsBusy(true);
+    setErrorMsg(null);
+    try {
+      const { transactionsCount } = await restorePreImportSnapshot();
+      setHasRecoveryPoint(false);
+      onToast(`تم التراجع واستعادة ${transactionsCount} عملية من نقطة الأمان ✓`);
+      onClose();
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error ? err.message : 'تعذر الرجوع لنقطة الاستعادة',
       );
     } finally {
       setIsBusy(false);
@@ -7861,7 +15182,7 @@ export function SettingsModal({
     }
 
     const preset = CATEGORY_COLOR_PRESETS[catColorIdx] ?? CATEGORY_COLOR_PRESETS[0];
-    const parsedBudget = Number.parseFloat(normalizeNumericInput(catBudgetText));
+    const parsedBudget = parseNumericInput(catBudgetText);
     const nextBudgets = { ...categoryBudgets };
 
     if (isAddingCategory) {
@@ -8063,6 +15384,7 @@ export function SettingsModal({
               type="button"
               role="switch"
               aria-checked={carryOverEnabled}
+              aria-label="تفعيل أو إيقاف ترحيل الرصيد المتبقي من الشهر السابق"
               onClick={handleToggleCarryOver}
               className={`relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full transition-colors ${
                 carryOverEnabled ? 'bg-teal-600' : 'bg-slate-300'
@@ -8076,39 +15398,57 @@ export function SettingsModal({
             </button>
           </div>
 
-          {/* Daily 9 PM Reminder (Capacitor APK) */}
-          <div className="flex items-center justify-between gap-3 rounded-2xl bg-slate-50/90 p-3.5 ring-1 ring-slate-200/70">
-            <div className="flex items-start gap-2.5">
-              <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-700">
-                <Bell className="h-4 w-4" />
-              </span>
-              <div>
-                <p className="text-sm font-bold text-slate-900">
-                  تذكير يومي الساعة 9 مساءً
-                </p>
-                <p className="mt-0.5 text-xs text-slate-500">
-                  {isNativeCapacitorApp()
-                    ? 'إشعار يومي: هل سجّلتي مصاريف النهارده؟'
-                    : 'تذكير محلي يومي (يعمل تلقائياً عند التغليف كـ Android APK)'}
-                </p>
+          {/* Daily Adaptive Reminder (Capacitor APK) */}
+          <div className="rounded-2xl bg-slate-50/90 p-3.5 ring-1 ring-slate-200/70">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-start gap-2.5">
+                <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-700">
+                  <Bell className="h-4 w-4" />
+                </span>
+                <div>
+                  <p className="text-sm font-bold text-slate-900">
+                    تذكير يومي الساعة {formatHourArabic(reminderHour)}
+                  </p>
+                  <p className="mt-0.5 text-xs text-slate-500">
+                    {isNativeCapacitorApp()
+                      ? 'إشعار يومي: هل سجّلتي مصاريف النهارده؟'
+                      : 'تذكير محلي يومي (يعمل تلقائياً عند التغليف كـ Android APK)'}
+                  </p>
+                </div>
               </div>
+
+              <button
+                type="button"
+                role="switch"
+                aria-checked={dailyReminderEnabled}
+                aria-label="تفعيل أو إيقاف التذكير اليومي"
+                onClick={handleToggleDailyReminder}
+                className={`relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full transition-colors ${
+                  dailyReminderEnabled ? 'bg-teal-600' : 'bg-slate-300'
+                }`}
+              >
+                <span
+                  className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform ${
+                    dailyReminderEnabled ? '-translate-x-6' : '-translate-x-1'
+                  }`}
+                />
+              </button>
             </div>
 
-            <button
-              type="button"
-              role="switch"
-              aria-checked={dailyReminderEnabled}
-              onClick={handleToggleDailyReminder}
-              className={`relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full transition-colors ${
-                dailyReminderEnabled ? 'bg-teal-600' : 'bg-slate-300'
-              }`}
-            >
-              <span
-                className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform ${
-                  dailyReminderEnabled ? '-translate-x-6' : '-translate-x-1'
-                }`}
-              />
-            </button>
+            {adaptiveHour !== null && adaptiveHour !== reminderHour && (
+              <div className="mt-2.5 flex items-center justify-between gap-2 rounded-xl bg-amber-50/80 px-3 py-2 text-[11px] font-bold text-amber-900 ring-1 ring-amber-200/80">
+                <span>
+                  وقتك المعتاد للتسجيل: {formatHourArabic(adaptiveHour)}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => void handleApplyAdaptiveReminder()}
+                  className="shrink-0 rounded-lg bg-amber-600 px-2.5 py-1 text-[10px] font-extrabold text-white active:scale-95"
+                >
+                  تكييف التذكير
+                </button>
+              </div>
+            )}
           </div>
 
           {/* Categories Editor Collapsible */}
@@ -8161,7 +15501,7 @@ export function SettingsModal({
                         inputMode="decimal"
                         value={catBudgetText}
                         onChange={(e) =>
-                          setCatBudgetText(normalizeNumericInput(e.target.value))
+                          setCatBudgetText(sanitizeLiveNumericInput(e.target.value))
                         }
                         placeholder={`سقف الميزانية الشهري بالـ ${currencySymbol} (اختياري)`}
                         className="tabular-nums-clean w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 focus:border-teal-600 focus:outline-none"
@@ -8304,7 +15644,7 @@ export function SettingsModal({
                   })}
                 </div>
 
-                <div className="flex items-center justify-between gap-2 pt-1">
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                   <button
                     type="button"
                     onClick={startAddCategory}
@@ -8315,6 +15655,14 @@ export function SettingsModal({
                   </button>
                   <button
                     type="button"
+                    onClick={() => void handleSuggestP75Budgets()}
+                    className="inline-flex items-center gap-1 rounded-xl bg-teal-50 px-3 py-2 text-xs font-extrabold text-teal-800 ring-1 ring-teal-200 hover:bg-teal-100 active:scale-95"
+                  >
+                    <Sparkles className="h-3.5 w-3.5" />
+                    <span>اقترحي سقوفاً (p75)</span>
+                  </button>
+                  <button
+                    type="button"
                     onClick={handleResetCategories}
                     className="inline-flex items-center gap-1 rounded-xl bg-white px-3 py-2 text-xs font-bold text-slate-600 ring-1 ring-slate-200 hover:bg-slate-100"
                   >
@@ -8322,6 +15670,117 @@ export function SettingsModal({
                     <span>استعادة الافتراضي</span>
                   </button>
                 </div>
+              </div>
+            )}
+          </div>
+
+          {/* Transparent User Classification Rules */}
+          <div className="rounded-2xl bg-slate-50/90 p-3.5 ring-1 ring-slate-200/70">
+            <button
+              type="button"
+              onClick={() => setShowRulesEditor((prev) => !prev)}
+              className="flex w-full items-center justify-between text-right"
+            >
+              <div>
+                <p className="text-sm font-bold text-slate-900">
+                  قواعد التصنيف السريعة ({classificationRules.length})
+                </p>
+                <p className="text-xs text-slate-500">
+                  مثال: أي ملاحظة فيها «كارفور» ← بقالة وسوبر ماركت
+                </p>
+              </div>
+              {showRulesEditor ? (
+                <ChevronUp className="h-5 w-5 text-slate-500" />
+              ) : (
+                <ChevronDown className="h-5 w-5 text-slate-500" />
+              )}
+            </button>
+
+            {showRulesEditor && (
+              <div className="mt-3 space-y-2.5 border-t border-slate-200/70 pt-3">
+                <div className="flex flex-col gap-2 rounded-2xl bg-white p-2.5 ring-1 ring-slate-200">
+                  <input
+                    type="text"
+                    value={newRuleKeyword}
+                    onChange={(e) => setNewRuleKeyword(e.target.value)}
+                    placeholder="كلمة في الملاحظة (مثال: كارفور)"
+                    className="w-full rounded-xl border border-slate-200 px-2.5 py-2 text-xs font-bold text-slate-800 focus:border-teal-600 focus:outline-none"
+                  />
+                  <div className="flex items-center gap-2">
+                    <select
+                      value={newRuleCategoryId}
+                      onChange={(e) => setNewRuleCategoryId(e.target.value)}
+                      className="flex-1 rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs font-bold text-slate-700 focus:border-teal-600 focus:outline-none"
+                    >
+                      {categories
+                        .filter((c) => c.id !== SAVINGS_CATEGORY_ID)
+                        .map((c) => (
+                          <option key={c.id} value={c.id}>
+                            {c.name}
+                          </option>
+                        ))}
+                    </select>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const kw = newRuleKeyword.trim();
+                        if (kw.length < 2) {
+                          onToast('اكتبي كلمة من حرفين على الأقل');
+                          return;
+                        }
+                        const rule: UserClassificationRule = {
+                          id: `rule_${Date.now()}`,
+                          keyword: kw,
+                          categoryId: newRuleCategoryId,
+                        };
+                        void setSetting(SETTINGS_KEYS.CLASSIFICATION_RULES, [
+                          ...classificationRules,
+                          rule,
+                        ]);
+                        setNewRuleKeyword('');
+                        onToast('تمت إضافة القاعدة ✓');
+                      }}
+                      className="shrink-0 rounded-xl bg-teal-700 px-3 py-2 text-xs font-extrabold text-white active:scale-95"
+                    >
+                      إضافة
+                    </button>
+                  </div>
+                </div>
+
+                {classificationRules.length > 0 && (
+                  <div className="max-h-40 space-y-1.5 overflow-y-auto">
+                    {classificationRules.map((rule) => {
+                      const catName =
+                        categories.find((c) => c.id === rule.categoryId)?.name ??
+                        rule.categoryId;
+                      return (
+                        <div
+                          key={rule.id}
+                          className="flex items-center justify-between gap-2 rounded-xl bg-white px-3 py-2 text-xs ring-1 ring-slate-200/70"
+                        >
+                          <span className="truncate font-bold text-slate-800">
+                            «{rule.keyword}» ←{' '}
+                            <span className="text-teal-700">{catName}</span>
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              void setSetting(
+                                SETTINGS_KEYS.CLASSIFICATION_RULES,
+                                classificationRules.filter((r) => r.id !== rule.id),
+                              );
+                              onToast('تم حذف القاعدة');
+                            }}
+                            aria-label="حذف القاعدة"
+                            className="rounded-lg p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
             )}
           </div>
@@ -8374,18 +15833,29 @@ export function SettingsModal({
             />
 
             {pendingImportText && (
-              <div className="mt-3 rounded-xl border border-amber-300 bg-amber-50 p-3">
+              <div className="mt-3 space-y-2 rounded-xl border border-amber-300 bg-amber-50 p-3">
                 <p className="text-xs font-bold text-amber-900">
                   استبدال البيانات الحالية بالملف: {pendingImportFileName}؟
                 </p>
-                <div className="mt-2 flex items-center gap-2">
+                <p className="text-[11px] font-medium text-amber-800">
+                  سيتم حفظ نقطة أمان تلقائية لبياناتك الحالية قبل الاستبدال، ويمكنك أيضاً تنزيل نسخة احتياطية كاملة أولاً.
+                </p>
+                <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
                     disabled={isBusy}
                     onClick={handleConfirmImport}
-                    className="flex-1 rounded-lg bg-amber-600 py-2 text-xs font-extrabold text-white active:scale-95"
+                    className="flex-1 rounded-lg bg-amber-600 px-3 py-2 text-xs font-extrabold text-white active:scale-95"
                   >
                     نعم، استعادة الآن
+                  </button>
+                  <button
+                    type="button"
+                    disabled={isBusy}
+                    onClick={handleExportJson}
+                    className="rounded-lg bg-white px-2.5 py-2 text-[11px] font-extrabold text-teal-800 ring-1 ring-teal-200 hover:bg-teal-50"
+                  >
+                    احفظي الحالية أولاً
                   </button>
                   <button
                     type="button"
@@ -8398,6 +15868,22 @@ export function SettingsModal({
                     إلغاء
                   </button>
                 </div>
+              </div>
+            )}
+
+            {hasRecoveryPoint && !pendingImportText && (
+              <div className="mt-2.5 flex items-center justify-between gap-2 rounded-xl bg-teal-50/90 px-3 py-2 text-[11px] ring-1 ring-teal-200">
+                <span className="font-bold text-teal-900">
+                  تتوفر نقطة أمان لما قبل آخر استعادة
+                </span>
+                <button
+                  type="button"
+                  disabled={isBusy}
+                  onClick={() => void handleRestoreRecoverySnapshot()}
+                  className="shrink-0 rounded-lg bg-white px-2.5 py-1 font-extrabold text-teal-800 ring-1 ring-teal-300 hover:bg-teal-100 active:scale-95"
+                >
+                  تراجع عن الاستعادة
+                </button>
               </div>
             )}
           </div>
@@ -8451,6 +15937,148 @@ export function SettingsModal({
             )}
           </div>
 
+          {/* Optional BYOK Gemini Receipt OCR */}
+          <div className="rounded-2xl bg-slate-50/90 p-3.5 ring-1 ring-slate-200/70">
+            <button
+              type="button"
+              onClick={() => setShowAiOcrSettings((prev) => !prev)}
+              className="flex w-full items-center justify-between text-right"
+            >
+              <div className="flex items-center gap-2.5">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-700">
+                  <Sparkles className="h-4 w-4" />
+                </span>
+                <div>
+                  <p className="text-sm font-bold text-slate-900">
+                    قراءة الفواتير تلقائياً (اختياري)
+                  </p>
+                  <p className="text-xs text-slate-500">
+                    {geminiKeyInput.trim()
+                      ? 'مفتاح Gemini مضاف — يظهر زر القراءة على صور الفواتير'
+                      : 'مطفأة افتراضياً — الإنترنت يُستخدم فقط للميزات الاختيارية عند طلبها'}
+                  </p>
+                </div>
+              </div>
+              {showAiOcrSettings ? (
+                <ChevronUp className="h-5 w-5 text-slate-500" />
+              ) : (
+                <ChevronDown className="h-5 w-5 text-slate-500" />
+              )}
+            </button>
+
+            {showAiOcrSettings && (
+              <div className="mt-3 space-y-2.5 border-t border-slate-200/70 pt-3">
+                <p className="text-[11px] leading-relaxed text-slate-600">
+                  يمكنك إضافة مفتاح مجاني من{' '}
+                  <strong className="text-slate-800">Google AI Studio</strong>{' '}
+                  لقراءة صور الفواتير الورقية. تُرسل الصورة فقط عند الضغط على زر الاستخراج، ويُحفظ المفتاح محلياً ولا يدخل النسخ الاحتياطي.
+                </p>
+                <div className="flex items-center gap-2">
+                  <div className="flex flex-1 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-2">
+                    <KeyRound className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                    <input
+                      type="password"
+                      dir="ltr"
+                      value={geminiKeyInput}
+                      onChange={(e) => {
+                        setGeminiKeyInput(e.target.value);
+                        setGeminiTestMsg(null);
+                      }}
+                      placeholder="AIza..."
+                      aria-label="مفتاح Gemini API"
+                      className="w-full bg-transparent text-xs font-semibold text-slate-800 placeholder:text-slate-400 focus:outline-none"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    disabled={isTestingGeminiKey || !geminiKeyInput.trim()}
+                    onClick={async () => {
+                      setIsTestingGeminiKey(true);
+                      setGeminiTestMsg(null);
+                      const res = await testGeminiApiKey(
+                        geminiKeyInput,
+                        geminiModelInput,
+                      );
+                      setGeminiTestMsg({ ok: res.ok, text: res.message });
+                      setIsTestingGeminiKey(false);
+                    }}
+                    className="rounded-xl bg-white px-2.5 py-2 text-xs font-extrabold text-slate-700 ring-1 ring-slate-200 hover:bg-slate-100 active:scale-95 disabled:opacity-50"
+                  >
+                    {isTestingGeminiKey ? 'فحص...' : 'اختبار'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setGeminiApiKey(geminiKeyInput);
+                      setGeminiModel(geminiModelInput);
+                      onToast(
+                        geminiKeyInput.trim()
+                          ? 'تم حفظ إعدادات قراءة الفواتير محلياً ✓'
+                          : 'تم إزالة المفتاح وإيقاف قراءة الفواتير',
+                      );
+                    }}
+                    className="rounded-xl bg-teal-700 px-3 py-2 text-xs font-extrabold text-white active:scale-95"
+                  >
+                    حفظ
+                  </button>
+                </div>
+
+                <div className="flex items-center justify-between gap-2">
+                  <label
+                    htmlFor="gemini-model-select"
+                    className="text-[11px] font-bold text-slate-600"
+                  >
+                    النموذج المستخدم:
+                  </label>
+                  <select
+                    id="gemini-model-select"
+                    dir="ltr"
+                    value={geminiModelInput}
+                    onChange={(e) => {
+                      setGeminiModelInput(e.target.value);
+                      setGeminiModel(e.target.value);
+                      setGeminiTestMsg(null);
+                    }}
+                    className="rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-800 focus:border-teal-600 focus:outline-none"
+                  >
+                    {GEMINI_MODEL_OPTIONS.map((opt) => (
+                      <option key={opt.id} value={opt.id}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {geminiTestMsg && (
+                  <p
+                    className={`rounded-xl px-2.5 py-1.5 text-[11px] font-bold ${
+                      geminiTestMsg.ok
+                        ? 'bg-emerald-50 text-emerald-800 ring-1 ring-emerald-200'
+                        : 'bg-rose-50 text-rose-700 ring-1 ring-rose-200'
+                    }`}
+                  >
+                    {geminiTestMsg.text}
+                  </p>
+                )}
+
+                {geminiKeyInput.trim() && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setGeminiKeyInput('');
+                      setGeminiApiKey('');
+                      setGeminiTestMsg(null);
+                      onToast('تم مسح مفتاح Gemini API');
+                    }}
+                    className="text-[11px] font-bold text-rose-600 hover:underline"
+                  >
+                    مسح المفتاح وإيقاف الميزة
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+
           {/* Privacy Policy Link */}
           <a
             href="./privacy.html"
@@ -8464,6 +16092,19 @@ export function SettingsModal({
             </span>
             <ExternalLink className="h-3.5 w-3.5 text-slate-400" />
           </a>
+
+          {/* App Version & Copyright */}
+          <div className="rounded-2xl border border-slate-200/70 bg-slate-50/70 px-3.5 py-3 text-center">
+            <p className="text-xs font-extrabold text-slate-700">
+              تطبيق مصروف البيت — الإصدار{' '}
+              <span dir="ltr" className="tabular-nums-clean text-teal-800">
+                v{APP_VERSION}
+              </span>
+            </p>
+            <p dir="ltr" className="mt-0.5 text-[11px] font-semibold text-slate-500">
+              {APP_COPYRIGHT}
+            </p>
+          </div>
         </div>
       </div>
     </div>
@@ -8582,7 +16223,7 @@ export function InstallGuideModal({
 
 ## `android/app/build.gradle`
 
-````gradle
+````groovy
 apply plugin: 'com.android.application'
 
 android {
@@ -8593,8 +16234,8 @@ android {
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         def ciRun = System.getenv("GITHUB_RUN_NUMBER")
-        versionCode ciRun ? Math.max(5, ciRun.toInteger() + 10) : 5
-        versionName System.getenv("APP_VERSION_NAME") ?: "1.3.0"
+        versionCode ciRun ? Math.max(10401, 10400 + ciRun.toInteger()) : 10401
+        versionName System.getenv("APP_VERSION_NAME") ?: "1.4.1"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -8705,6 +16346,16 @@ try {
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+
+    <queries>
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
+        </intent>
+        <intent>
+            <action android:name="android.speech.action.RECOGNIZE_SPEECH" />
+        </intent>
+    </queries>
 </manifest>
 ````
 

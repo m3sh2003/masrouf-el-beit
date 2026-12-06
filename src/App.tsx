@@ -850,6 +850,7 @@ export default function App() {
         <RecurringBillsCard
           bills={recurringBills}
           monthTransactions={monthTransactions}
+          allTransactions={allTransactions}
           categories={categories}
           duePredictions={duePredictions}
           privacyMode={privacyMode}
@@ -1047,7 +1048,10 @@ export default function App() {
         recurringBills={recurringBills}
         classifier={classifier}
         predictedShopping={predictedShopping}
+        currencyCode={currencyCode}
         currencySymbol={activeCurrency.symbol}
+        exchangeRates={exchangeRates}
+        exchangeRateUpdatedAt={exchangeRateUpdatedAt}
         onClose={() => setVoiceModalOpen(false)}
         onSuccess={showToast}
       />
@@ -1063,6 +1067,7 @@ export default function App() {
         initialNote={txInitialNote}
         initialAmount={txInitialAmount}
         initialRecurringBillId={txInitialRecurringBillId}
+        recurringBills={recurringBills}
         quickNotes={
           (editingTx?.type ?? txModalMode) === 'expense'
             ? contextualExpenseNotes

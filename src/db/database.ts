@@ -1,6 +1,29 @@
 import Dexie, { type Table } from 'dexie';
-import { DEFAULT_CATEGORIES, type ExpenseCategory } from '../constants/categories';
-import { SUPPORTED_CURRENCIES } from '../constants/currencies';
+import {
+  CATEGORY_COLOR_PRESETS,
+  DEFAULT_CATEGORIES,
+  ICON_PICKER_OPTIONS,
+  SAVINGS_CATEGORY,
+  SAVINGS_CATEGORY_ID,
+  type CategoryIconName,
+  type ExpenseCategory,
+} from '../constants/categories';
+import {
+  isSupportedCurrencyCode,
+  SUPPORTED_CURRENCIES,
+} from '../constants/currencies';
+
+export const MAX_BACKUP_FILE_BYTES = 50 * 1024 * 1024;
+export const MAX_BACKUP_NO_RECEIPTS_BYTES = 10 * 1024 * 1024;
+export const MAX_BACKUP_TRANSACTIONS = 50000;
+export const MAX_BACKUP_RECEIPTS = 5000;
+export const MAX_RECEIPT_DECODED_BYTES = 2 * 1024 * 1024;
+export const MAX_NOTE_LENGTH = 500;
+export const MAX_CATEGORIES_COUNT = 100;
+export const MAX_RECURRING_BILLS_COUNT = 200;
+export const MAX_CLASSIFICATION_RULES_COUNT = 500;
+
+const RECOVERY_SNAPSHOT_KEY = 'masrouf_pre_import_recovery_v1';
 
 export type TransactionType = 'income' | 'expense';
 
@@ -131,7 +154,9 @@ export async function addTransaction(
   const foreignAmount = sanitizeOptionalPositive(input.foreignAmount);
   const exchangeRate = sanitizeOptionalPositive(input.exchangeRate);
   const foreignCurrency =
-    foreignAmount && exchangeRate && typeof input.foreignCurrency === 'string'
+    foreignAmount &&
+    exchangeRate &&
+    isSupportedCurrencyCode(input.foreignCurrency)
       ? input.foreignCurrency
       : undefined;
 
@@ -147,7 +172,7 @@ export async function addTransaction(
     foreignAmount: foreignCurrency ? Math.round(foreignAmount! * 100) / 100 : undefined,
     foreignCurrency,
     exchangeRate: foreignCurrency ? exchangeRate : undefined,
-    note: input.note.trim(),
+    note: input.note.trim().slice(0, MAX_NOTE_LENGTH),
     timestamp,
     monthKey,
   });
@@ -186,7 +211,7 @@ export async function updateTransaction(
       : existing.foreignCurrency;
 
   const hasValidFx =
-    Boolean(nextForeignCurrency) &&
+    isSupportedCurrencyCode(nextForeignCurrency) &&
     nextForeignAmount !== undefined &&
     nextExchangeRate !== undefined;
 
@@ -196,7 +221,7 @@ export async function updateTransaction(
     amount: nextAmount,
     timestamp: nextTimestamp,
     monthKey: nextMonthKey,
-    note: (updates.note ?? existing.note).trim(),
+    note: (updates.note ?? existing.note).trim().slice(0, MAX_NOTE_LENGTH),
     categoryId: nextType === 'expense' ? (updates.categoryId ?? existing.categoryId) : undefined,
     paymentMethod: nextType === 'income' ? (updates.paymentMethod ?? existing.paymentMethod) : undefined,
     recurringBillId:
@@ -308,11 +333,19 @@ function dataUrlToBlob(dataUrl: string, mimeType: string): Blob | null {
   const commaIdx = dataUrl.indexOf(',');
   if (commaIdx < 0) return null;
   const base64 = dataUrl.slice(commaIdx + 1);
+  if (base64.length > Math.ceil((MAX_RECEIPT_DECODED_BYTES * 4) / 3) + 16) {
+    return null;
+  }
+  const safeMime =
+    mimeType === 'image/png' || mimeType === 'image/webp' || mimeType === 'image/jpeg'
+      ? mimeType
+      : 'image/jpeg';
   try {
     const binary = atob(base64);
+    if (binary.length > MAX_RECEIPT_DECODED_BYTES) return null;
     const bytes = new Uint8Array(binary.length);
     for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-    return new Blob([bytes], { type: mimeType || 'image/jpeg' });
+    return new Blob([bytes], { type: safeMime });
   } catch {
     return null;
   }
@@ -421,6 +454,7 @@ function sanitizeSetting(entry: Partial<AppSetting>): AppSetting | null {
     case SETTINGS_KEYS.CLASSIFICATION_RULES: {
       if (!Array.isArray(value)) return null;
       const valid = value
+        .slice(0, MAX_CLASSIFICATION_RULES_COUNT)
         .filter(
           (r): r is UserClassificationRule =>
             Boolean(r) &&
@@ -430,11 +464,11 @@ function sanitizeSetting(entry: Partial<AppSetting>): AppSetting | null {
             typeof (r as UserClassificationRule).categoryId === 'string',
         )
         .map((r) => ({
-          id: r.id,
-          keyword: r.keyword.trim(),
-          categoryId: r.categoryId,
+          id: r.id.trim().slice(0, 60),
+          keyword: r.keyword.trim().slice(0, 60),
+          categoryId: r.categoryId.trim().slice(0, 60),
         }))
-        .filter((r) => r.keyword.length > 0);
+        .filter((r) => r.id.length > 0 && r.keyword.length > 0 && r.categoryId.length > 0);
       return { key, value: valid };
     }
 
@@ -461,20 +495,68 @@ function sanitizeSetting(entry: Partial<AppSetting>): AppSetting | null {
 
     case SETTINGS_KEYS.CATEGORIES: {
       if (!Array.isArray(value)) return null;
-      const valid = value.filter(
-        (c): c is ExpenseCategory =>
-          Boolean(c) &&
-          typeof c === 'object' &&
-          typeof (c as ExpenseCategory).id === 'string' &&
-          typeof (c as ExpenseCategory).name === 'string' &&
-          typeof (c as ExpenseCategory).color === 'string',
+      const allowedIcons = new Set<string>(
+        ICON_PICKER_OPTIONS.map((opt) => opt.name),
       );
+      const allowedPresetsMap = new Map(
+        CATEGORY_COLOR_PRESETS.map((p) => [p.color, p]),
+      );
+      const defaultMap = new Map(DEFAULT_CATEGORIES.map((c) => [c.id, c]));
+      const seenIds = new Set<string>();
+      const valid: ExpenseCategory[] = [];
+
+      for (const raw of value) {
+        if (valid.length >= MAX_CATEGORIES_COUNT) break;
+        if (!raw || typeof raw !== 'object') continue;
+        const c = raw as Partial<ExpenseCategory>;
+        const rawId = typeof c.id === 'string' ? c.id.trim().slice(0, 60) : '';
+        const safeId = rawId.replace(/[^a-zA-Z0-9_-]/g, '');
+        const rawName = typeof c.name === 'string' ? c.name.trim().slice(0, 60) : '';
+        if (!safeId || !rawName || seenIds.has(safeId)) continue;
+        seenIds.add(safeId);
+
+        if (safeId === SAVINGS_CATEGORY_ID) {
+          valid.push(SAVINGS_CATEGORY);
+          continue;
+        }
+
+        const defCat = defaultMap.get(safeId);
+        const icon: CategoryIconName =
+          typeof c.icon === 'string' && allowedIcons.has(c.icon)
+            ? (c.icon as CategoryIconName)
+            : (defCat?.icon ?? 'wallet');
+        const matchedPreset =
+          (typeof c.color === 'string' ? allowedPresetsMap.get(c.color) : undefined) ??
+          CATEGORY_COLOR_PRESETS[0];
+        const useDefaultPalette =
+          defCat && typeof c.color === 'string' && c.color === defCat.color;
+
+        valid.push({
+          id: safeId,
+          name: rawName,
+          subtitle:
+            typeof c.subtitle === 'string' && c.subtitle.trim()
+              ? c.subtitle.trim().slice(0, 120)
+              : (defCat?.subtitle ?? 'بند مصروف'),
+          icon,
+          color: useDefaultPalette ? defCat.color : matchedPreset.color,
+          softBg: useDefaultPalette ? defCat.softBg : matchedPreset.softBg,
+          textColor: useDefaultPalette ? defCat.textColor : matchedPreset.textColor,
+          ringColor: useDefaultPalette ? defCat.ringColor : matchedPreset.ringColor,
+          isCustom: typeof c.isCustom === 'boolean' ? c.isCustom : !defCat,
+        });
+      }
+
+      if (valid.length > 0 && !seenIds.has(SAVINGS_CATEGORY_ID)) {
+        valid.push(SAVINGS_CATEGORY);
+      }
       return valid.length > 0 ? { key, value: valid } : null;
     }
 
     case SETTINGS_KEYS.RECURRING_BILLS: {
       if (!Array.isArray(value)) return null;
       const valid = value
+        .slice(0, MAX_RECURRING_BILLS_COUNT)
         .filter(
           (b): b is RecurringBill =>
             Boolean(b) &&
@@ -484,9 +566,9 @@ function sanitizeSetting(entry: Partial<AppSetting>): AppSetting | null {
             typeof (b as RecurringBill).categoryId === 'string',
         )
         .map((b) => ({
-          id: b.id,
-          name: b.name.trim(),
-          categoryId: b.categoryId,
+          id: b.id.trim().slice(0, 60),
+          name: b.name.trim().slice(0, 80),
+          categoryId: b.categoryId.trim().slice(0, 60),
           defaultAmount:
             b.defaultAmount !== undefined &&
             Number.isFinite(Number(b.defaultAmount)) &&
@@ -494,7 +576,7 @@ function sanitizeSetting(entry: Partial<AppSetting>): AppSetting | null {
               ? Math.round(Number(b.defaultAmount) * 100) / 100
               : undefined,
         }))
-        .filter((b) => b.name.length > 0);
+        .filter((b) => b.id.length > 0 && b.name.length > 0 && b.categoryId.length > 0);
       return { key, value: valid };
     }
 
@@ -503,9 +585,39 @@ function sanitizeSetting(entry: Partial<AppSetting>): AppSetting | null {
   }
 }
 
+export function hasPreImportRecoverySnapshot(): boolean {
+  try {
+    return typeof localStorage !== 'undefined' && Boolean(localStorage.getItem(RECOVERY_SNAPSHOT_KEY));
+  } catch {
+    return false;
+  }
+}
+
+export async function restorePreImportSnapshot(): Promise<{
+  transactionsCount: number;
+  skippedCount: number;
+}> {
+  if (typeof localStorage === 'undefined') {
+    throw new Error('نقطة الاستعادة غير متاحة في هذه البيئة');
+  }
+  const raw = localStorage.getItem(RECOVERY_SNAPSHOT_KEY);
+  if (!raw) {
+    throw new Error('لا توجد نقطة استعادة محفوظة');
+  }
+  const result = await importBackupJson(raw, { saveRecoverySnapshot: false });
+  localStorage.removeItem(RECOVERY_SNAPSHOT_KEY);
+  return result;
+}
+
 export async function importBackupJson(
   rawText: string,
+  options: { saveRecoverySnapshot?: boolean } = {},
 ): Promise<{ transactionsCount: number; skippedCount: number }> {
+  const byteLength = new TextEncoder().encode(rawText).byteLength;
+  if (byteLength > MAX_BACKUP_FILE_BYTES) {
+    throw new Error('حجم ملف النسخة الاحتياطية يتجاوز الحد المسموح (50 ميجابايت)');
+  }
+
   let parsed: unknown;
   try {
     parsed = JSON.parse(rawText);
@@ -520,6 +632,25 @@ export async function importBackupJson(
   const candidate = parsed as Partial<BackupPayload>;
   if (!Array.isArray(candidate.transactions)) {
     throw new Error('الملف لا يحتوي على سجل عمليات صحيح');
+  }
+
+  if (
+    (!Array.isArray(candidate.receipts) || candidate.receipts.length === 0) &&
+    byteLength > MAX_BACKUP_NO_RECEIPTS_BYTES
+  ) {
+    throw new Error('حجم ملف النسخة بدون صور يتجاوز الحد المسموح (10 ميجابايت)');
+  }
+
+  if (candidate.transactions.length > MAX_BACKUP_TRANSACTIONS) {
+    throw new Error(
+      `عدد العمليات (${candidate.transactions.length}) يتجاوز الحد المسموح للاستيراد`,
+    );
+  }
+
+  if (Array.isArray(candidate.receipts) && candidate.receipts.length > MAX_BACKUP_RECEIPTS) {
+    throw new Error(
+      `عدد صور الفواتير (${candidate.receipts.length}) يتجاوز الحد المسموح للاستيراد`,
+    );
   }
 
   const sanitizedTransactions: Transaction[] = [];
@@ -552,10 +683,8 @@ export async function importBackupJson(
     }
 
     const timestamp = new Date(t.timestamp).toISOString();
-    const monthKey =
-      typeof t.monthKey === 'string' && /^\d{4}-\d{2}$/.test(t.monthKey)
-        ? t.monthKey
-        : toMonthKeyFromIso(timestamp);
+    // Always derive monthKey deterministically from timestamp to prevent mismatched or invalid months (e.g. 2026-19)
+    const monthKey = toMonthKeyFromIso(timestamp);
 
     if (t.type === 'expense' && (typeof t.categoryId !== 'string' || !t.categoryId.trim())) {
       skippedCount += 1;
@@ -565,7 +694,9 @@ export async function importBackupJson(
     const foreignAmount = sanitizeOptionalPositive(t.foreignAmount);
     const exchangeRate = sanitizeOptionalPositive(t.exchangeRate);
     const foreignCurrency =
-      foreignAmount && exchangeRate && typeof t.foreignCurrency === 'string'
+      foreignAmount &&
+      exchangeRate &&
+      isSupportedCurrencyCode(t.foreignCurrency)
         ? t.foreignCurrency
         : undefined;
 
@@ -575,21 +706,21 @@ export async function importBackupJson(
     sanitizedTransactions.push({
       type: t.type,
       amount,
-      categoryId: t.type === 'expense' ? t.categoryId : undefined,
+      categoryId: t.type === 'expense' ? t.categoryId!.trim().slice(0, 60) : undefined,
       paymentMethod:
         t.type === 'income' && typeof t.paymentMethod === 'string'
-          ? t.paymentMethod
+          ? t.paymentMethod.trim().slice(0, 80)
           : undefined,
       recurringBillId:
         t.type === 'expense' &&
         typeof t.recurringBillId === 'string' &&
         t.recurringBillId.trim()
-          ? t.recurringBillId.trim()
+          ? t.recurringBillId.trim().slice(0, 60)
           : undefined,
       foreignAmount: foreignCurrency ? Math.round(foreignAmount! * 100) / 100 : undefined,
       foreignCurrency,
       exchangeRate: foreignCurrency ? exchangeRate : undefined,
-      note: typeof t.note === 'string' ? t.note.trim() : '',
+      note: typeof t.note === 'string' ? t.note.trim().slice(0, MAX_NOTE_LENGTH) : '',
       timestamp,
       monthKey,
     });
@@ -607,6 +738,20 @@ export async function importBackupJson(
       if (!s || typeof s !== 'object') continue;
       const clean = sanitizeSetting(s as Partial<AppSetting>);
       if (clean) sanitizedSettings.push(clean);
+    }
+  }
+
+  if (options.saveRecoverySnapshot !== false && typeof localStorage !== 'undefined') {
+    try {
+      const existingCount = await db.transactions.count();
+      if (existingCount > 0) {
+        const recoveryJson = await exportBackupJson({ includeReceipts: false });
+        if (recoveryJson.length <= 2_500_000) {
+          localStorage.setItem(RECOVERY_SNAPSHOT_KEY, recoveryJson);
+        }
+      }
+    } catch {
+      // Ignore storage quota errors for automatic safety snapshot
     }
   }
 

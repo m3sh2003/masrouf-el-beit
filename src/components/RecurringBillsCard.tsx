@@ -17,14 +17,16 @@ import {
 } from '../db/database';
 import {
   formatEGP,
-  normalizeNumericInput,
+  parseNumericInput,
+  sanitizeLiveNumericInput,
 } from '../utils/format';
 import type { BillDuePrediction } from '../utils/insights';
-import { isTransactionMatchingBill } from '../utils/summary';
+import { computeBillPaymentStatuses } from '../utils/summary';
 
 interface RecurringBillsCardProps {
   bills: RecurringBill[];
   monthTransactions: Transaction[];
+  allTransactions?: Transaction[];
   categories: ExpenseCategory[];
   duePredictions?: Map<string, BillDuePrediction>;
   privacyMode: boolean;
@@ -36,6 +38,7 @@ interface RecurringBillsCardProps {
 export function RecurringBillsCard({
   bills,
   monthTransactions,
+  allTransactions = [],
   categories,
   duePredictions,
   privacyMode,
@@ -52,19 +55,18 @@ export function RecurringBillsCard({
   const [newDefaultAmt, setNewDefaultAmt] = useState('');
   const [confirmDeleteBillId, setConfirmDeleteBillId] = useState<string | null>(null);
 
-  const billStatuses = bills.map((bill) => {
-    const matched = monthTransactions.filter((tx) =>
-      isTransactionMatchingBill(tx, bill),
-    );
-    const paidAmount = matched.reduce((acc, t) => acc + t.amount, 0);
-    return {
-      bill,
-      isPaid: matched.length > 0,
-      paymentCount: matched.length,
-      paidAmount,
-      dueHint: matched.length === 0 ? duePredictions?.get(bill.id) : undefined,
-    };
+  const computedStatuses = computeBillPaymentStatuses({
+    bills,
+    monthTransactions,
+    historicalTransactions: allTransactions,
   });
+
+  const billStatuses = computedStatuses.map((s) => ({
+    ...s,
+    isPaid: s.status === 'paid' || s.status === 'overpaid',
+    isPartial: s.status === 'partial',
+    dueHint: s.status === 'unpaid' ? duePredictions?.get(s.bill.id) : undefined,
+  }));
 
   const paidCount = billStatuses.filter((b) => b.isPaid).length;
 
@@ -75,7 +77,7 @@ export function RecurringBillsCard({
       onToast('اكتبي اسم الالتزام أولاً');
       return;
     }
-    const parsedAmt = Number.parseFloat(normalizeNumericInput(newDefaultAmt));
+    const parsedAmt = parseNumericInput(newDefaultAmt);
     const nextBill: RecurringBill = {
       id: `bill_${Date.now()}`,
       name: trimmed,
@@ -142,13 +144,13 @@ export function RecurringBillsCard({
 
       {expanded && (
         <div className="mt-3.5 space-y-2 border-t border-slate-100 pt-3">
-          {billStatuses.map(({ bill, isPaid, paymentCount, paidAmount, dueHint }) => (
+          {billStatuses.map(({ bill, isPaid, isPartial, paymentCount, paidAmount, remainingAmount, dueHint }) => (
             <div
               key={bill.id}
               className={`flex items-center justify-between gap-2 rounded-2xl px-3 py-2.5 ring-1 ${
                 isPaid
                   ? 'bg-emerald-50/50 ring-emerald-200/80'
-                  : dueHint
+                  : isPartial || dueHint
                     ? 'bg-amber-50/60 ring-amber-200/80'
                     : 'bg-slate-50/70 ring-slate-200/70'
               }`}
@@ -157,13 +159,22 @@ export function RecurringBillsCard({
                 {isPaid ? (
                   <CheckCircle2 className="h-4.5 w-4.5 shrink-0 text-emerald-600" />
                 ) : (
-                  <Circle className="h-4.5 w-4.5 shrink-0 text-slate-400" />
+                  <Circle
+                    className={`h-4.5 w-4.5 shrink-0 ${
+                      isPartial ? 'text-amber-500' : 'text-slate-400'
+                    }`}
+                  />
                 )}
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-1.5">
                     <p className="truncate text-xs font-bold text-slate-800">
                       {bill.name}
                     </p>
+                    {isPartial && (
+                      <span className="rounded-md bg-amber-100 px-1.5 py-0.5 text-[10px] font-extrabold text-amber-800">
+                        دفع جزئي
+                      </span>
+                    )}
                     {dueHint && (
                       <span className="rounded-md bg-amber-100 px-1.5 py-0.5 text-[10px] font-extrabold text-amber-800">
                         ميعادها المعتاد
@@ -179,6 +190,17 @@ export function RecurringBillsCard({
                         ? `•••• ${currencySymbol}`
                         : formatEGP(paidAmount, currencySymbol)}
                     </p>
+                  ) : isPartial ? (
+                    <p className="tabular-nums-clean text-[11px] font-semibold text-amber-800">
+                      مدفوع{' '}
+                      {privacyMode
+                        ? `••••`
+                        : formatEGP(paidAmount, currencySymbol)}{' '}
+                      — متبقي{' '}
+                      {privacyMode
+                        ? `•••• ${currencySymbol}`
+                        : formatEGP(remainingAmount, currencySymbol)}
+                    </p>
                   ) : bill.defaultAmount ? (
                     <p className="tabular-nums-clean text-[11px] text-slate-400">
                       المعتاد:{' '}
@@ -193,14 +215,22 @@ export function RecurringBillsCard({
               <div className="flex shrink-0 items-center gap-1.5">
                 <button
                   type="button"
-                  onClick={() => onPayBill(bill)}
+                  onClick={() =>
+                    onPayBill(
+                      isPartial && remainingAmount > 0
+                        ? { ...bill, defaultAmount: remainingAmount }
+                        : bill,
+                    )
+                  }
                   className={
                     isPaid
                       ? 'rounded-xl bg-white px-2.5 py-1.5 text-[11px] font-extrabold text-teal-800 ring-1 ring-teal-200 hover:bg-teal-50 active:scale-95'
-                      : 'rounded-xl bg-[#0F766E] px-2.5 py-1.5 text-[11px] font-extrabold text-white active:scale-95'
+                      : isPartial
+                        ? 'rounded-xl bg-amber-600 px-2.5 py-1.5 text-[11px] font-extrabold text-white active:scale-95'
+                        : 'rounded-xl bg-[#0F766E] px-2.5 py-1.5 text-[11px] font-extrabold text-white active:scale-95'
                   }
                 >
-                  {isPaid ? '+ دفعة' : 'تسجيل الدفع'}
+                  {isPaid ? '+ دفعة' : isPartial ? 'استكمال' : 'تسجيل الدفع'}
                 </button>
                 {confirmDeleteBillId === bill.id ? (
                   <div className="flex items-center gap-1">
@@ -262,7 +292,7 @@ export function RecurringBillsCard({
                   inputMode="decimal"
                   value={newDefaultAmt}
                   onChange={(e) =>
-                    setNewDefaultAmt(normalizeNumericInput(e.target.value))
+                    setNewDefaultAmt(sanitizeLiveNumericInput(e.target.value))
                   }
                   placeholder="المبلغ المعتاد (اختياري)"
                   className="tabular-nums-clean rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs font-bold text-slate-800 focus:border-teal-600 focus:outline-none"

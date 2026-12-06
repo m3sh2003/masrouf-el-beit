@@ -4,6 +4,8 @@ on:
   push:
     branches:
       - main
+    tags:
+      - 'v*'
   workflow_dispatch:
 
 permissions:
@@ -52,31 +54,28 @@ jobs:
             echo "RELEASE_SIGNED=false" >> "$GITHUB_ENV"
           fi
 
-      - name: Build Android APK & Release AAB
+      - name: Build Android APK (and Signed AAB when keystore is configured)
         env:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-          APP_VERSION_NAME: "1.4.${{ github.run_number }}"
+          APP_VERSION_NAME: "1.4.1"
         run: |
           cd android
           chmod +x gradlew
           if [ "$RELEASE_SIGNED" = "true" ]; then
             ./gradlew assembleRelease bundleRelease --no-daemon
           else
-            ./gradlew assembleDebug bundleRelease --no-daemon
+            ./gradlew assembleDebug --no-daemon
           fi
 
-      - name: Prepare APK and AAB files
+      - name: Prepare APK and optional Signed AAB files
         run: |
           if [ "$RELEASE_SIGNED" = "true" ]; then
             cp android/app/build/outputs/apk/release/app-release.apk masrouf-el-beit.apk
             cp android/app/build/outputs/bundle/release/app-release.aab masrouf-el-beit.aab
-            echo "AAB_FILENAME=masrouf-el-beit.aab" >> "$GITHUB_ENV"
           else
             cp android/app/build/outputs/apk/debug/app-debug.apk masrouf-el-beit.apk
-            cp android/app/build/outputs/bundle/release/app-release.aab masrouf-el-beit-unsigned.aab
-            echo "AAB_FILENAME=masrouf-el-beit-unsigned.aab" >> "$GITHUB_ENV"
           fi
 
       - name: Upload APK Artifact
@@ -85,22 +84,38 @@ jobs:
           name: masrouf-el-beit-apk
           path: masrouf-el-beit.apk
 
-      - name: Upload AAB Artifact (Google Play)
+      - name: Upload Signed AAB Artifact (Google Play)
+        if: env.RELEASE_SIGNED == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: masrouf-el-beit-aab
-          path: ${{ env.AAB_FILENAME }}
+          path: masrouf-el-beit.aab
 
-      - name: Publish GitHub Release
+      - name: Publish GitHub Release (Signed APK + AAB)
+        if: env.RELEASE_SIGNED == 'true'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.4.${{ github.run_number }}
-          name: مصروف البيت v1.4.${{ github.run_number }}
+          tag_name: ${{ github.ref_type == 'tag' && github.ref_name || format('v1.4.1-{0}', github.run_number) }}
+          name: مصروف البيت v1.4.1
           body: |
-            تطبيق **مصروف البيت** للأندرويد (v1.4.0).
+            تطبيق **مصروف البيت** للأندرويد (v1.4.1).
             - للتثبيت المباشر على الموبايل: نزّل ملف `masrouf-el-beit.apk`.
-            - للرفع على متجر Google Play: ملف `${{ env.AAB_FILENAME }}` (التوقيع التلقائي: `${{ env.RELEASE_SIGNED }}` — يجب أن يكون `true` لقبوله في Google Play).
+            - للرفع على متجر Google Play: ملف `masrouf-el-beit.aab` الموقّع رسمياً.
           files: |
             masrouf-el-beit.apk
-            ${{ env.AAB_FILENAME }}
+            masrouf-el-beit.aab
+          make_latest: true
+
+      - name: Publish GitHub Release (Debug APK Preview — Unsigned Play AAB omitted)
+        if: env.RELEASE_SIGNED != 'true'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_type == 'tag' && github.ref_name || format('v1.4.1-{0}', github.run_number) }}
+          name: مصروف البيت v1.4.1 (APK)
+          body: |
+            تطبيق **مصروف البيت** للأندرويد (v1.4.1).
+            - للتثبيت والاختبار على الموبايل: نزّل ملف `masrouf-el-beit.apk`.
+            - ملاحظة: لم يتم إنتاج ملف `.aab` لمتجر Google Play لعدم إضافة مفاتيح التوقيع (`ANDROID_KEYSTORE_*`) في إعدادات المستودع بعد.
+          files: |
+            masrouf-el-beit.apk
           make_latest: true
