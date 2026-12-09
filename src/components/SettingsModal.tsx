@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import {
   AlertTriangle,
   Bell,
+  BookOpen,
   Check,
   CheckCircle2,
   ChevronDown,
@@ -1259,6 +1260,20 @@ export function SettingsModal({
               </div>
             )}
           </div>
+
+          {/* Smart User Guide Link */}
+          <a
+            href="./guide.html"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center justify-between rounded-2xl bg-teal-50/75 px-3.5 py-3 text-xs font-bold text-teal-900 ring-1 ring-teal-200/80 hover:bg-teal-100/70"
+          >
+            <span className="flex items-center gap-2">
+              <BookOpen className="h-4 w-4 text-teal-700" />
+              <span>دليل المميزات الذكية (شرح بالصور والأمثلة)</span>
+            </span>
+            <ExternalLink className="h-3.5 w-3.5 text-teal-600" />
+          </a>
 
           {/* Privacy Policy Link */}
           <a

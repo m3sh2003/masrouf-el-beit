@@ -1,6 +1,6 @@
 # مصروف البيت (Masrouf El-Beit) v1.4.1 — Full Verbatim Source Code Bundle
 
-> يحتوي هذا الملف على الكود المصدري الكامل والحرفي لـ **61 ملفاً** من ملفات المشروع المحدّثة لإصدار **v1.4.1** (+ سكربت توليد الأيقونات في النهاية)، لتسليمه مباشرة إلى أي وكيل ذكاء اصطناعي لإعادة إنشاء التطبيق 1:1 بدون أخطاء أو للمراجعة النهائية. راجع [PROJECT_BLUEPRINT.md](PROJECT_BLUEPRINT.md) للتوثيق المعماري والمنطقي الكامل.
+> يحتوي هذا الملف على الكود المصدري الكامل والحرفي لـ **62 ملفاً** من ملفات المشروع المحدّثة لإصدار **v1.4.1** (+ سكربت توليد الأيقونات في النهاية)، لتسليمه مباشرة إلى أي وكيل ذكاء اصطناعي لإعادة إنشاء التطبيق 1:1 بدون أخطاء أو للمراجعة النهائية. راجع [PROJECT_BLUEPRINT.md](PROJECT_BLUEPRINT.md) للتوثيق المعماري والمنطقي الكامل.
 
 ## فهرس الملفات
 1. `package.json`
@@ -15,56 +15,57 @@
 10. `.github/workflows/deploy-pages.yml`
 11. `.github/dependabot.yml`
 12. `public/icon.svg`
-13. `public/privacy.html`
-14. `src/vite-env.d.ts`
-15. `src/index.css`
-16. `src/main.tsx`
-17. `src/sw.ts`
-18. `src/App.tsx`
-19. `src/constants/appInfo.ts`
-20. `src/constants/categories.ts`
-21. `src/constants/currencies.ts`
-22. `src/db/database.ts`
-23. `src/db/__tests__/backup.test.ts`
-24. `src/hooks/useModalBehavior.ts`
-25. `src/hooks/usePwaInstall.ts`
-26. `src/utils/format.ts`
-27. `src/utils/summary.ts`
-28. `src/utils/insights.ts`
-29. `src/utils/classifier.ts`
-30. `src/utils/guards.ts`
-31. `src/utils/egyptianParser.ts`
-32. `src/utils/naturalSearch.ts`
-33. `src/utils/speech.ts`
-34. `src/utils/geminiReceipt.ts`
-35. `src/utils/shareFile.ts`
-36. `src/utils/exportTypes.ts`
-37. `src/utils/exportPdf.ts`
-38. `src/utils/exportXlsx.ts`
-39. `src/utils/imageCompress.ts`
-40. `src/utils/notifications.ts`
-41. `src/utils/__tests__/appLogic.test.ts`
-42. `src/utils/__tests__/smartFeatures.test.ts`
-43. `src/components/AppErrorBoundary.tsx`
-44. `src/components/HeroSummary.tsx`
-45. `src/components/SmartInsightsStrip.tsx`
-46. `src/components/SavingsCard.tsx`
-47. `src/components/RecurringBillsCard.tsx`
-48. `src/components/AnalyticsCard.tsx`
-49. `src/components/LedgerList.tsx`
-50. `src/components/TransactionModal.tsx`
-51. `src/components/QuickVoiceModal.tsx`
-52. `src/components/ExportShareModal.tsx`
-53. `src/components/SettingsModal.tsx`
-54. `src/components/InstallGuideModal.tsx`
-55. `android/app/build.gradle`
-56. `android/app/src/main/AndroidManifest.xml`
-57. `android/app/src/main/java/com/masroufelbeit/app/MainActivity.java`
-58. `android/app/src/main/res/values/ic_launcher_background.xml`
-59. `android/app/src/main/res/values/strings.xml`
-60. `android/app/src/main/res/xml/shortcuts.xml`
-61. `android/app/src/main/res/xml/data_extraction_rules.xml`
-62. `scripts/generate-icons` (سكربت توليد أيقونات PWA و Android mipmap/splash)
+13. `public/guide.html`
+14. `public/privacy.html`
+15. `src/vite-env.d.ts`
+16. `src/index.css`
+17. `src/main.tsx`
+18. `src/sw.ts`
+19. `src/App.tsx`
+20. `src/constants/appInfo.ts`
+21. `src/constants/categories.ts`
+22. `src/constants/currencies.ts`
+23. `src/db/database.ts`
+24. `src/db/__tests__/backup.test.ts`
+25. `src/hooks/useModalBehavior.ts`
+26. `src/hooks/usePwaInstall.ts`
+27. `src/utils/format.ts`
+28. `src/utils/summary.ts`
+29. `src/utils/insights.ts`
+30. `src/utils/classifier.ts`
+31. `src/utils/guards.ts`
+32. `src/utils/egyptianParser.ts`
+33. `src/utils/naturalSearch.ts`
+34. `src/utils/speech.ts`
+35. `src/utils/geminiReceipt.ts`
+36. `src/utils/shareFile.ts`
+37. `src/utils/exportTypes.ts`
+38. `src/utils/exportPdf.ts`
+39. `src/utils/exportXlsx.ts`
+40. `src/utils/imageCompress.ts`
+41. `src/utils/notifications.ts`
+42. `src/utils/__tests__/appLogic.test.ts`
+43. `src/utils/__tests__/smartFeatures.test.ts`
+44. `src/components/AppErrorBoundary.tsx`
+45. `src/components/HeroSummary.tsx`
+46. `src/components/SmartInsightsStrip.tsx`
+47. `src/components/SavingsCard.tsx`
+48. `src/components/RecurringBillsCard.tsx`
+49. `src/components/AnalyticsCard.tsx`
+50. `src/components/LedgerList.tsx`
+51. `src/components/TransactionModal.tsx`
+52. `src/components/QuickVoiceModal.tsx`
+53. `src/components/ExportShareModal.tsx`
+54. `src/components/SettingsModal.tsx`
+55. `src/components/InstallGuideModal.tsx`
+56. `android/app/build.gradle`
+57. `android/app/src/main/AndroidManifest.xml`
+58. `android/app/src/main/java/com/masroufelbeit/app/MainActivity.java`
+59. `android/app/src/main/res/values/ic_launcher_background.xml`
+60. `android/app/src/main/res/values/strings.xml`
+61. `android/app/src/main/res/xml/shortcuts.xml`
+62. `android/app/src/main/res/xml/data_extraction_rules.xml`
+63. `scripts/generate-icons` (سكربت توليد أيقونات PWA و Android mipmap/splash)
 
 ---
 ## `package.json`
@@ -533,6 +534,370 @@ updates:
   <rect x="168" y="268" width="76" height="18" rx="9" fill="#0F766E" opacity="0.22" />
   <rect x="168" y="302" width="52" height="18" rx="9" fill="#0F766E" opacity="0.16" />
 </svg>
+````
+
+## `public/guide.html`
+
+````html
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>دليل المميزات الذكية — مصروف البيت</title>
+  <style>
+    :root {
+      --teal: #0f766e;
+      --teal-dark: #115e59;
+      --teal-soft: #f0fdfa;
+      --emerald: #059669;
+      --emerald-soft: #ecfdf5;
+      --amber: #b45309;
+      --amber-soft: #fffbeb;
+      --rose: #be123c;
+      --rose-soft: #fff1f2;
+      --bg: #f4f7f6;
+      --card: #ffffff;
+      --ink: #0f172a;
+      --muted: #475569;
+      --border: #e2e8f0;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 18px 14px 36px;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif;
+      line-height: 1.7;
+    }
+    .wrap { max-width: 860px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
+    .top-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--card);
+      color: var(--teal-dark);
+      border: 1px solid #99f6e4;
+      border-radius: 12px;
+      padding: 7px 13px;
+      font-size: 13px;
+      font-weight: 800;
+      text-decoration: none;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 20px;
+      box-shadow: 0 6px 22px rgba(15, 118, 110, 0.06);
+    }
+    .hero {
+      background: linear-gradient(135deg, #0f766e 0%, #0d5c56 100%);
+      color: #ffffff;
+      border: none;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+    }
+    .hero-text { flex: 1 1 320px; }
+    .badge {
+      display: inline-block;
+      background: rgba(255,255,255,0.18);
+      border: 1px solid rgba(255,255,255,0.28);
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+    h1 { margin: 0 0 8px; font-size: 24px; line-height: 1.35; }
+    h2 { margin: 0 0 12px; font-size: 18px; color: var(--teal-dark); }
+    h3 { margin: 0 0 6px; font-size: 15px; color: var(--ink); }
+    p { margin: 0; font-size: 13.5px; color: var(--muted); }
+    .hero p { color: rgba(255,255,255,0.92); }
+    .btn-print {
+      margin-top: 14px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: #ffffff;
+      color: var(--teal-dark);
+      border: none;
+      border-radius: 12px;
+      padding: 9px 16px;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 14px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 12px; }
+    .box-old { background: var(--rose-soft); border: 1px solid #fecdd3; border-radius: 16px; padding: 14px; }
+    .box-new { background: var(--emerald-soft); border: 1px solid #a7f3d0; border-radius: 16px; padding: 14px; }
+    .title-old { color: var(--rose); font-weight: 800; font-size: 14px; margin-bottom: 6px; }
+    .title-new { color: var(--emerald); font-weight: 800; font-size: 14px; margin-bottom: 6px; }
+    ul { margin: 0; padding-right: 18px; font-size: 13px; }
+    li { margin-bottom: 5px; }
+    .feature-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 8px; }
+    .pill {
+      display: inline-block;
+      margin-top: 10px;
+      background: var(--teal-soft);
+      border: 1px solid #ccfbf1;
+      color: var(--teal-dark);
+      border-radius: 12px;
+      padding: 8px 11px;
+      font-size: 12.5px;
+      font-weight: 700;
+      width: 100%;
+    }
+    .demo-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+    .demo-btn {
+      background: var(--teal-soft);
+      color: var(--teal-dark);
+      border: 1px solid #99f6e4;
+      border-radius: 10px;
+      padding: 6px 12px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .demo-btn.active { background: var(--teal); color: #ffffff; border-color: var(--teal); }
+    .demo-input {
+      background: #ffffff;
+      border: 1px solid #99f6e4;
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--teal-dark);
+      margin-bottom: 10px;
+    }
+    .demo-item {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 12.5px;
+    }
+    .demo-item-top { display: flex; justify-content: space-between; font-weight: 800; margin-bottom: 3px; }
+    .step-card { background: #f8fafc; border: 1px solid var(--border); border-radius: 16px; padding: 14px; }
+    .step-title { color: var(--teal); font-weight: 800; font-size: 13.5px; margin-bottom: 4px; }
+    .footer { text-align: center; font-size: 12px; color: var(--muted); padding-top: 8px; }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #ffffff; padding: 0; }
+      .card { box-shadow: none; break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top-nav no-print">
+      <a class="back-link" href="./">← العودة إلى تطبيق مصروف البيت</a>
+      <button class="back-link" style="cursor:pointer;" onclick="window.print()">🖨️ حفظ كـ PDF / طباعة</button>
+    </div>
+
+    <header class="card hero">
+      <div class="hero-text">
+        <div class="badge">✨ دليل المميزات الذكية • الإصدار v1.4.1</div>
+        <h1>تطبيق «مصروف البيت» أذكى من مجرد دفتر حسابات!</h1>
+        <p>
+          صفحة سريعة وبالصور توريكي إزاي تستخدمي أدوات الذكاء اللي جوه التطبيق في ثواني — بالعامية المصرية، بدون إنترنت، وبخصوصية كاملة على موبايلك.
+        </p>
+        <button class="btn-print no-print" onclick="window.print()">🖨️ حفظ كـ PDF أو طباعة</button>
+      </div>
+      <svg width="196" height="172" viewBox="0 0 196 172" direction="ltr" aria-hidden="true">
+        <rect x="28" y="6" width="140" height="160" rx="20" fill="#ffffff" opacity="0.16" stroke="#ffffff" stroke-width="2.5"/>
+        <rect x="39" y="22" width="118" height="46" rx="10" fill="#ffffff"/>
+        <text x="98" y="40" text-anchor="middle" fill="#475569" font-size="11" font-weight="700">المسموح النهارده</text>
+        <text x="98" y="59" text-anchor="middle" fill="#0f766e" font-size="13.5" font-weight="800">245 ج.م / يوم</text>
+        <rect x="39" y="76" width="118" height="36" rx="10" fill="#ecfdf5"/>
+        <circle cx="54" cy="94" r="9" fill="#0f766e"/>
+        <path d="M54 89v6m-2.5-2.5a2.5 2.5 0 0 0 5 0m-2.5 2.5v2.5" stroke="#ffffff" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+        <text x="108" y="98" text-anchor="middle" fill="#0f172a" font-size="11" font-weight="700">فرخة 220 وخيار 55</text>
+        <rect x="48" y="134" width="14" height="18" rx="3.5" fill="#a7f3d0"/>
+        <rect x="68" y="124" width="14" height="28" rx="3.5" fill="#ffffff"/>
+        <rect x="88" y="129" width="14" height="23" rx="3.5" fill="#fde68a"/>
+        <circle cx="132" cy="138" r="12" fill="none" stroke="#ffffff" stroke-width="4.5" stroke-dasharray="52 24"/>
+      </svg>
+    </header>
+
+    <section class="card">
+      <h2>الفرق بين التسجيل التقليدي والتسجيل الذكي</h2>
+      <div class="grid-2">
+        <div class="box-old">
+          <div class="title-old">❌ الطريقة التقليدية (تاخد وقت)</div>
+          <ul>
+            <li>إضافة كل غرض في خطوة لوحده واختيار البند يدوياً.</li>
+            <li>استخدام آلة حاسبة بره التطبيق لجمع تمن طلبات السوق.</li>
+            <li>الاعتماد على إجمالي الباقي بدون خصم الفواتير المنتظرة.</li>
+            <li>التدوير في السجل كله لمعرفة صرفنا كام على حاجة معينة.</li>
+          </ul>
+        </div>
+        <div class="box-new">
+          <div class="title-new">✨ الطريقة الذكية في «مصروف البيت»</div>
+          <ul>
+            <li>قولي أو اكتبي جملة واحدة، والتطبيق يفصّل البنود والأرقام أوتوماتيك.</li>
+            <li>اكتبي <strong>35+40+25</strong> جوه خانة المبلغ مباشرة ويجمعها فوراً.</li>
+            <li>تقدير تلقائي لـ «المسموح النهارده» وتوقع رصيد آخر الشهر.</li>
+            <li>اسألي السجل بالعربي: «صرفنا كام على الفراخ الشهر اللي فات؟».</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" style="background: var(--teal-soft); border-color: #99f6e4;">
+      <h2>1. جملة واحدة تفصّل المشوار كله («إدخال سريع بالصوت أو جملة واحدة»)</h2>
+      <p style="margin-bottom: 10px;">في تطبيق الأندرويد اضغطي الميكروفون وتكلمي بالعامية المصرية، أو اكتبي الجملة مباشرة في الموبايل أو الويب:</p>
+      <div class="demo-btns no-print">
+        <button class="demo-btn active" onclick="pickDemo(0, this)">🛒 مشوار السوق</button>
+        <button class="demo-btn" onclick="pickDemo(1, this)">💊 إمبارح والصيدلية</button>
+        <button class="demo-btn" onclick="pickDemo(2, this)">💰 استلام وتحويش</button>
+      </div>
+      <div id="d-in" class="demo-input"></div>
+      <div id="d-out" class="grid-3"></div>
+      <p style="margin-top: 10px; font-size: 12.5px;">💡 يقبل الأرقام بالكلام («ميتين»، «ونص»)، يكتشف التواريخ («إمبارح»)، ويقترحلك كمان <strong>قائمة تسوق متوقعة</strong> من عاداتك.</p>
+    </section>
+
+    <section class="grid-2">
+      <article class="card">
+        <div class="feature-head">
+          <div>
+            <h3>2. «المسموح النهارده» وتوقع آخر الشهر</h3>
+            <p>في بطاقة الرصيد الرئيسية</p>
+          </div>
+          <svg width="54" height="46" viewBox="0 0 64 54"><circle cx="32" cy="27" r="21" fill="#f0fdfa" stroke="#0f766e" stroke-width="2.5"/><path d="M32 27 L42 18" stroke="#d97706" stroke-width="3" stroke-linecap="round"/><circle cx="32" cy="27" r="3.5" fill="#0f766e"/></svg>
+        </div>
+        <p>بيحسبلك تصرفي كام يومياً بأمان بعد حجز قيمة الفواتير والالتزامات الثابتة اللي لسه مدفعتش.</p>
+        <div class="pill">🎯 يدعم الدفع الجزئي: لو دفعتي 600 من فاتورة 1000، يظهر «متبقي 400» مع زر «استكمال».</div>
+      </article>
+
+      <article class="card">
+        <div class="feature-head">
+          <div>
+            <h3>3. حاسبة السوق والعملات الأجنبية</h3>
+            <p>داخل نافذة «تسجيل مصروف»</p>
+          </div>
+          <svg width="54" height="46" viewBox="0 0 64 54" direction="ltr"><rect x="10" y="6" width="44" height="42" rx="10" fill="#f0fdfa" stroke="#059669" stroke-width="2"/><rect x="16" y="12" width="32" height="10" rx="4" fill="#ffffff"/><text x="32" y="20" text-anchor="middle" fill="#0f766e" font-size="11" font-weight="800">35+40</text></svg>
+        </div>
+        <p>اكتبي <strong dir="ltr">35+40+25</strong> في خانة المبلغ للجمع الفوري، أو اختاري الريال/الدولار/اليورو للتحويل بسعر الصرف المحفوظ.</p>
+        <div class="pill">🛡️ بينبّهك لو كتبتي صفر زيادة بالغلط أو سجّلتي نفس العملية مرتين في 10 دقايق.</div>
+      </article>
+
+      <article class="card">
+        <div class="feature-head">
+          <div>
+            <h3>4. اسألي السجل بالعربي في البحث</h3>
+            <p>في شريط البحث أعلى السجل</p>
+          </div>
+          <svg width="54" height="46" viewBox="0 0 64 54" direction="ltr"><circle cx="26" cy="24" r="14" fill="#f0fdfa" stroke="#0f766e" stroke-width="2.5"/><line x1="36" y1="34" x2="49" y2="45" stroke="#0f766e" stroke-width="3.5" stroke-linecap="round"/><text x="26" y="28" text-anchor="middle" fill="#0f766e" font-size="13" font-weight="800">؟</text></svg>
+        </div>
+        <p>اكتبي سؤال عادي مثل: <strong>«صرفنا كام على اللحمة الشهر اللي فات؟»</strong> أو <strong>«مصاريف البقالة آخر 3 شهور»</strong> — بيطلعلك الإجمالي والعمليات المكونة ليه مباشرة.</p>
+      </article>
+
+      <article class="card">
+        <div class="feature-head">
+          <div>
+            <h3>5. ملاحظات ذكية + بيتعلم منك</h3>
+            <p>تنبيهات الميزانية والتصنيف التلقائي</p>
+          </div>
+          <svg width="54" height="46" viewBox="0 0 64 54"><path d="M32 8 C22 8 16 15 16 24 C16 30 20 34 23 38 L41 38 C44 34 48 30 48 24 C48 15 42 8 32 8 Z" fill="#fffbeb" stroke="#d97706" stroke-width="2.2"/><line x1="25" y1="44" x2="39" y2="44" stroke="#d97706" stroke-width="2.5" stroke-linecap="round"/></svg>
+        </div>
+        <p>ينبهك بالزيادات مع زر <strong>«ليه؟»</strong>، ومواسم رمضان والعيد، ويتعلم تصنيف ملاحظاتكِ مع زر <strong>«+ ثبّتي كقاعدة»</strong> لأي مكان دائم.</p>
+      </article>
+
+      <article class="card">
+        <div class="feature-head">
+          <div>
+            <h3>6. صندوق التحويش ومحاكي «ماذا لو؟»</h3>
+            <p>ادخار مستقل عن المصاريف</p>
+          </div>
+          <svg width="54" height="46" viewBox="0 0 64 54"><rect x="12" y="16" width="40" height="28" rx="12" fill="#eff6ff" stroke="#2563eb" stroke-width="2.2"/><circle cx="32" cy="8" r="4.5" fill="#d97706"/></svg>
+        </div>
+        <p>التحويش يتراكم من شهر لتاني بدون ما يدخل في حسابات الأكل والشرب، ويعرض المدة المتوقعة لتحقيق هدفك، وشريط «ماذا لو قللت بند؟» يحسبلك التوفير السنوي.</p>
+      </article>
+
+      <article class="card">
+        <div class="feature-head">
+          <div>
+            <h3>7. صور الفواتير، الخصوصية، والتقارير</h3>
+            <p>أرشفة + مشاركة + أمان</p>
+          </div>
+          <svg width="54" height="46" viewBox="0 0 64 54"><path d="M18 8h20l10 10v28H18z" fill="#f0fdfa" stroke="#0f766e" stroke-width="2"/><line x1="24" y1="24" x2="42" y2="24" stroke="#64748b" stroke-width="2"/><line x1="24" y1="32" x2="38" y2="32" stroke="#64748b" stroke-width="2"/></svg>
+        </div>
+        <p>حفظ صورة الفاتورة مضغوطة (مع قراءة Gemini الاختيارية عند وضع مفتاحك)، عين الخصوصية 👁️ لإخفاء الأرقام، وتصدير واتساب أسبوعي/شهري وPDF وExcel.</p>
+      </article>
+    </section>
+
+    <section class="card">
+      <h2>8. خلاصة الاستخدام المثالي في البيت</h2>
+      <div class="grid-3">
+        <div class="step-card">
+          <div class="step-title">1. كل يوم (10 ثواني)</div>
+          <p>استعملي «إدخال سريع بالصوت أو جملة واحدة» بعد كل مشوار بدل إدخال كل صنف لوحده.</p>
+        </div>
+        <div class="step-card">
+          <div class="step-title">2. كل أسبوع</div>
+          <p>راجعي «المسموح النهارده» وشريط الملاحظات الذكية لمتابعة وتيرة الصرف.</p>
+        </div>
+        <div class="step-card">
+          <div class="step-title">3. آخر الشهر</div>
+          <p>استعملي قائمة إغلاق الشهر، وخدي نسخة احتياطية JSON من الإعدادات أو تقرير PDF.</p>
+        </div>
+      </div>
+      <div class="footer">تطبيق مصروف البيت • الإصدار v1.4.1 • Copyright Askalany Tech 2026</div>
+    </section>
+  </div>
+
+  <script>
+    var data = [
+      {
+        t: '«جبت فرخة بـ 220 وطماطم وخيار بـ 55 وتوك توك بـ 20»',
+        rows: [
+          { n: 'فرخة', a: '220 ج.م', c: 'لحوم وفراخ وأسماك' },
+          { n: 'طماطم وخيار', a: '55 ج.م', c: 'خضار وفاكهة' },
+          { n: 'توك توك', a: '20 ج.م', c: 'مواصلات ومشاوير' }
+        ]
+      },
+      {
+        t: '«دفعت 350 صيدلية إمبارح و150 عيش ومخبوزات النهارده»',
+        rows: [
+          { n: 'صيدلية (تاريخ إمبارح)', a: '350 ج.م', c: 'صحة وأدوية' },
+          { n: 'عيش ومخبوزات', a: '150 ج.م', c: 'عيش ومخبوزات' }
+        ]
+      },
+      {
+        t: '«استلمت 5000 إنستاباي وحجزت 1000 تحويش»',
+        rows: [
+          { n: 'استلام رصيد', a: '+ 5,000 ج.م', c: 'إنستاباي (InstaPay)' },
+          { n: 'تحويش', a: '1,000 ج.م', c: 'صندوق التحويش والادخار' }
+        ]
+      }
+    ];
+    function pickDemo(i, btn) {
+      var btns = document.querySelectorAll('.demo-btn');
+      for (var k = 0; k < btns.length; k++) btns[k].classList.remove('active');
+      if (btn) btn.classList.add('active');
+      var item = data[i];
+      document.getElementById('d-in').textContent = item.t;
+      document.getElementById('d-out').innerHTML = item.rows.map(function (r) {
+        return '<div class="demo-item"><div class="demo-item-top"><span>' + r.n + '</span><span style="color:#0f766e">' + r.a + '</span></div><div style="color:#64748b">' + r.c + '</div></div>';
+      }).join('');
+    }
+    pickDemo(0);
+  </script>
+</body>
+</html>
 ````
 
 ## `public/privacy.html`
@@ -14821,6 +15186,7 @@ import { useRef, useState } from 'react';
 import {
   AlertTriangle,
   Bell,
+  BookOpen,
   Check,
   CheckCircle2,
   ChevronDown,
@@ -16078,6 +16444,20 @@ export function SettingsModal({
               </div>
             )}
           </div>
+
+          {/* Smart User Guide Link */}
+          <a
+            href="./guide.html"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center justify-between rounded-2xl bg-teal-50/75 px-3.5 py-3 text-xs font-bold text-teal-900 ring-1 ring-teal-200/80 hover:bg-teal-100/70"
+          >
+            <span className="flex items-center gap-2">
+              <BookOpen className="h-4 w-4 text-teal-700" />
+              <span>دليل المميزات الذكية (شرح بالصور والأمثلة)</span>
+            </span>
+            <ExternalLink className="h-3.5 w-3.5 text-teal-600" />
+          </a>
 
           {/* Privacy Policy Link */}
           <a
